@@ -73,7 +73,7 @@ async function exerciseCast() {
   }
   await wait(async () => window.L?.ui?.cmds.castTV && await window.VO?.castView?.());
   if (bar()) throw new Error('Cast bar present before casting');
-  L.ui.exec('castTV');
+  document.querySelector('#tb-standard [data-cmd="castTV"]').click();
   await wait(() => document.querySelector('#cast-tv')?.options.length);
   if (document.querySelectorAll('.dlg select').length !== 1) throw new Error('Expected only the TV selector');
   document.querySelector('.dlg .primary').click();

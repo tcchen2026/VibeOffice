@@ -130,10 +130,49 @@ test('reopening the macOS picker during discovery shares the outstanding search'
   assert.deepEqual(result, [1, 0]);
 });
 
-test('the web edition has no receiver command or native capture API', async () => {
-  const result = await shot('lectern', [{ js: 'return [VO.host.cast, !!L.ui.cmds.castTV, typeof window.DLNAnything]' }],
-    'new&web', 'tests/desktop/host-stub.js');
-  assert.deepEqual(result, [null, false, 'undefined']);
+test('the web edition explains Cast to TV and offers the Start Center download', async () => {
+  const home = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
+  const downloadUrl = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1]).downloadUrl;
+  for (const app of ['quire', 'ledger', 'lectern']) {
+    const { body, ...controls } = await shot(app, [{ js: until + `
+      const toolbar = document.querySelector('#tb-standard [data-cmd="castTV"]');
+      if (!toolbar?.querySelector('svg')) throw new Error('Cast is missing from the Standard toolbar');
+      const menus = L.app.menuBar.menus;
+      const ribbon = L.ribbonSpec();
+      const file = [menus[0].items().includes('castTV'), ribbon.file().includes('castTV')];
+      const previous = toolbar.previousElementSibling?.dataset.cmd;
+      toolbar.click();
+      await until(() => document.querySelector('.dlg-foot .primary')?.value);
+      const dlg = document.querySelector('.dlg');
+      const [download, later] = dlg.querySelectorAll('.dlg-foot button');
+      const offer = [dlg.getAttribute('aria-label'), download.textContent, download.value, later.textContent];
+      const body = dlg.querySelector('.dlg-body').innerText;
+      later.click();
+      const dismissed = !document.querySelector('.dlg');
+      let show = [];
+      if (L.show) {
+        const menu = menus.find(m => m.label.replace(/&/g, '') === 'Slide Show').items();
+        const group = ribbon.tabs.find(t => t.id === 'slideShow').groups[0];
+        show = [menu[menu.indexOf('showFromStart') + 1], group.label, group.items.some(i => i.cmd === 'castTV')];
+        L.show.start({ preview: 0 });
+        document.querySelector('.show [aria-label="Slide show menu"]').click();
+        const item = [...document.querySelectorAll('.menu .m-item')].find(el => el._it.cmd === 'castTV');
+        item.click();
+        show.push(document.querySelector('.show .dlg-foot .primary')?.value);
+        document.querySelector('.show .dlg-foot button:last-child').click();
+        await L.show.end();
+      }
+      return { previous, file, offer, body, dismissed, show, host: VO.host.cast, checked: L.ui.checked('castTV'),
+        sdk: typeof window.DLNAnything, calls: stubSession.hostCalls || '', bar: !!document.querySelector('.cast-status') };
+    ` }], 'new&web', 'tests/desktop/host-stub.js');
+    assert.match(body, /DLNA TV on the same network.*without extra hardware or cables/);
+    assert.match(body, /scroll, edit or change slides/);
+    assert.match(body, /desktop app because this web page cannot find or connect to TVs/);
+    assert.deepEqual(controls, { previous: 'printPreview', file: [true, true],
+      offer: ['Cast to TV', 'Download', downloadUrl, 'Later'], dismissed: true,
+      show: app === 'lectern' ? ['castTV', 'Start Slide Show', true, downloadUrl] : [],
+      host: null, checked: false, sdk: 'undefined', calls: '', bar: false }, app);
+  }
 });
 
 test('TVs appear during discovery, the remembered TV is selected, and Cast can start early', async () => {

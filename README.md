@@ -33,7 +33,7 @@
 - **Private.** Everything runs on your machine. There is no server behind it, no upload and no sign-in.
 - **Installable.** In Chrome or Edge, install it from the Start Center. It then opens .docx, .xlsx and .pptx files from your file manager.
 
-In the native desktop apps, **File ▸ Cast to TV** shares the current document, worksheet or slide with a DLNA TV on the local network. Lectern follows the slide show when you press **F5**. [Desktop casting](docs/desktop.md#casting-to-a-tv)
+Choose **Cast to TV** from the File menu or Standard toolbar to share the current document, worksheet or slide with a DLNA TV on the same network. The desktop apps send the live view, including Lectern’s **F5** slide show. On the web, the command explains casting and offers the desktop download. [Desktop casting](docs/desktop.md#casting-to-a-tv)
 
 ## Lossless editing
 

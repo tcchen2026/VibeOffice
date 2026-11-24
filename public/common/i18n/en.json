@@ -8201,12 +8201,18 @@
   "where": [
    "common/cast.js:212",
    "common/cast.js:245",
-   "common/cast.js:264"
+   "common/cast.js:264",
+   "common/cast.js:414"
   ]
  },
  "Cast to TV...": {
   "where": [
-   "common/cast.js:408"
+   "common/cast.js:7"
+  ]
+ },
+ "Casting needs the VibeOffice desktop app because this web page cannot find or connect to TVs on your network.": {
+  "where": [
+   "common/cast.js:413"
   ]
  },
  "Casting stopped because the next picture could not be sent. Try casting again.": {
@@ -12424,6 +12430,7 @@
  },
  "Download": {
   "where": [
+   "common/cast.js:415",
    "index.html:310"
   ]
  },
@@ -17738,6 +17745,7 @@
  },
  "Later": {
   "where": [
+   "common/cast.js:416",
    "index.html:310"
   ]
  },
@@ -27204,6 +27212,11 @@
    "lectern/js/dialogs.js:909"
   ]
  },
+ "Show your document, worksheet or slide show on a DLNA TV on the same network, without extra hardware or cables.": {
+  "where": [
+   "common/cast.js:411"
+  ]
+ },
  "Show/Hide Co&mment": {
   "where": [
    "ledger/js/commands.js:119"
@@ -29885,6 +29898,11 @@
    "common/cast.js:359"
   ]
  },
+ "The TV updates as you scroll, edit or change slides.": {
+  "where": [
+   "common/cast.js:412"
+  ]
+ },
  "The Text Wizard has determined that your data is Delimited.": {
   "where": [
    "ledger/js/csv.js:310"
@@ -30167,6 +30185,11 @@
  "The documents could not be compared. {0}": {
   "where": [
    "quire/js/review.js:456"
+  ]
+ },
+ "The download link could not be loaded. Reopen this dialog to try again.": {
+  "where": [
+   "common/cast.js:436"
   ]
  },
  "The drawing has invalid dimensions": {

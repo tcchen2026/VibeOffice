@@ -1,12 +1,12 @@
-/* VibeOffice — cast the document surface from a native window. */
+/* VibeOffice — Cast to TV from a document window. */
 (function () {
   'use strict';
   const host = window.VO?.host?.cast;
-  if (!host) return;
   const { h, ui } = L;
+  let active, dialog, discovery, downloadUrl;
+  ui.cmd('castTV', { label: L.N('Cast to TV...'), icon: 'cast', checked: () => !!active, run: host ? choose : offerDesktop });
+  if (!host) return;
   const video = { width: 1280, height: 720, fps: 2 };
-  let active, dialog, discovery;
-
   // Mount the empty live region before playback so its first message is announced.
   const editor = document.getElementById('app');
   const castStatus = h('div', { class: 'cast-status', role: 'status', 'aria-atomic': 'true' });
@@ -405,5 +405,36 @@
     }
     scan();
   }
-  ui.cmd('castTV', { label: L.N('Cast to TV...'), icon: 'cast', checked: () => !!active, run: choose });
+  async function offerDesktop() {
+    if (dialog?.el.isConnected) return;
+    const body = h('div', null,
+      h('p', { text: L.t('Show your document, worksheet or slide show on a DLNA TV on the same network, without extra hardware or cables.') }),
+      h('p', { text: L.t('The TV updates as you scroll, edit or change slides.') }),
+      h('p', { text: L.t('Casting needs the VibeOffice desktop app because this web page cannot find or connect to TVs on your network.') }));
+    const d = dialog = ui.dialog({ title: L.t('Cast to TV'), width: 460, body,
+      buttons: [{ label: L.t('Download'), primary: true, onClick(close, button) { VO.host.openUrl(button.value); } },
+        { label: L.t('Later'), cancel: true }], onClose() { dialog = null; } });
+    const [download, later] = d.buttons;
+    if (!downloadUrl) {
+      download.disabled = true;
+      d.el.tabIndex = -1;
+      d.el.focus();
+      try {
+        // The Start Center publishes the desktop download address in its structured data.
+        // A template keeps the fetched page's scripts and images inert.
+        const page = await fetch(new URL('index.html', VO.base));
+        if (!page.ok) throw new Error('Start Center ' + page.status);
+        const template = document.createElement('template');
+        template.innerHTML = await page.text();
+        const data = JSON.parse(template.content.querySelector('script[type="application/ld+json"]').textContent);
+        if (data.downloadUrl) downloadUrl = new URL(data.downloadUrl, page.url).href;
+      } catch (e) { console.debug('Cast to TV', e); }
+    }
+    if (downloadUrl) {
+      download.value = downloadUrl;
+      download.disabled = false;
+    } else body.appendChild(h('p', { role: 'status', text: L.t('The download link could not be loaded. Reopen this dialog to try again.') }));
+    if (d.el.isConnected && (document.activeElement === d.el || !document.activeElement?.closest('.dlg')))
+      (download.disabled ? later : download).focus();
+  }
 })();

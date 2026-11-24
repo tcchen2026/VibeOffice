@@ -8,7 +8,9 @@ the tool tabs) takes the place of the menus and toolbars.
 
 ## Using it
 
-In the desktop app, **File ▸ Cast to TV** shows the visible document pages or text on a local DLNA MediaRenderer. Scrolling, zooming and editing update the picture twice a second. Click the red **Casting to TV Now** bar above the menus in the sending window to reopen the controls. Check **Freeze picture** to keep the current page view on the TV while editing. The bar adds **· Picture frozen** until you clear the checkbox. Choose **Stop casting** to end the session.
+Choose **Cast to TV** from **File** or beside **Print Preview** on the Standard toolbar. In the web edition, the dialog explains casting and offers **Download** for the desktop app or **Later** to return to the document.
+
+The desktop app shows the visible document pages or text on a local DLNA MediaRenderer. Scrolling, zooming and editing update the picture twice a second. Click the red **Casting to TV Now** bar above the menus in the sending window to reopen the controls. Check **Freeze picture** to keep the current page view on the TV while editing. The bar adds **· Picture frozen** until you clear the checkbox. Choose **Stop casting** to end the session.
 
 Open https://vibeoffice.work/quire/. The app is `public/quire/`; every path below is relative to it.
 Everything runs in the browser: there is no back end, no account and no network service behind any

@@ -255,7 +255,7 @@ Ctrl+P, Ctrl+F, Ctrl+S, the zoom keys); editing keys and the apps' own shortcuts
 
 ### Casting to a TV
 
-Choose **File ▸ Cast to TV** in Quire, Ledger or Lectern. TVs appear as they answer searches on the computer’s private network interfaces. Select a TV and click **Cast** as soon as it appears. The picker remembers the last TV used across the three apps. The TV receives an HLS playlist. The desktop webview needs a working WebCodecs H.264 encoder.
+Choose **File ▸ Cast to TV** in Quire, Ledger or Lectern, or use the Cast button beside Print Preview on the Standard toolbar. Lectern also offers it in the Slide Show menu, the Paper 2016 Slide Show tab and the popup menu during a show. TVs appear as they answer searches on the computer’s private network interfaces. Select a TV and click **Cast** as soon as it appears. The picker remembers the last TV used across the three apps. The TV receives an HLS playlist. The desktop webview needs a working WebCodecs H.264 encoder.
 
 Once the TV accepts Play, a red **Casting to TV Now** button appears at the top of the sending window. It stays on the presenter’s screen during a slide show. Click it, or focus it and press Enter or Space, to reopen the cast controls. Check **Freeze picture** to hold the last picture on the TV while editing privately. The button then reads **Casting to TV Now · Picture frozen**. Clear the checkbox to resume the live view. **Stop casting** ends the session and removes the button. Each new cast starts live.
 
