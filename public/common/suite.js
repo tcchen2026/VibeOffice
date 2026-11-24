@@ -223,6 +223,7 @@
   };
 
   /* ------------------------------------------------------------ updates */
+  VO.DOWNLOAD_URL = 'https://github.com/tcchen2026/VibeOffice/releases/latest';   // also the Start Center's JSON-LD downloadUrl
   /** updater/current.json on the published site says, per policy and platform, the version an edition must
    *  be at least: older than "show-update-dialog" asks with a dialog, older than "show-update-button" shows an
    *  Update button. Versions compare by date (VO.compareVersions); a dev build never asks. The desktop app
@@ -230,8 +231,7 @@
   VO.UPDATES = (native && native.updates) || 'https://vibeoffice.work/updater/current.json';
   /** updater/whatsnew.json: { "<version>": "<plain text>" }, one list for every platform */
   VO.WHATSNEW = (native && native.whatsnew) || 'https://vibeoffice.work/updater/whatsnew.json';
-  /** the page the Update button opens (in the system's browser): it gets this edition's version and platform, the
-   *  Mac App Store's as macos_store (the page then sends people to the App Store) */
+  /** The Update page opens in the system browser with this version and platform. macos_store directs it to the Mac App Store. */
   VO.updateUrl = () => 'https://vibeoffice.work/updater/?from_version=' + encodeURIComponent(VO.VERSION)
     + '&current_platform=' + encodeURIComponent(native && native.edition === 'appstore' ? 'macos_store' : VO.host.platform);
   /** how many whole calendar months a version (by default this one) is old on `now`, by its date; null for a dev build */

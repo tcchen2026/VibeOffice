@@ -131,10 +131,8 @@ test('reopening the macOS picker during discovery shares the outstanding search'
 });
 
 test('the web edition explains Cast to TV and offers the Start Center download', async () => {
-  const home = readFileSync(new URL('../../public/index.html', import.meta.url), 'utf8');
-  const downloadUrl = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(home)[1]).downloadUrl;
   for (const app of ['quire', 'ledger', 'lectern']) {
-    const { body, ...controls } = await shot(app, [{ js: until + `
+    const { body, downloadUrl, ...controls } = await shot(app, [{ js: `
       const toolbar = document.querySelector('#tb-standard [data-cmd="castTV"]');
       if (!toolbar?.querySelector('svg')) throw new Error('Cast is missing from the Standard toolbar');
       const menus = L.app.menuBar.menus;
@@ -142,9 +140,9 @@ test('the web edition explains Cast to TV and offers the Start Center download',
       const file = [menus[0].items().includes('castTV'), ribbon.file().includes('castTV')];
       const previous = toolbar.previousElementSibling?.dataset.cmd;
       toolbar.click();
-      await until(() => document.querySelector('.dlg-foot .primary')?.value);
       const dlg = document.querySelector('.dlg');
       const [download, later] = dlg.querySelectorAll('.dlg-foot button');
+      if (download.disabled || !download.value) throw new Error('Download must be ready when the dialog opens');
       const offer = [dlg.getAttribute('aria-label'), download.textContent, download.value, later.textContent];
       const body = dlg.querySelector('.dlg-body').innerText;
       later.click();
@@ -162,7 +160,7 @@ test('the web edition explains Cast to TV and offers the Start Center download',
         document.querySelector('.show .dlg-foot button:last-child').click();
         await L.show.end();
       }
-      return { previous, file, offer, body, dismissed, show, host: VO.host.cast, checked: L.ui.checked('castTV'),
+      return { previous, file, offer, body, dismissed, show, downloadUrl: VO.DOWNLOAD_URL, host: VO.host.cast, checked: L.ui.checked('castTV'),
         sdk: typeof window.DLNAnything, calls: stubSession.hostCalls || '', bar: !!document.querySelector('.cast-status') };
     ` }], 'new&web', 'tests/desktop/host-stub.js');
     assert.match(body, /DLNA TV on the same network.*without extra hardware or cables/);

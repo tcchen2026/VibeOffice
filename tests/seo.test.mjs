@@ -9,9 +9,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const read = (rel) => fs.readFileSync(path.join(root, 'public', rel), 'utf8');
+const pub = process.env.VO_TEST_PUBLIC || path.resolve(path.dirname(new URL(import.meta.url).pathname), '../public');
+const read = (rel) => fs.readFileSync(path.join(pub, rel), 'utf8');
 const SITE = 'https://vibeoffice.work/';
+const metadata = (html) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
 
 test('robots.txt names the sitemap, which lists the Start Center', () => {
   assert.match(read('robots.txt'), new RegExp(`^Sitemap: ${SITE}sitemap\\.xml$`, 'm'));
@@ -30,7 +31,13 @@ test('the Start Center: its structured data and its welcome list the UI language
   vm.runInNewContext(read('common/lang.js'), ctx);
   const langs = JSON.parse(JSON.stringify(ctx.window.VO.lang.list())).filter((l) => l.id !== 'auto');   // out of the script's realm
   const html = read('index.html');
-  const data = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]);
+  const data = metadata(html);
   assert.deepEqual(data.inLanguage, langs.map((l) => l.id));
   assert.equal(/<p class="langs" translate="no">([^<]*)<\/p>/.exec(html)[1], langs.map((l) => l.name).join(' · '));
+});
+
+test('the Start Center publishes the suite’s desktop download URL', () => {
+  const constant = /\bVO\.DOWNLOAD_URL\s*=\s*(['"])([^'"]+)\1/.exec(read('common/suite.js'));
+  assert.ok(constant, 'VO.DOWNLOAD_URL is defined');
+  assert.equal(metadata(read('index.html')).downloadUrl, constant[2]);
 });
