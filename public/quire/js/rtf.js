@@ -19,8 +19,8 @@
     if (src instanceof ArrayBuffer || ArrayBuffer.isView(src)) { const u = new Uint8Array(src.buffer || src); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); src = s; }
     const doc = D.newDoc();
     doc.main.blocks = [];
-    const fonts = {}, colors = [null], styles = {};
-    const info = {};
+    const fonts = L.dict(), colors = [null], styles = L.dict();
+    const info = L.dict();
     let i = 0;
     const n = src.length;
     /* state */
@@ -38,7 +38,7 @@
     let pict = null;
     /* list state */
     let listBullet = null, listNum = null;
-    const listIds = {};
+    const listIds = L.dict();
     let fontTblCur = { num: null, name: '' }, colorCur = { r: 0, g: 0, b: 0, any: false };
     let styleCur = null;
     let infoKey = null;
@@ -455,9 +455,9 @@
     const defFont = (doc.defaults && doc.defaults.rPr && doc.defaults.rPr.font) || 'Times New Roman';
     fonts[0] = defFont;
     const styleIds = Object.keys(doc.styles).filter((k) => doc.styles[k].type === 'paragraph' || doc.styles[k].type === 'character');
-    const sIdx = {};
+    const sIdx = L.dict();
     styleIds.forEach((k, ix) => { sIdx[k] = ix; });
-    const imgData = {};
+    const imgData = L.dict();
     for (const st of D.stories(doc)) D.walk(st, (b) => { if (b.t === 'p') for (const it of b.runs) if (it.t === 'img' && it.media && L.media.has(it.media)) imgData[it.media] = null; });
     for (const id of Object.keys(imgData)) {
       const m = L.media.get(id);

@@ -245,7 +245,7 @@
       if (dep.external || !/\/(control|ctrlProp|oleObject)$/.test(dep.type || '')) return;
       const pkg = K.package(dep.source), key = copy + ':' + dep.source + ':' + dep.part;
       if (!state.copiedParts.has(key)) {
-        const targets = {};
+        const targets = L.dict();
         for (const part of K.subtree(pkg, dep.part).parts) {
           const slash = part.lastIndexOf('/'), dot = part.lastIndexOf('.');
           targets[part] = w.name(part.slice(0, slash), part.slice(slash + 1, dot > slash ? dot : undefined).replace(/\d+$/, ''), dot > slash ? part.slice(dot + 1) : '');

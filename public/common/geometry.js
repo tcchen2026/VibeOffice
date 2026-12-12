@@ -173,7 +173,7 @@
   const spec = (name) => (L.presetShapes && Object.prototype.hasOwnProperty.call(L.presetShapes, name) ? L.presetShapes[name] : null);
   /** the guides of a preset in a w×h box: the shape's own adjust values (adj), else the preset's, then its formulas */
   function guideValues(def, w, h, adj) {
-    const v = { w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ss: Math.min(w, h), ls: Math.max(w, h),
+    const v = { __proto__: null, w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ss: Math.min(w, h), ls: Math.max(w, h),
       cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
     const get = (a) => {
       if (typeof a === 'number') return a;
@@ -268,9 +268,9 @@
       return {
         pos: where,
         set(x, y, w, h, adj) {
-          const a = Object.assign({}, adj), v = guideValues(def, w, h, a), out = {};
+          const a = L.dict(adj), v = guideValues(def, w, h, a), out = L.dict();
           const range = (lo, hi) => [v.get(lo), v.get(hi)];
-          const at = (ref, val) => where(w, h, Object.assign({}, a, { [ref]: val }));
+          const at = (ref, val) => where(w, h, Object.assign(L.dict(a), { [ref]: val }));
           const dist = (ref) => (val) => { const p = at(ref, val); return Math.hypot(p[0] - x, p[1] - y); };
           if (kind === 'xy') {
             if (ref1) { const [lo, hi] = range(min1, max1); a[ref1] = out[ref1] = least((val) => Math.abs(at(ref1, val)[0] - x), lo, hi, +v[ref1] || 0, (val) => at(ref1, val)[0] - x); }
@@ -629,7 +629,7 @@
     isLine: (name) => !!(G[name] && G[name].isLine),
     adj(sh) {
       const sp = spec(sh.geom);
-      return Object.assign(sp ? Object.fromEntries((sp.av || []).map((a) => [a[0], a[2]])) : {}, sh.adj || {});
+      return Object.assign(L.dict(), sp ? Object.fromEntries((sp.av || []).map(a => [a[0], a[2]])) : null, sh.adj);
     },
     parts(sh, w, h) {
       w = Math.max(w, 0.01); h = Math.max(h, 0.01);

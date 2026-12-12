@@ -27,7 +27,7 @@
   /** {type, args:[...], sw:{'\\o':'1-3', '\\h':true, '\\*':['MERGEFORMAT']}} */
   F.parse = function (instr) {
     const toks = F.tokens(instr);
-    const res = { type: '', args: [], sw: {}, fmt: [] };
+    const res = { type: '', args: [], sw: L.dict(), fmt: [] };
     if (!toks.length) return res;
     const first = toks.shift();
     res.type = (first.v || '').toUpperCase();
@@ -487,7 +487,7 @@
     let lo = 1, hi = 9;
     const useOutline = f.sw['\\o'] != null;
     if (typeof f.sw['\\o'] === 'string') { const m = /(\d)\s*-\s*(\d)/.exec(f.sw['\\o']); if (m) { lo = +m[1]; hi = +m[2]; } }
-    const styleMap = {};
+    const styleMap = L.dict();
     if (typeof f.sw['\\t'] === 'string') { const parts = f.sw['\\t'].split(/[,;]/); for (let i = 0; i + 1 < parts.length; i += 2) styleMap[parts[i].trim().toLowerCase()] = +parts[i + 1]; }
     const seqId = typeof f.sw['\\c'] === 'string' ? f.sw['\\c'].toUpperCase() : null;
     const tcId = typeof f.sw['\\f'] === 'string' ? f.sw['\\f'].toUpperCase() : f.sw['\\f'] ? '' : null;
@@ -800,7 +800,7 @@
     const to = from === 'fn' ? 'en' : 'fn';
     E.edit('Convert Notes', () => {
       D.touchKey(d, 'fn'); D.touchKey(d, 'en');
-      const map = {};
+      const map = L.dict();
       let next = 1;
       for (const id of Object.keys(d[from])) {
         while (d[to][next] != null) next++;

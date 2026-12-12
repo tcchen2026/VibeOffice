@@ -709,7 +709,7 @@
       const storeID = (attr(binding, 'storeItemID') || '').toUpperCase();
       control.binding = { source: doc.pkg?.id, part: doc.keep.stores?.[storeID], storeID,
         xpath: attr(binding, 'xpath'), mappings: attr(binding, 'prefixMappings') || '' };
-      const store = ctx.stores?.get(storeID), ns = {};
+      const store = ctx.stores?.get(storeID), ns = L.dict();
       try {
         for (const m of control.binding.mappings.matchAll(/xmlns:([\w.-]+)\s*=\s*['"]([^'"]*)['"]/g)) ns[m[1]] = m[2];
         const sd = store?.ownerDocument || store;
@@ -1069,7 +1069,7 @@
     return stack[0].xml;
   };
   P.writeBindings = function (doc, writer) {
-    const updates = {};
+    const updates = L.dict();
     if (doc.keep?.controls) for (const r of P.controls(doc).records.values()) {
       const b = r.control.binding;
       if (b?.value !== undefined) updates[b.storeID + ':' + b.xpath] = b;
@@ -1093,7 +1093,7 @@
         const dest = writer.claim(part, 'merged', writer.target(source, part), source);
         const raw = writer.parts.get(dest) || source.text(part);
         const xml = typeof raw === 'string' ? raw : L.xmlTree.decode(raw);
-        const dom = new DOMParser().parseFromString(xml, 'application/xml'), ns = {};
+        const dom = new DOMParser().parseFromString(xml, 'application/xml'), ns = L.dict();
         for (const m of update.mappings.matchAll(/xmlns:([\w.-]+)\s*=\s*['"]([^'"]*)['"]/g)) ns[m[1]] = m[2];
         let node = dom.evaluate(update.xpath, dom, p => ns[p] || null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
         if (!node) throw new Error('The binding XPath has no target');

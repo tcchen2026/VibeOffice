@@ -291,8 +291,8 @@
     if (c == null || c === '') return fallback == null ? '#000000' : fallback;
     if (c[0] === '#') return c;
     const cols = (design && design.colors) || M.COLOR_SCHEMES[0];
-    const slot = (design && design.clrMap && design.clrMap[c]) || MAP[c] || c;
-    return cols[slot] || L.color.PRESET[c] || fallback || '#000000';
+    const slot = (design?.clrMap && Object.hasOwn(design.clrMap, c) && design.clrMap[c]) || MAP[c] || c;
+    return (Object.hasOwn(cols, slot) && cols[slot]) || L.color.PRESET[c] || fallback || '#000000';
   };
   M.SCHEME_SLOTS = [['lt1', N('Background')], ['dk1', 'Text and lines'], ['lt2', N('Shadows')], ['dk2', 'Title text'], ['accent1', N('Fills')], ['accent2', N('Accent')], ['hlink', 'Accent and hyperlink'], ['folHlink', 'Accent and followed hyperlink']];
   M.schemeRow = (design) => ['bg1', 'tx1', 'bg2', 'tx2', 'accent1', 'accent2', 'hlink', 'folHlink'].map((k) => ({ ref: k, hex: M.resolveColor(k, design) }));
@@ -781,7 +781,7 @@
     const c = L.opc.duplicate(slide);
     c.id = L.uid('sl');
     if (c.keep) c.keep.copy = c.id;
-    const map = {};
+    const map = L.dict();
     const re = (x) => {
       const n = L.uid('s'); map[x.id] = n;
       if (x.keep?.commentAnchor?.owner === x.id) x.keep.commentAnchor.owner = n;

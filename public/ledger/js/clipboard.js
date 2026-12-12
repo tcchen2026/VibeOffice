@@ -350,7 +350,7 @@
     if (!table) return;
     const grid = [];
     const spans = [];
-    const rules = {};
+    const rules = L.dict();
     for (const st of doc.querySelectorAll('style')) {
       const re = /\.([\w-]+)\s*\{([^}]*)\}/g; let m;
       while ((m = re.exec(st.textContent))) rules[m[1]] = m[2];

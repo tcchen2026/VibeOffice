@@ -288,7 +288,7 @@
       if (parts.has(part)) return parts.get(part);
       const slash = part.lastIndexOf('/'), dot = part.lastIndexOf('.');
       const target = w.name(part.slice(0, slash), part.slice(slash + 1, dot).replace(/\d+$/, ''), part.slice(dot + 1)); parts.set(part, target);
-      const refs = {};
+      const refs = L.dict();
       for (const r of pkg.rels(part)) if (!r.external) refs[r.part] = copy(r.part);
       w.copyPart(pkg, part, target, refs); return target;
     }

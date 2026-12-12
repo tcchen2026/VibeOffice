@@ -206,7 +206,7 @@
       };
       const order = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
       order.forEach((n, i) => { const v = get(n); if (v) th.colors[i] = v; });
-      th.scheme = {};
+      th.scheme = L.dict();
       for (const n of order) th.scheme[n] = th.colors[order.indexOf(n)];
     }
     const fs = kid(elems, 'fontScheme');
@@ -220,7 +220,7 @@
 
   /* ------------------------------------------------------------ styles */
   function readStyles(el, wb) {
-    const out = { xf: [0], dxfs: [], numFmts: {}, cellStyles: [], namedStyles: [], tableStyles: null };
+    const out = { xf: [0], dxfs: [], numFmts: L.dict(), cellStyles: [], namedStyles: [], tableStyles: null };
     if (!el) return out;
     const nfs = kid(el, 'numFmts');
     for (const n of kids(nfs, 'numFmt')) out.numFmts[+at(n, 'numFmtId')] = at(n, 'formatCode') || 'General';
@@ -263,7 +263,7 @@
       return st;
     };
     const named = csXfs.map((x) => styleOf(x, null));
-    const csNames = {};
+    const csNames = L.dict();
     for (const cs of kids(kid(el, 'cellStyles'), 'cellStyle')) {
       const xid = num(cs, 'xfId', 0);
       const o = { name: at(cs, 'name') || 'Style ' + xid, xfId: xid };
@@ -381,7 +381,7 @@
   }
   const reAttrFast = /([\w:]+)="([^"]*)"/g;
   function attrsFast(s) {
-    const o = {};
+    const o = Object.create(null);
     if (!s) return o;
     reAttrFast.lastIndex = 0;
     let m;
@@ -1140,7 +1140,7 @@
       /* shapes, text boxes and groups: keep their XML; a group's pictures are loaded to be drawn with it */
       const d = Object.assign(base, { kind: 'shape', xml: XML.serialize(obj), tag: obj.localName });
       if (obj.localName === 'grpSp') {
-        const media = {};
+        const media = L.dict();
         for (const b of obj.getElementsByTagName('*').filter((e) => e.localName === 'blip')) {
           const id = rid(b, 'embed'), r = id && rels.get(id);
           if (r && !r.external && !media[id]) { const bytes = await pkg.bytes(r.target); if (bytes) media[id] = ctx.media(r.target, bytes); }
@@ -1179,7 +1179,7 @@
       if (!pick) pick = fb || null;
       if (pick) {
         /* the lifted children lose the namespace declarations made on mc:AlternateContent / mc:Choice */
-        const decl = {};
+        const decl = L.dict();
         for (const e of [ac, pick]) if (e.attrs) for (const k in e.attrs) if (k === 'xmlns' || k.startsWith('xmlns:')) decl[k] = e.attrs[k];
         for (const n of pick.childNodes) if (n.nodeType === 1) for (const k in decl) if (!n.attrs || n.attrs[k] === undefined) { const p = k.slice(6); if (!p || n.lookupNamespaceURI(p) == null) n.setAttribute(k, decl[k]); }
         ac.replaceWith(...pick.childNodes.slice());
@@ -1355,7 +1355,7 @@
     const eb = kid(el, 'externalBook');
     if (!eb) return;
     const names = kids(kid(eb, 'sheetNames'), 'sheetName').map((s) => at(s, 'val') || '');
-    const book = { target, sheets: {}, sheetList: [], names: {} };
+    const book = { target, sheets: L.dict(), sheetList: [], names: L.dict() };
     names.forEach((n) => { const s = new M.Sheet(wb, n); s.external = true; book.sheets[n.toLowerCase()] = s; book.sheetList.push(s); });
     /* a sheet Excel couldn't read (refreshError) or kept nothing of has no values to calculate with: formulas
        that use it keep the results saved with the file, as Excel does when it can't update a link */
@@ -1378,14 +1378,14 @@
       }
     }
     /* its names: the workbook's own, and each sheet's (the same name may be defined on several sheets) */
-    book.scoped = {};
+    book.scoped = L.dict();
     for (const d of kids(kid(eb, 'definedNames'), 'definedName')) {
       const key = (at(d, 'name') || '').toLowerCase(), def = { ref: (at(d, 'refersTo') || '').replace(/^=/, ''), sheetId: at(d, 'sheetId') };
-      if (def.sheetId != null) (book.scoped[def.sheetId] = book.scoped[def.sheetId] || {})[key] = def;
+      if (def.sheetId != null) (book.scoped[def.sheetId] = book.scoped[def.sheetId] || L.dict())[key] = def;
       if (def.sheetId == null || !book.names[key] || book.names[key].sheetId != null) book.names[key] = def;
     }
     /* the book is addressed by its index ([1]) and by its file name */
-    if (!wb.external) wb.external = {};
+    if (!wb.external) wb.external = L.dict();
     wb.external[String(idx)] = book;
     const fname = L.calc.bookFile(target);
     if (fname && !wb.external[fname]) wb.external[fname] = book;

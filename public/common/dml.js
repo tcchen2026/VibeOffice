@@ -89,7 +89,7 @@
   X.schemeHex = (name, ctx) => {
     const t = (ctx && ctx.theme && ctx.theme.colors) || X.DEFAULT_THEME;
     const k = SCHEME_ALIAS[name] || name;
-    return t[k] || X.DEFAULT_THEME[k] || '#000000';
+    return (Object.hasOwn(t, k) && t[k]) || X.DEFAULT_THEME[k] || '#000000';
   };
   X.DEFAULT_THEME = Object.freeze({ __proto__: null, dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F497D', lt2: '#EEECE1', accent1: '#4F81BD', accent2: '#C0504D', accent3: '#9BBB59', accent4: '#8064A2', accent5: '#4BACC6', accent6: '#F79646', hlink: '#0000FF', folHlink: '#800080' });
   /** → {c:'#hex', a} */
@@ -202,7 +202,7 @@
   /* ---------- geometry ---------- */
   function guideEnv(wE, hE) {
     const w = wE || 0, h = hE || 0, ssv = Math.min(w, h), ls = Math.max(w, h);
-    const v = { w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ls, ss: ssv, cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
+    const v = { __proto__: null, w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ls, ss: ssv, cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
     for (const d of [2, 3, 4, 5, 6, 8, 10, 12, 16, 32]) { v['wd' + d] = w / d; v['hd' + d] = h / d; v['ssd' + d] = ssv / d; }
     return v;
   }
@@ -270,7 +270,7 @@
     const xe = spPr && X.path(spPr, 'xfrm', 'ext');
     const extW = xe ? X.num(xe, 'cx', 0) : 0, extH = xe ? X.num(xe, 'cy', 0) : 0;
     if (pg) {
-      const adj = {};
+      const adj = Object.create(null);
       for (const gd of X.kids(X.kid(pg, 'avLst'), 'gd')) { const m = /val\s+(-?\d+)/.exec(X.at(gd, 'fmla') || ''); if (m) adj[X.at(gd, 'name')] = +m[1]; }
       return { geom: X.at(pg, 'prst') || 'rect', adj: Object.keys(adj).length ? adj : undefined };
     }

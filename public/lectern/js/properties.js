@@ -252,7 +252,7 @@
     };
     for (const tag of ['spPr', 'grpSpPr']) if (keep[tag]) {
       let original = Q.emit(keep[tag], ctx); if (original == null) continue;
-      const fresh = find(root, tag), replacements = {};
+      const fresh = find(root, tag), replacements = L.dict();
       const fromFresh = name => { replacements['{' + N.a + '}' + name] = raw(kid(fresh, name)); };
       // Regenerated group members use the model's common coordinate space.
       // Their parent must use that same space even when its visible box is unchanged.
@@ -281,7 +281,7 @@
         if (changed('crop')) original = K.merge(original, { ['{' + N.a + '}srcRect']: raw(kid(fresh, 'srcRect')) }, 'a:CT_BlipFillProperties');
         let oldBlip = kid(K.parse(original), 'blip'); const newBlip = kid(fresh, 'blip');
         if (oldBlip) {
-          let b = raw(oldBlip), replacements = {};
+          let b = raw(oldBlip), replacements = L.dict();
           if (['media', 'svgMedia', 'linkUrl'].some(changed)) {
             b = K.attributes(b, { 'r:embed': newBlip?.getAttributeNS(N.rel, 'embed'), 'r:link': newBlip?.getAttributeNS(N.rel, 'link') });
             replacements['{' + N.a + '}extLst'] = raw(kid(newBlip, 'extLst'));
@@ -334,7 +334,7 @@
     };
   };
   function extensions(original, generated) {
-    const old = K.parse(original), next = generated && K.parse(generated), replacements = {};
+    const old = K.parse(original), next = generated && K.parse(generated), replacements = L.dict();
     for (const ext of kids(next)) replacements[ext.getAttribute('uri')] = raw(ext);
     return K.mergeBag(original, replacements, e => e.getAttribute('uri'));
   }

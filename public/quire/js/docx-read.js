@@ -58,7 +58,7 @@
       return x;
     };
     const rels = async (p) => {
-      const out = {};
+      const out = L.dict();
       const x = await xml(X.relsPath(p));
       if (!x) return out;
       for (const r of kids(x, 'Relationship')) {
@@ -84,7 +84,7 @@
     const relOfType = (t) => Object.values(docRels).find((r) => r.type === t && !r.external);
 
     /* ---- custom XML data stores: content controls bound to them show the stored values (as Word does on open) ---- */
-    const stores = new Map(), storeParts = {};
+    const stores = new Map(), storeParts = L.dict();
     for (const k of Array.from(zip.keys())) {
       if (!/\.xml$/i.test(k)) continue;
       const rr = await rels(k);
@@ -109,7 +109,7 @@
       const xp = at(db, 'xpath');
       const store = stores.get(String(at(db, 'storeItemID') || '').toUpperCase());
       if (!xp || !store) return null;
-      const ns = {};
+      const ns = L.dict();
       for (const m of String(at(db, 'prefixMappings') || '').matchAll(/xmlns:([\w.-]+)\s*=\s*['"]([^'"]*)['"]/g)) ns[m[1]] = m[2];
       let v;
       try {
@@ -154,12 +154,12 @@
     doc.main.blocks = [];
     doc.numbering = { abs: {}, nums: {} };
     doc.settings.compat = 12;
-    doc.theme = { major: 'Calibri Light', minor: 'Calibri', colors: Object.assign({}, X.DEFAULT_THEME) };
+    doc.theme = { major: 'Calibri Light', minor: 'Calibri', colors: L.dict(X.DEFAULT_THEME) };
     doc.src = { mainPath };
     try { L.opc.attach(doc, await L.opc.open(zip)); }
     catch (error) { L.opc.loss(doc, { id: 'package', what: 'Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.', detail: error.message, where: mainPath, action: 'drop', notify: true }); }
     const noteRefs = [];
-    doc.keep = { media: {}, stores: storeParts };
+    doc.keep = { media: L.dict(), stores: storeParts };
     const propertyContext = el => ({ pkg: doc.pkg, part: xmlParts.get(el.ownerDocument || el) || mainPath });
 
     /* ---- theme ---- */
@@ -428,7 +428,7 @@
     const dd = stX && kid(stX, 'docDefaults'), rd = dd && kid(dd, 'rPrDefault'), pd = dd && kid(dd, 'pPrDefault');
     const defaults = { rPr: rd ? Object.assign({ font: 'Times New Roman', sz: 10 }, rPr(kid(rd, 'rPr'))) : { font: 'Calibri', sz: 11 },
       pPr: pd ? pPr(kid(pd, 'pPr')) : { sp: { a: 8, line: 259 / 240, rule: 'auto' } } };
-    const imported = {};
+    const imported = L.dict();
     if (stX) {
       /* Word's settings for the built-in styles the file doesn't define (gallery, visibility): written back as they
          were, and given to a built-in style the writer adds because something uses it, as Word does */
@@ -459,7 +459,7 @@
           st.tblPr = tp;
           const tc = kid(s, 'tcPr');
           if (tc) st.tcPr = tcPr(tc);
-          st.cond = {};
+          st.cond = L.dict();
           for (const c of kids(s, 'tblStylePr')) {
             const ty = at(c, 'type');
             if (!ty) continue;
@@ -479,9 +479,9 @@
       }
     }
     /* map defaults to the canonical ids the engine uses */
-    const rename = {};
+    const rename = L.dict();
     const CANON = L.table({ paragraph: 'Normal', character: 'DefaultParagraphFont', table: 'TableNormal', numbering: 'NoList' });
-    const haveDefault = {};
+    const haveDefault = L.dict();
     /* one default per type (files may mark several): the canonical id wins, otherwise the first one */
     for (const ty in CANON) if (imported[CANON[ty]] && imported[CANON[ty]].type === ty && imported[CANON[ty]].isDefault) haveDefault[ty] = true;
     for (const id in imported) {
@@ -609,8 +609,8 @@
     /* ---- numbering ---- */
     const numRel = relOfType('numbering');
     const numX = numRel ? await xml(numRel.target) : null;
-    const numPicMedia = {};
-    const numPictures = {};
+    const numPicMedia = L.dict();
+    const numPictures = L.dict();
     const numRels = numRel ? await rels(numRel.target) : {};
     if (numX) {
       const numContext = { pkg: doc.pkg, part: numRel.target }, presentLevels = new Map();
@@ -664,7 +664,7 @@
       }
       for (const n of kids(numX, 'num')) {
         const id = at(n, 'numId');
-        const ov = {};
+        const ov = L.dict();
         for (const o of kids(n, 'lvlOverride')) {
           const l = num(o, 'ilvl', 0);
           const e = {};
@@ -1111,7 +1111,7 @@
             const txt = (el) => (el ? descAll(el, 't').map((t) => t.textContent).join('') : '');
             const firstRPr = (el) => { const rr = el && kid(el, 'r'); return rr ? rPr(kid(rr, 'rPr')) : {}; };
             const pr = kid(c, 'rubyPr');
-            const o = {};
+            const o = L.dict();
             if (pr) for (const k of pr.children) { const v = at(k, 'val'); if (v != null) o[k.localName] = v; }
             push(D.item('ruby', { base: txt(rb), rt: txt(rtEl), baseRPr: firstRPr(rb), rtRPr: firstRPr(rtEl), pr: o }, base));
             break;
@@ -1300,7 +1300,7 @@
     /* ---- sections ---- */
     function parseSect(el, ctx) {
       const s = D.defaultSect();
-      s.refs = { hdr: {}, ftr: {} };
+      s.refs = { hdr: L.dict(), ftr: L.dict() };
       for (const c of el.children) {
         switch (c.localName) {
           case 'type': s.type = at(c, 'val') || 'nextPage'; break;
@@ -1484,7 +1484,7 @@
         const warp = kid(bp, 'prstTxWarp');
         if (warp && at(warp, 'prst') && at(warp, 'prst') !== 'textNoShape') {
           it.warp = at(warp, 'prst');
-          const adj = {};
+          const adj = L.dict();
           for (const gd of kids(kid(warp, 'avLst'))) { const m = /^val\s+(-?\d+)/.exec(at(gd, 'fmla') || ''); if (m && at(gd, 'name')) adj[at(gd, 'name')] = +m[1]; }
           if (Object.keys(adj).length) it.warpAdj = adj;
         }
@@ -1731,7 +1731,7 @@
       const x = parseFloat(m[1]);
       switch (m[2]) { case 'in': return x * 72; case 'cm': return x * 28.3465; case 'mm': return x * 2.83465; case 'px': return x * 0.75; case 'pc': return x * 12; case 'em': return x * 12; case 'pt': return x; default: return x * 0.75; }
     }
-    function styleMap(s) { const o = {}; for (const kv of String(s || '').split(';')) { const i = kv.indexOf(':'); if (i > 0) o[kv.slice(0, i).trim().toLowerCase()] = kv.slice(i + 1).trim(); } return o; }
+    function styleMap(s) { const o = L.dict(); for (const kv of String(s || '').split(';')) { const i = kv.indexOf(':'); if (i > 0) o[kv.slice(0, i).trim().toLowerCase()] = kv.slice(i + 1).trim(); } return o; }
     function vColor(v) {
       if (!v) return null;
       const m = /#?([0-9a-f]{6}|[0-9a-f]{3})\b/i.exec(v);
@@ -2084,7 +2084,7 @@
     }
 
     /* ---- headers & footers, notes, comments ---- */
-    const hfMap = {};
+    const hfMap = L.dict();
     let hfN = 0;
     for (const r of Object.keys(docRels)) {
       const rel = docRels[r];

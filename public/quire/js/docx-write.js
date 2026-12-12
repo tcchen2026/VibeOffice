@@ -1109,7 +1109,7 @@
     const finishRels = (rels) => { for (const r of rels.list) if (typeof r.target === 'function') r.target = r.target(); };
 
     /* --- headers & footers --- */
-    const hfRid = {};
+    const hfRid = L.dict();
     let hN = 0, fN = 0;
     const hfParts = [];
     /* the watermark lives in the default header of every section */

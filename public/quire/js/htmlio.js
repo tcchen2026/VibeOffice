@@ -219,7 +219,7 @@
   }
   const HL_NEAR = [['yellow', 'FFFF00'], ['green', '00FF00'], ['cyan', '00FFFF'], ['magenta', 'FF00FF'], ['blue', '0000FF'], ['red', 'FF0000'], ['darkBlue', '000080'], ['darkCyan', '008080'], ['darkGreen', '008000'], ['darkMagenta', '800080'], ['darkRed', '800000'], ['darkYellow', '808000'], ['darkGray', '808080'], ['lightGray', 'C0C0C0'], ['black', '000000']];
   function styleMap(el) {
-    const out = {};
+    const out = L.dict();
     const s = el.getAttribute && el.getAttribute('style');
     if (!s) return out;
     for (const part of s.split(';')) { const i = part.indexOf(':'); if (i < 0) continue; out[part.slice(0, i).trim().toLowerCase()] = part.slice(i + 1).trim().replace(/\s*!important$/, ''); }

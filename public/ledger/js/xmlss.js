@@ -286,7 +286,7 @@
   const escT = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const hex = (wb, c, d) => { const x = M.colorHex(wb, c, d); return x ? x.toUpperCase() : null; };
   const RLINE = L.table({ thin: ['Continuous', 1], medium: ['Continuous', 2], thick: ['Continuous', 3], hair: ['Continuous', 0], dashed: ['Dash', 1], mediumDashed: ['Dash', 2], dotted: ['Dot', 1], dashDot: ['DashDot', 1], mediumDashDot: ['DashDot', 2], dashDotDot: ['DashDotDot', 1], mediumDashDotDot: ['DashDotDot', 2], slantDashDot: ['SlantDashDot', 2], double: ['Double', 3] });
-  const RPAT = Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [v, k]));
+  const RPAT = L.table(Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [v, k])));
   function styleXml(wb, st, id) {
     let x = `<Style ss:ID="${id}"${id === 'Default' ? ' ss:Name="Normal"' : ''}>`;
     const a = st.align || {};

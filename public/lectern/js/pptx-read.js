@@ -95,11 +95,9 @@
       else mods.push({ name: m.localName, val: isNaN(v) ? 0 : v });
     }
     alpha = L.clamp(alpha, 0, 1);
-    if (scheme && !mods.length && ctx.keepScheme !== false) {
-      const map = ctx.clrMapOvr || {};
-      return { c: map[scheme] ? map[scheme] : normScheme(scheme), a: alpha };
-    }
-    const hex = scheme ? L.model.resolveColor(normScheme((ctx.clrMapOvr || {})[scheme] || scheme), ctx.design) : base;
+    if (scheme && ctx.clrMapOvr && Object.hasOwn(ctx.clrMapOvr, scheme)) scheme = ctx.clrMapOvr[scheme] || scheme;
+    if (scheme && !mods.length && ctx.keepScheme !== false) return { c: normScheme(scheme), a: alpha };
+    const hex = scheme ? L.model.resolveColor(normScheme(scheme), ctx.design) : base;
     return { c: L.color.applyMods(hex, mods), a: alpha };
   }
   const normScheme = (s) => s;
@@ -345,7 +343,7 @@
     const warp = kid(bp, 'prstTxWarp');
     if (warp && at(warp, 'prst') && at(warp, 'prst') !== 'textNoShape') {
       o.warp = at(warp, 'prst');
-      const adj = {};
+      const adj = L.dict();
       for (const gd of kids(kid(warp, 'avLst'))) { const m = /^val\s+(-?\d+)/.exec(at(gd, 'fmla') || ''); if (m && at(gd, 'name')) adj[at(gd, 'name')] = +m[1]; }
       if (Object.keys(adj).length) o.warpAdj = adj; else delete o.warpAdj;
     } else if (warp) { delete o.warp; delete o.warpAdj; }
@@ -368,7 +366,7 @@
   /* DrawingML shape-guide evaluator (custGeom formulas) */
   function guideEnv(wE, hE) {
     const w = wE || 0, h = hE || 0, ssv = Math.min(w, h), ls = Math.max(w, h);
-    const v = { w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ls, ss: ssv, cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
+    const v = { __proto__: null, w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ls, ss: ssv, cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
     for (const d of [2, 3, 4, 5, 6, 8, 10, 12, 16, 32]) { v['wd' + d] = w / d; v['hd' + d] = h / d; v['ssd' + d] = ssv / d; }
     return v;
   }
@@ -437,7 +435,7 @@
     const xe = spPr && path(spPr, 'xfrm', 'ext');
     const extW = xe ? num(xe, 'cx', 0) : 0, extH = xe ? num(xe, 'cy', 0) : 0;
     if (pg) {
-      const adj = {};
+      const adj = L.dict();
       for (const gd of kids(kid(pg, 'avLst'), 'gd')) { const m = /val\s+(-?\d+)/.exec(at(gd, 'fmla') || ''); if (m) adj[at(gd, 'name')] = +m[1]; }
       return { geom: at(pg, 'prst') || 'rect', adj: Object.keys(adj).length ? adj : undefined };
     }
@@ -506,7 +504,7 @@
     let ctTable = null;
     const contentType = async (part) => {
       if (!ctTable) {
-        ctTable = { ext: {}, over: {} };
+        ctTable = { ext: L.dict(), over: L.dict() };
         const ct = await xml('[Content_Types].xml');
         if (ct) for (const e of kids(ct)) {
           if (e.localName === 'Default') ctTable.ext[String(at(e, 'Extension') || '').toLowerCase()] = at(e, 'ContentType');
@@ -519,7 +517,7 @@
     const rels = async (p) => {
       if (relsCache.has(p)) return relsCache.get(p);
       const r = await xml(relsPath(p));
-      const map = {};
+      const map = L.dict();
       if (r) for (const e of kids(r, 'Relationship')) {
         const ext = at(e, 'TargetMode') === 'External';
         map[at(e, 'Id')] = { type: (at(e, 'Type') || '').split('/').pop(), fullType: at(e, 'Type') || '', target: ext ? at(e, 'Target') : resolvePath(p, at(e, 'Target')), external: ext };
@@ -545,7 +543,7 @@
     };
 
     const root = await rels('');
-    const rootRel = Object.values(await (async () => { const r = await xml('_rels/.rels'); const m = {}; if (r) for (const e of kids(r, 'Relationship')) m[at(e, 'Id')] = { type: (at(e, 'Type') || '').split('/').pop(), target: resolvePath('', at(e, 'Target')) }; return m; })()).find((r) => r.type === 'officeDocument');
+    const rootRel = Object.values(await (async () => { const r = await xml('_rels/.rels'); const m = L.dict(); if (r) for (const e of kids(r, 'Relationship')) m[at(e, 'Id')] = { type: (at(e, 'Type') || '').split('/').pop(), target: resolvePath('', at(e, 'Target')) }; return m; })()).find((r) => r.type === 'officeDocument');
     void root;
     const presPath = rootRel ? rootRel.target : 'ppt/presentation.xml';
     const presX = await xml(presPath);
@@ -608,7 +606,7 @@
     const layouts = new Map(); /* layout path → info */
     async function loadTheme(p) {
       const t = await xml(p);
-      const theme = { colors: Object.assign({}, L.model.COLOR_SCHEMES[0]), fonts: { major: 'Arial', minor: 'Arial' }, fills: [], lines: [], bgFills: [], effects: [], name: t ? at(t, 'name') : 'Theme' };
+      const theme = { colors: L.dict(L.model.COLOR_SCHEMES[0]), fonts: { major: 'Arial', minor: 'Arial' }, fills: [], lines: [], bgFills: [], effects: [], name: t ? at(t, 'name') : 'Theme' };
       if (!t) return theme;
       theme.rels = await rels(p);
       const cs = desc(t, 'clrScheme');
@@ -635,7 +633,7 @@
     }
     function clrMapOf(el) {
       if (!el) return null;
-      const m = {};
+      const m = L.dict();
       for (const k of ['bg1', 'tx1', 'bg2', 'tx2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink']) if (at(el, k)) m[k] = at(el, k);
       return m;
     }
@@ -716,7 +714,7 @@
       if (pkg?.has(p)) design.keep.master = K.fragment(pkg.xml(p), { pkg, part: p });
       design.name = theme.name || 'Imported Design';
       design.key = 'imported';
-      design.colors = Object.assign({}, design.colors, theme.colors);
+      design.colors = Object.assign(L.dict(design.colors), theme.colors);
       design.fonts = theme.fonts;
       const cm = clrMapOf(kid(mx, 'clrMap'));
       if (cm) design.clrMap = cm;
@@ -813,7 +811,7 @@
     /** keep only the entries of a colour-map override that differ from the master's map */
     function ovrDiff(m, design) {
       if (!m) return null;
-      const out = {};
+      const out = L.dict();
       for (const k in m) if (m[k] !== (design.clrMap && design.clrMap[k] ? design.clrMap[k] : { __proto__: null, bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' }[k] || k)) out[k] = m[k];
       return Object.keys(out).length ? out : null;
     }
@@ -1103,7 +1101,7 @@
             const own = tx.lst && tx.lst[i] && tx.lst[i].rPr && tx.lst[i].rPr.color;
             const st = lv[Math.min(i, lv.length - 1)];
             const base = own || (st && st.rPr && st.rPr.color);
-            if (base && ctx.clrMapOvr[base]) { tx.lst = tx.lst || {}; tx.lst[i] = Object.assign({}, tx.lst[i]); tx.lst[i].rPr = Object.assign({}, tx.lst[i].rPr, { color: ctx.clrMapOvr[base] }); }
+            if (base && Object.hasOwn(ctx.clrMapOvr, base) && ctx.clrMapOvr[base]) { tx.lst = tx.lst || {}; tx.lst[i] = Object.assign({}, tx.lst[i]); tx.lst[i].rPr = Object.assign({}, tx.lst[i].rPr, { color: ctx.clrMapOvr[base] }); }
           }
         }
         delete tx.fromWordArt;
@@ -1177,7 +1175,7 @@
       let parts = null;
       const el = tblStyles.get(id);
       if (el) {
-        parts = {};
+        parts = L.dict();
         for (const name of ['wholeTbl', 'band1H', 'band2H', 'band1V', 'band2V', 'firstCol', 'lastCol', 'firstRow', 'lastRow', 'seCell', 'swCell', 'neCell', 'nwCell']) { const p2 = stylePart(kid(el, name), ctx); if (p2) parts[name] = p2; }
       } else parts = builtinStyle(id, ctx);
       styleCache.set(key, parts);
@@ -1293,7 +1291,7 @@
           const tx = await xml(tov.target);
           const th = tx ? await loadTheme(tov.target) : null;
           if (th) {
-            const d = Object.assign({}, ctx.design, { colors: Object.assign({}, (ctx.design && ctx.design.colors) || {}, desc(tx, 'clrScheme') ? th.colors : {}) });
+            const d = Object.assign({}, ctx.design, { colors: Object.assign(L.dict(ctx.design && ctx.design.colors), desc(tx, 'clrScheme') ? th.colors : {}) });
             if (desc(tx, 'fontScheme')) d.fonts = Object.assign({}, (ctx.design && ctx.design.fonts) || {}, th.fonts);
             cctx = Object.assign({}, ctx, { design: d });
           }
@@ -1618,7 +1616,7 @@
       if (tovRel) {
         try { const tx = await xml(tovRel.target); if (tx && desc(tx, 'clrScheme')) themeOverride = (await loadTheme(tovRel.target)).colors; } catch (e) { /* the master's colours */ }
       }
-      const design = themeOverride ? Object.assign({}, master.design, { colors: Object.assign({}, master.design.colors, themeOverride) }) : master.design;
+      const design = themeOverride ? Object.assign({}, master.design, { colors: Object.assign(L.dict(master.design.colors), themeOverride) }) : master.design;
       const ctx = mkCtx(sp, sr, design, master.theme);
       ctx.layout = lay;
       const ovr = path(sx, 'clrMapOvr', 'overrideClrMapping');
@@ -1632,7 +1630,7 @@
       if (themeOverride) slide.themeOverride = themeOverride;
       /* the slide's own colour mapping (a dark slide in a light deck: bg1 → dk1) holds for all it shows, the master's
          background and shapes too (M.design) */
-      if (ctx.clrMapOvr) slide.clrMap = Object.assign({}, ctx.clrMapOvr);
+      if (ctx.clrMapOvr) slide.clrMap = L.dict(ctx.clrMapOvr);
       if (lay) {
         slide.layout = LAYOUT_MAP[lay.type] || (lay.phs.some((x) => x.ph.type === 'ctrTitle') ? 'title' : lay.phs.some((x) => x.ph.type === 'title') ? (lay.phs.length > 1 ? 'text' : 'titleOnly') : 'blank');
         if (lay.lkey) slide.lkey = lay.lkey;
@@ -1658,7 +1656,7 @@
               const vrels = await rels(vr.target);
               const r = vrels[im[1]];
               const mid = r && !r.external ? await loadMedia(r.target) : null;
-              const css = {}; st[2].split(';').forEach((kv) => { const [k, v] = kv.split(':'); if (k && v) css[k.trim()] = v.trim(); });
+              const css = L.dict(); st[2].split(';').forEach((kv) => { const [k, v] = kv.split(':'); if (k && v) css[k.trim()] = v.trim(); });
               const ptv = (v) => (/pt$/.test(v) ? parseFloat(v) : /in$/.test(v) ? parseFloat(v) * 72 : /px$/.test(v) ? parseFloat(v) * 0.75 : parseFloat(v) || 0);
               if (mid) sh = { id: L.uid('s'), name: at(c, 'name') || 'Control', type: 'image', geom: 'rect', media: mid, x: ptv(css['margin-left'] || css.left), y: ptv(css['margin-top'] || css.top), w: ptv(css.width), h: ptv(css.height), rot: 0, crop: { l: 0, t: 0, r: 0, b: 0 }, line: { t: 'none' }, lockAspect: true, img: {} };
             }

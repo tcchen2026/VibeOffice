@@ -145,7 +145,7 @@
   // (Requires, xsi:type, vendor attributes). Inner redeclarations keep their scope.
   function inherited(el) {
     const chain = []; for (let e = el; e && e.nodeType === 1; e = e.parentNode) chain.unshift(e);
-    const bindings = {}, contextual = {}, lists = new Map();
+    const bindings = Object.create(null), contextual = Object.create(null), lists = new Map();
     for (const e of chain) for (const a of attrs(e)) {
       if (a.name === 'xmlns' || a.prefix === 'xmlns') bindings[a.name] = a.value;
       else if (ans(e, a) === NS.xml) contextual[a.name] = a.value;
@@ -195,7 +195,7 @@
       if (e.nodeType !== 1) return Array.from(e.childNodes || []).map(n => write(n, true)).join('');
       const values = Object.fromEntries(attrs(e).map(a => [a.name, a.value]));
       if (first) for (const [key, value] of Object.entries(context)) {
-        if (!(key in values)) values[key] = value;
+        if (!Object.hasOwn(values, key)) values[key] = value;
         else if (listsAttribute(e, key)) values[key] = Array.from(new Set((value + ' ' + values[key]).split(/\s+/))).join(' ');
       }
       const tag = '<' + e.nodeName + Object.entries(values).map(([k, v]) => ' ' + k + '="' + esc(v) + '"').join('');
@@ -476,7 +476,7 @@
     const edits = [];
     walk(K.parse(xml), el => {
       for (const a of attrs(el)) if (names.includes(a.localName) && isGuid(a.value) && !relAttr(el, a)) {
-        const next = typeof mapping === 'function' ? mapping(a.value) : mapping[a.value] || mapping[guidKey(a.value)];
+        const next = typeof mapping === 'function' ? mapping(a.value) : (Object.hasOwn(mapping, a.value) && mapping[a.value]) || mapping[guidKey(a.value)];
         if (next && next !== a.value) {
           const p = XML.source.get(el).attrs.find(p => p.name === a.name);
           edits.push({ start: p.start, end: p.end, value: next });
@@ -490,7 +490,7 @@
     // GUID definitions can also live in model fields and in parts emitted by an
     // app-owned writer. Return their shared mapping through guidMap so those
     // parts use the same identities. The copy owns the map, including in history.
-    const guidMap = options.guidMap || {}, fields = options.guidFields || [], names = options.guidAttributes || [];
+    const guidMap = options.guidMap || Object.create(null), fields = options.guidFields || [], names = options.guidAttributes || [];
     const allocate = id => { if (isGuid(id)) { const key = guidKey(id); guidMap[key] ||= guidMap[id] || K.guid(); guidMap[id] = guidMap[key]; } };
     for (const id of options.guidValues || []) allocate(id);
     const scan = xml => { if (names.length) walk(K.parse(xml), el => { for (const a of attrs(el)) if (names.includes(a.localName) && !relAttr(el, a)) allocate(a.value); }); };
@@ -688,7 +688,7 @@
       if (!m || m[2] === m[2].trim().split(/\s+/).filter(Boolean).join(' ')) return xml;
     }
     const tree = K.parse(xml), rootPos = XML.source.get(tree);
-    const bindings = new Map(), additions = {}, edits = [], ignorable = new Set();
+    const bindings = new Map(), additions = Object.create(null), edits = [], ignorable = new Set();
     const declarations = new Map(), nodes = [];
     const namespacePrefix = a => a.name === 'xmlns' ? '' : a.prefix === 'xmlns' ? a.localName : null;
     for (const a of attrs(tree)) {
@@ -775,7 +775,7 @@
     return K.mergeBag(xml, replacements);
   };
   K.customProperties = function (xml, generated, current = {}, previous = {}) {
-    const tree = K.parse(xml), fresh = elements(K.parse(generated)), replacements = {}, names = new Set();
+    const tree = K.parse(xml), fresh = elements(K.parse(generated)), replacements = Object.create(null), names = new Set();
     let pid = Math.max(1, ...elements(tree).map(e => +e.getAttribute('pid') || 0));
     for (const el of elements(tree)) {
       const name = el.getAttribute('name'); names.add(name);
@@ -1248,7 +1248,7 @@
       const rels = new Rels();
       for (const r of pkg.rels(part)) {
         if (signatureRel(r.type)) { this.keepRel(dest, { source: pkg.id, owner: part, ...r }); continue; }
-        const target = r.external ? r.target : references[r.part] || this.carry(pkg, r.part);
+        const target = r.external ? r.target : (Object.hasOwn(references, r.part) && references[r.part]) || this.carry(pkg, r.part);
         if (!target) throw new Error('Cannot copy ' + part + ': deleted dependency ' + r.part);
         rels.add(r.type, r.external ? target : K.relative(dest, target) + (r.fragment || ''), r.external, r.id);
       }
@@ -1453,7 +1453,7 @@
     });
   };
   K.import = function (bundle) {
-    const mapping = {};
+    const mapping = Object.create(null);
     for (const source of bundle) {
       const bytes = new Map(source.parts.map(p => [p.name, Uint8Array.from(atob(p.data), c => c.charCodeAt(0))]));
       const ct = '<Types xmlns="' + NS.ct + '">' + source.parts.map(p => '<Override PartName="/' + esc(K.relative('', p.name)) + '" ContentType="' + esc(p.type) + '"/>').join('') + '</Types>';
@@ -1466,7 +1466,7 @@
     const copy = JSON.parse(JSON.stringify(object));
     const visit = v => {
       if (!v || typeof v !== 'object') return;
-      if (v.source && mapping[v.source]) v.source = mapping[v.source].id;
+      if (v.source && Object.hasOwn(mapping, v.source) && mapping[v.source]) v.source = mapping[v.source].id;
       for (const child of Object.values(v)) visit(child);
     };
     visit(copy); return copy;

@@ -10,7 +10,7 @@
 
   /* ------------------------------------------------------------- errors */
   class XErr { constructor(e) { this.e = e; } toString() { return this.e; } }
-  const ERR = {};
+  const ERR = L.dict();
   for (const e of ['#NULL!', '#DIV/0!', '#VALUE!', '#REF!', '#NAME?', '#NUM!', '#N/A', '#GETTING_DATA', '#SPILL!', '#CALC!', '#FIELD!', '#BLOCKED!', '#UNKNOWN!', '#CONNECT!', '#BUSY!', '#EXTERNAL!', '#PYTHON!']) ERR[e] = new XErr(e);
   M.XErr = XErr;
   M.ERR = ERR;
