@@ -1,11 +1,11 @@
+import site from '../tools/test-public.cjs';
 // The look settings (public/common/looks.css) stay complete and the chrome uses them:
 //   node --test tests/looks.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
-const root = new URL('../public/', import.meta.url);
-const read = (p) => fs.readFileSync(new URL(p, root), 'utf8');
+const read = (p) => fs.readFileSync(site(p), 'utf8');
 const looks = read('common/looks.css');
 const styleOf = (html) => [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
 const SHEETS = {

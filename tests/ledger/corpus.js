@@ -6,8 +6,9 @@ const { createHash } = require('node:crypto');
 const args = process.argv.slice(2);
 if (args[0] === '--worker') {
   const L = require('./load.js');
-  require('../../public/ledger/js/layout.js');
-  require('../../public/ledger/js/ops.js');
+  const site = require('../../tools/test-public.cjs');
+  require(site('ledger/js/layout.js'));
+  require(site('ledger/js/ops.js'));
   require('../../tools/ooxml/scenarios.js');
   (async () => {
     const [file, scenario, save] = args.slice(1), type = path.extname(file).slice(1).toLowerCase();

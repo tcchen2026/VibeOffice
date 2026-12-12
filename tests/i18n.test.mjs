@@ -1,3 +1,4 @@
+import site from '../tools/test-public.cjs';
 // The UI's languages (docs/i18n.md): the English catalog is current, the text that can't be translated yet only
 // gets less, and common/i18n.js translates, fills placeholders and falls back to English. The dictionaries here are
 // made up for the test; the real translations (public/common/i18n/<lang>.json) are not read.
@@ -45,8 +46,8 @@ async function page(lang, dict) {
     document: { documentElement: html, currentScript: { src: 'http://127.0.0.1/common/i18n.js' }, readyState: 'complete', createTreeWalker: () => ({ currentNode: null, nextNode: () => null }) },
     fetch: async (url) => ({ ok: true, json: async () => (String(url).endsWith('/' + (lang === 'qps' ? 'en' : lang) + '.json') ? dict : null) }) };
   context.window.window = context.window;
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'public/common/lang.js'), 'utf8'), context);
-  vm.runInNewContext(fs.readFileSync(path.join(root, 'public/common/i18n.js'), 'utf8'), context);
+  vm.runInNewContext(fs.readFileSync(site('common/lang.js'), 'utf8'), context);
+  vm.runInNewContext(fs.readFileSync(site('common/i18n.js'), 'utf8'), context);
   await context.window.VO.i18n.ready;
   return context.window.VO;
 }

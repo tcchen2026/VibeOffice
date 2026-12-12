@@ -1,9 +1,10 @@
+import site from '../test-public.cjs';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
 export const root = path.resolve(import.meta.dirname, '../..');
 export function load() {
-  const common = path.join(root, 'public/common');
+  const common = site('common');
   const files = ['zip.js', 'sha.js', 'crypto.js', 'xml.js', 'opc.js'];
   for (const file of files) vm.runInThisContext(fs.readFileSync(path.join(common, file), 'utf8'), { filename: file });
   const source = fs.readFileSync(path.join(common, 'legacy/import.js'), 'utf8');

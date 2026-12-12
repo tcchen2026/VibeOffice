@@ -1,3 +1,4 @@
+import site from '../tools/test-public.cjs';
 // Preset pattern fills (public/common/geometry.js, PATTERNS), one table for Lectern and Quire, as PowerPoint draws them:
 // tests/patterns.powerpoint.json was read from PowerPoint's PDF of the deck tools/patterns/deck.mjs makes
 // (tools/patterns/read-pdf.py). Ledger's cell patterns (js/render.js, CELL_PATTERNS) are learned from Excel for Mac's PDF
@@ -33,8 +34,8 @@ test('light lines are closer together than the plain ones, as in PowerPoint', ()
 });
 
 test('Lectern and Quire keep no table of their own', () => {
-  for (const f of ['public/lectern/js/render.js', 'public/quire/js/drawing.js']) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8');
+  for (const f of ['lectern/js/render.js', 'quire/js/drawing.js']) {
+    const src = fs.readFileSync(site(f), 'utf8');
     assert.match(src, /L\.geom\.PATTERNS/, f);
     assert.doesNotMatch(src, /pct50:\s*\[/, f);
   }
@@ -63,7 +64,7 @@ test('Ledger: each grey covers what its name says', () => {
 });
 
 test('Ledger: the Format Cells swatches use the same table', () => {
-  const src = fs.readFileSync(path.join(root, 'public/ledger/js/dialogs.js'), 'utf8');
+  const src = fs.readFileSync(site('ledger/js/dialogs.js'), 'utf8');
   assert.match(src, /L\.render\.patternURL/);
   assert.doesNotMatch(src, /darkGray:\s*\[/);
 });

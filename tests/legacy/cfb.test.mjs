@@ -1,8 +1,9 @@
+import site from '../../tools/test-public.cjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-vm.runInThisContext(readFileSync(process.env.CRYPTO_SOURCE || 'public/common/crypto.js', 'utf8'));
+vm.runInThisContext(readFileSync(process.env.CRYPTO_SOURCE || site('common/crypto.js'), 'utf8'));
 const cfb = globalThis.L.officeCrypto.cfb;
 const END = 0xfffffffe, FREE = 0xffffffff;
 // Small independent fixture writer: root mini-stream + two storages with the same leaf name.
