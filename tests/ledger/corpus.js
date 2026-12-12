@@ -5,6 +5,9 @@ const fs = require('node:fs'), path = require('node:path'), { fork } = require('
 const { createHash } = require('node:crypto');
 const args = process.argv.slice(2);
 if (args[0] === '--worker') {
+  const test = require('../../tools/ooxml/repeatable.js');
+  const reset = args.includes('--deterministic') && test.install();
+  const start = performance.now();
   const L = require('./load.js');
   const site = require('../../tools/test-public.cjs');
   require(site('ledger/js/layout.js'));
@@ -12,18 +15,30 @@ if (args[0] === '--worker') {
   require('../../tools/ooxml/scenarios.js');
   (async () => {
     const [file, scenario, save] = args.slice(1), type = path.extname(file).slice(1).toLowerCase();
-    const result = { status: 'ok' };
+    if (reset) reset(path.basename(file) + '/' + scenario);
+    const result = { status: 'ok', startMs: performance.now() - start, losses: [] };
     const write = async (kind, wb) => {
+      const t = performance.now();
       const bytes = await L.xlsxWrite.bytes(wb, { type: wb.ooxmlFormat || type });
+      if (kind === 'saved') result.saveMs = performance.now() - t;
       if (save) { const dir = path.join(save, kind === 'saved' ? scenario : scenario + '-' + kind); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, path.basename(file)), bytes); }
       return bytes;
     };
+    let phase = 'read';
     try {
-      const wb = await L.xlsxRead.read(fs.readFileSync(file));
+      const input = fs.readFileSync(file), t = performance.now();
+      const wb = await L.xlsxRead.read(input);
+      result.readMs = performance.now() - t;
+      result.losses = wb.losses || [];
+      phase = 'digest';
+      result.model = await test.digest(wb);
+      phase = 'scenario';
       const op = corpusScenario('ledger', wb, scenario);
       result.changed = op.changed;
+      phase = 'save';
       const bytes = await write('saved', wb);
       result.bytes = bytes.length;
+      phase = 'reopen';
       const reopened = await L.xlsxRead.read(bytes);
       if (scenario === 'repeat') await write('second', reopened);
       if (op.undo) {
@@ -33,14 +48,14 @@ if (args[0] === '--worker') {
         await write('redo', wb);
       }
       if (wb.losses) result.losses = wb.losses;
-    } catch (e) { result.status = e.excluded || e.code === 'password' ? 'excluded' : 'failed'; result.error = e.stack || String(e); }
+    } catch (e) { result.phase = phase; result.status = e.excluded || e.code === 'password' ? 'excluded' : 'failed'; result.error = e.stack || String(e); }
     process.send(result, () => process.disconnect());
   })().catch(e => { process.send({ status: 'failed', error: e.stack }); process.disconnect(); });
 } else {
   const opt = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
   const flag = name => { const i = args.indexOf(name); return i >= 0 && !!args.splice(i, 1); };
   const save = opt('--save', ''), limit = +opt('--limit', Infinity), timeout = +opt('--timeout', 120000), jobs = +opt('--jobs', 2);
-  const edit = flag('--edit'), resume = flag('--resume');
+  const deterministic = flag('--deterministic'), edit = flag('--edit'), resume = flag('--resume');
   const scenarios = opt('--scenarios', edit ? 'text,format,insert-row,delete-row,insert-column,delete-column,rename-sheet,geometry,duplicate,delete-object,delete-sheet' : 'save,repeat').split(',');
   if (scenarios.includes('draft')) throw new Error('Use tests/ledger/browser-corpus.mjs --scenarios draft for actual snapshot/recovery hooks');
   const [source, output] = args;
@@ -67,7 +82,7 @@ if (args[0] === '--worker') {
     while (index < tasks.length) {
       const task = tasks[index++], start = Date.now();
       const result = await new Promise(resolve => {
-        const child = fork(__filename, ['--worker', task.file, task.scenario, save], { silent: true });
+        const child = fork(__filename, ['--worker', task.file, task.scenario, save, ...(deterministic ? ['--deterministic'] : [])], { silent: true });
         children.add(child);
         let message, stderr = '', timedOut = false;
         const timer = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, timeout);
