@@ -282,28 +282,28 @@
   };
 
   /* ------------------------------------------------------------ writing */
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
-  const escT = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = L.xml.esc;
+  const escT = L.xml.text;
   const hex = (wb, c, d) => { const x = M.colorHex(wb, c, d); return x ? x.toUpperCase() : null; };
   const RLINE = L.table({ thin: ['Continuous', 1], medium: ['Continuous', 2], thick: ['Continuous', 3], hair: ['Continuous', 0], dashed: ['Dash', 1], mediumDashed: ['Dash', 2], dotted: ['Dot', 1], dashDot: ['DashDot', 1], mediumDashDot: ['DashDot', 2], dashDotDot: ['DashDotDot', 1], mediumDashDotDot: ['DashDotDot', 2], slantDashDot: ['SlantDashDot', 2], double: ['Double', 3] });
   const RPAT = L.table(Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [v, k])));
   function styleXml(wb, st, id) {
-    let x = `<Style ss:ID="${id}"${id === 'Default' ? ' ss:Name="Normal"' : ''}>`;
+    let x = `<Style ss:ID="${esc(id)}"${id === 'Default' ? ' ss:Name="Normal"' : ''}>`;
     const a = st.align || {};
     const H = L.table({ left: 'Left', center: 'Center', right: 'Right', fill: 'Fill', justify: 'Justify', centerContinuous: 'CenterAcrossSelection', distributed: 'Distributed' });
     const V = L.table({ top: 'Top', center: 'Center', justify: 'Justify', distributed: 'Distributed' });
-    x += `<Alignment${a.h ? ` ss:Horizontal="${H[a.h] || 'Left'}"` : ''} ss:Vertical="${V[a.v] || 'Bottom'}"${a.wrap ? ' ss:WrapText="1"' : ''}${a.shrink ? ' ss:ShrinkToFit="1"' : ''}${a.indent ? ` ss:Indent="${a.indent}"` : ''}${a.rot === 255 ? ' ss:VerticalText="1"' : a.rot ? ` ss:Rotate="${a.rot > 90 ? 90 - a.rot : a.rot}"` : ''}/>`;
+    x += `<Alignment${a.h ? ` ss:Horizontal="${esc(H[a.h] || 'Left')}"` : ''} ss:Vertical="${esc(V[a.v] || 'Bottom')}"${a.wrap ? ' ss:WrapText="1"' : ''}${a.shrink ? ' ss:ShrinkToFit="1"' : ''}${a.indent ? ` ss:Indent="${esc(a.indent)}"` : ''}${a.rot === 255 ? ' ss:VerticalText="1"' : a.rot ? ` ss:Rotate="${esc(a.rot > 90 ? 90 - a.rot : a.rot)}"` : ''}/>`;
     const b = st.border;
     if (b) {
       x += '<Borders>';
-      for (const [k, pos] of [['b', 'Bottom'], ['l', 'Left'], ['r', 'Right'], ['t', 'Top']]) if (b[k]) { const [ls, wt] = RLINE[b[k].style] || RLINE.thin; x += `<Border ss:Position="${pos}" ss:LineStyle="${ls}" ss:Weight="${wt}"${b[k].color ? ` ss:Color="${hex(wb, b[k].color, '#000000')}"` : ''}/>`; }
-      if (b.d) { const [ls, wt] = RLINE[b.d.style] || RLINE.thin; if (b.dd) x += `<Border ss:Position="DiagonalLeft" ss:LineStyle="${ls}" ss:Weight="${wt}"/>`; if (b.du) x += `<Border ss:Position="DiagonalRight" ss:LineStyle="${ls}" ss:Weight="${wt}"/>`; }
+      for (const [k, pos] of [['b', 'Bottom'], ['l', 'Left'], ['r', 'Right'], ['t', 'Top']]) if (b[k]) { const [ls, wt] = RLINE[b[k].style] || RLINE.thin; x += `<Border ss:Position="${esc(pos)}" ss:LineStyle="${esc(ls)}" ss:Weight="${esc(wt)}"${b[k].color ? ` ss:Color="${esc(hex(wb, b[k].color, '#000000'))}"` : ''}/>`; }
+      if (b.d) { const [ls, wt] = RLINE[b.d.style] || RLINE.thin; if (b.dd) x += `<Border ss:Position="DiagonalLeft" ss:LineStyle="${esc(ls)}" ss:Weight="${esc(wt)}"/>`; if (b.du) x += `<Border ss:Position="DiagonalRight" ss:LineStyle="${esc(ls)}" ss:Weight="${esc(wt)}"/>`; }
       x += '</Borders>';
     } else x += '<Borders/>';
     const f = st.font || {};
-    x += `<Font ss:FontName="${esc(L.layout ? L.layout.fontName(wb, f) : f.name || 'Arial')}" x:Family="Swiss" ss:Size="${f.sz || 10}"${f.color && !f.color.auto ? ` ss:Color="${hex(wb, f.color, '#000000')}"` : ''}${f.b ? ' ss:Bold="1"' : ''}${f.i ? ' ss:Italic="1"' : ''}${f.strike ? ' ss:StrikeThrough="1"' : ''}${f.u ? ` ss:Underline="${{ __proto__: null, single: 'Single', double: 'Double', singleAccounting: 'SingleAccounting', doubleAccounting: 'DoubleAccounting' }[f.u] || 'Single'}"` : ''}${f.vert ? ` ss:VerticalAlign="${f.vert === 'superscript' ? 'Superscript' : 'Subscript'}"` : ''}/>`;
+    x += `<Font ss:FontName="${esc(L.layout ? L.layout.fontName(wb, f) : f.name || 'Arial')}" x:Family="Swiss" ss:Size="${esc(f.sz || 10)}"${f.color && !f.color.auto ? ` ss:Color="${esc(hex(wb, f.color, '#000000'))}"` : ''}${f.b ? ' ss:Bold="1"' : ''}${f.i ? ' ss:Italic="1"' : ''}${f.strike ? ' ss:StrikeThrough="1"' : ''}${f.u ? ` ss:Underline="${esc({ __proto__: null, single: 'Single', double: 'Double', singleAccounting: 'SingleAccounting', doubleAccounting: 'DoubleAccounting' }[f.u] || 'Single')}"` : ''}${f.vert ? ` ss:VerticalAlign="${f.vert === 'superscript' ? 'Superscript' : 'Subscript'}"` : ''}/>`;
     const fl = st.fill;
-    if (fl && fl.pattern && fl.pattern !== 'none') x += fl.pattern === 'solid' ? `<Interior ss:Color="${hex(wb, fl.fg, '#FFFFFF')}" ss:Pattern="Solid"/>` : `<Interior ss:Color="${hex(wb, fl.bg, '#FFFFFF')}" ss:Pattern="${RPAT[fl.pattern] || 'Solid'}" ss:PatternColor="${hex(wb, fl.fg, '#000000')}"/>`;
+    if (fl && fl.pattern && fl.pattern !== 'none') x += fl.pattern === 'solid' ? `<Interior ss:Color="${esc(hex(wb, fl.fg, '#FFFFFF'))}" ss:Pattern="Solid"/>` : `<Interior ss:Color="${esc(hex(wb, fl.bg, '#FFFFFF'))}" ss:Pattern="${esc(RPAT[fl.pattern] || 'Solid')}" ss:PatternColor="${esc(hex(wb, fl.fg, '#000000'))}"/>`;
     else x += '<Interior/>';
     x += st.nf && st.nf !== 'General' ? `<NumberFormat ss:Format="${esc(st.nf)}"/>` : '<NumberFormat/>';
     x += st.prot && (st.prot.locked === false || st.prot.hidden) ? `<Protection${st.prot.locked === false ? ' ss:Protected="0"' : ''}${st.prot.hidden ? ' x:HideFormula="1"' : ''}/>` : '<Protection/>';
@@ -327,11 +327,11 @@
       const lnames = wb.names.filter((n) => n.scope === si);
       if (lnames.length) out.push('<Names>' + lnames.map((n) => `<NamedRange ss:Name="${esc(n.name.replace(/^_xlnm\./i, ''))}" ss:RefersTo="${esc(XS.toR1C1(String(n.ref).replace(/^=/, ''), 0, 0, wb))}"/>`).join('') + '</Names>');
       const maxR = Math.max(0, sh.maxR), maxC = Math.max(0, sh.maxC);
-      out.push(`<Table ss:ExpandedColumnCount="${maxC + 1}" ss:ExpandedRowCount="${maxR + 1}" x:FullColumns="1" x:FullRows="1" ss:DefaultColumnWidth="${(M.defaultColPx(sh) * 0.75).toFixed(2)}" ss:DefaultRowHeight="${M.defaultRowPt(sh)}">`);
+      out.push(`<Table ss:ExpandedColumnCount="${esc(maxC + 1)}" ss:ExpandedRowCount="${esc(maxR + 1)}" x:FullColumns="1" x:FullRows="1" ss:DefaultColumnWidth="${esc((M.defaultColPx(sh) * 0.75).toFixed(2))}" ss:DefaultRowHeight="${esc(M.defaultRowPt(sh))}">`);
       let lastC = -1;
       sh.cols.forEach((o, c) => {
         if (!o || c > Math.max(maxC, 255)) return;
-        out.push(`<Column${c !== lastC + 1 ? ` ss:Index="${c + 1}"` : ''}${o.s && used.has(o.s) ? ` ss:StyleID="${sid(o.s)}"` : ''}${o.hidden ? ' ss:Hidden="1"' : ''} ss:AutoFitWidth="0" ss:Width="${(M.colPx(sh, c) * 0.75 || M.defaultColPx(sh) * 0.75).toFixed(2)}"/>`);
+        out.push(`<Column${c !== lastC + 1 ? ` ss:Index="${esc(c + 1)}"` : ''}${o.s && used.has(o.s) ? ` ss:StyleID="${esc(sid(o.s))}"` : ''}${o.hidden ? ' ss:Hidden="1"' : ''} ss:AutoFitWidth="0" ss:Width="${esc((M.colPx(sh, c) * 0.75 || M.defaultColPx(sh) * 0.75).toFixed(2))}"/>`);
         lastC = c;
       });
       const merges = new Map(sh.merges.map((m) => [M.key(m.r1, m.c1), m]));
@@ -348,7 +348,7 @@
           const link = sh.links.find((l) => l.ref.r1 === r && l.ref.c1 === c);
           const cm = sh.comments.get(M.key(r, c));
           if (cell.v == null && cell.f == null && !cell.s && !m && !cm) return;
-          let x = `<Cell${c !== lc + 1 ? ` ss:Index="${c + 1}"` : ''}${m ? `${m.c2 > m.c1 ? ` ss:MergeAcross="${m.c2 - m.c1}"` : ''}${m.r2 > m.r1 ? ` ss:MergeDown="${m.r2 - m.r1}"` : ''}` : ''}${cell.s && used.has(cell.s) ? ` ss:StyleID="${sid(cell.s)}"` : ''}${cell.f != null && !cell.am ? ` ss:Formula="${esc(XS.toR1C1(cell.f, r, c, wb))}"${cell.af ? ` ss:ArrayRange="${esc(XS.toR1C1(F.rangeName(cell.af), r, c).slice(1))}"` : ''}` : ''}${link ? ` ss:HRef="${esc(link.target || '#' + link.location)}"` : ''}>`;
+          let x = `<Cell${c !== lc + 1 ? ` ss:Index="${esc(c + 1)}"` : ''}${m ? `${m.c2 > m.c1 ? ` ss:MergeAcross="${m.c2 - m.c1}"` : ''}${m.r2 > m.r1 ? ` ss:MergeDown="${m.r2 - m.r1}"` : ''}` : ''}${cell.s && used.has(cell.s) ? ` ss:StyleID="${esc(sid(cell.s))}"` : ''}${cell.f != null && !cell.am ? ` ss:Formula="${esc(XS.toR1C1(cell.f, r, c, wb))}"${cell.af ? ` ss:ArrayRange="${esc(XS.toR1C1(F.rangeName(cell.af), r, c).slice(1))}"` : ''}` : ''}${link ? ` ss:HRef="${esc(link.target || '#' + link.location)}"` : ''}>`;
           const v = cell.v;
           if (v != null) {
             const st = wb.styles.get(cell.s || 0);
@@ -361,19 +361,19 @@
           cells.push(x + '</Cell>');
           lc = m ? m.c2 : c;
         });
-        const rest = `${row.ht != null ? ` ss:AutoFitHeight="${row.customHeight ? 0 : 1}" ss:Height="${row.ht}"` : ''}${row.hidden ? ' ss:Hidden="1"' : ''}${row.s && used.has(row.s) ? ` ss:StyleID="${sid(row.s)}"` : ''}`;
+        const rest = `${row.ht != null ? ` ss:AutoFitHeight="${row.customHeight ? 0 : 1}" ss:Height="${esc(row.ht)}"` : ''}${row.hidden ? ' ss:Hidden="1"' : ''}${row.s && used.has(row.s) ? ` ss:StyleID="${esc(sid(row.s))}"` : ''}`;
         if (!cells.length && !rest) return;
         /* short gaps are written as empty rows (some readers ignore Row ss:Index), long ones by index */
         const gap = r - lastR - 1;
         let idx = '';
         if (gap > 0 && gap <= 100) for (let k = 0; k < gap; k++) out.push('<Row/>');
-        else if (gap > 0) idx = ` ss:Index="${r + 1}"`;
+        else if (gap > 0) idx = ` ss:Index="${esc(r + 1)}"`;
         out.push(`<Row${idx}${rest}>${cells.join('')}</Row>`);
         lastR = r;
       });
       out.push('</Table>');
       const v = sh.view, pr = sh.print;
-      let o = '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup>' + `<Layout x:Orientation="${pr.orientation === 'landscape' ? 'Landscape' : 'Portrait'}"/>` + (pr.header ? `<Header x:Margin="${pr.margins.header}" x:Data="${esc(pr.header)}"/>` : `<Header x:Margin="${pr.margins.header}"/>`) + (pr.footer ? `<Footer x:Margin="${pr.margins.footer}" x:Data="${esc(pr.footer)}"/>` : `<Footer x:Margin="${pr.margins.footer}"/>`) + `<PageMargins x:Bottom="${pr.margins.b}" x:Left="${pr.margins.l}" x:Right="${pr.margins.r}" x:Top="${pr.margins.t}"/></PageSetup>`;
+      let o = '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup>' + `<Layout x:Orientation="${pr.orientation === 'landscape' ? 'Landscape' : 'Portrait'}"/>` + (pr.header ? `<Header x:Margin="${esc(pr.margins.header)}" x:Data="${esc(pr.header)}"/>` : `<Header x:Margin="${esc(pr.margins.header)}"/>`) + (pr.footer ? `<Footer x:Margin="${esc(pr.margins.footer)}" x:Data="${esc(pr.footer)}"/>` : `<Footer x:Margin="${esc(pr.margins.footer)}"/>`) + `<PageMargins x:Bottom="${esc(pr.margins.b)}" x:Left="${esc(pr.margins.l)}" x:Right="${esc(pr.margins.r)}" x:Top="${esc(pr.margins.t)}"/></PageSetup>`;
       o += `<Print><ValidPrinterInfo/>${pr.paper && pr.paper !== 1 ? `<PaperSizeIndex>${pr.paper}</PaperSizeIndex>` : ''}${pr.scale && pr.scale !== 100 ? `<Scale>${pr.scale}</Scale>` : ''}${pr.gridLines ? '<Gridlines/>' : ''}${pr.headings ? '<RowColHeadings/>' : ''}</Print>`;
       if (si === wb.active) o += '<Selected/>';
       if (v.zoom && v.zoom !== 100) o += `<Zoom>${v.zoom}</Zoom>`;

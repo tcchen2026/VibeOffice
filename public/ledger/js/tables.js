@@ -128,7 +128,7 @@
         if (before) { output.push(K.raw(before)); found.add(before); }
         else if (!col.keep) {
           col.queryField = nextId++; col.uniqueName = String(col.id);
-          output.push('<queryTableField xmlns="' + N.s + '" id="' + col.queryField + '" dataBound="0" tableColumnId="' + col.id + '"/>');
+          output.push('<queryTableField xmlns="' + N.s + '" id="' + K.esc(col.queryField) + '" dataBound="0" tableColumnId="' + K.esc(col.id) + '"/>');
         }
       }
       for (const e of source) if (!found.has(e)) {
@@ -148,7 +148,7 @@
         if (removed.length) {
           const old = kid(refresh, 'queryTableDeletedFields'), prior = kids(old, 'deletedField').map(e => at(e, 'name'));
           const gone = [...new Set([...prior, ...removed])];
-          replacements['{' + N.s + '}queryTableDeletedFields'] = '<queryTableDeletedFields xmlns="' + N.s + '" count="' + gone.length + '">' +
+          replacements['{' + N.s + '}queryTableDeletedFields'] = '<queryTableDeletedFields xmlns="' + N.s + '" count="' + K.esc(gone.length) + '">' +
             gone.map(name => '<deletedField name="' + L.xml.esc(name) + '"/>').join('') + '</queryTableDeletedFields>';
         }
         rxml = K.merge(rxml, replacements, 's:CT_QueryTableRefresh');

@@ -176,28 +176,10 @@
     for (let p = 0; p < bytes.length; p += 8192) s += String.fromCharCode(...bytes.subarray(p, p + 8192));
     return s;
   };
-  B.xml = function (value) {
-    return String(value)
-      .replace(
-        /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g,
-        '\ufffd'
-      )
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&apos;');
-  };
-  // SpreadsheetML/ST_Xstring escapes controls and literal escape sequences (MS-XLSX §2.5.2).
-  B.xstring = value =>
-    B.xml(
-      String(value)
-        .replace(/_x[0-9a-fA-F]{4}_/g, s => '_x005F_' + s.slice(1))
-        .replace(
-          /[\x00-\x08\x0b\x0c\x0e-\x1f\r]/g,
-          c => '_x' + c.charCodeAt(0).toString(16).padStart(4, '0').toUpperCase() + '_'
-        )
-    );
+  // Keep the binary converters' replacement character and both quote entities.
+  const quote = s => s.replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  B.xml = value => quote(L.xmlTree.text(String(value), '\ufffd'));
+  B.xstring = value => quote(L.xmlTree.escText(String(value).replace(/[\ud800-\udfff\ufffe\uffff]/gu, '\ufffd')));
   B.cfb = bytes => {
     if (!L.officeCrypto?.cfb) B.fail('DEPENDENCY', 'Load common/crypto.js before the legacy importers');
     return L.officeCrypto.cfb(bytes, { maxBytes: B.limits.bytes });

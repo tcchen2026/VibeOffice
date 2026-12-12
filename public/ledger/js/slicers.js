@@ -263,10 +263,10 @@
       .map(e => ({ name: at(e, 'name') || '', xml: K.raw(e) }));
     for (const c of add) {   // Excel keeps the list sorted by name
       const i = items.findIndex(e => e.name.toLowerCase() > c.name.toLowerCase());
-      items.splice(i < 0 ? items.length : i, 0, { name: c.name, xml: '<definedName xmlns="' + ns + '" name="' + L.xml.esc(c.name) + '">#N/A</definedName>' });
+      items.splice(i < 0 ? items.length : i, 0, { name: c.name, xml: '<definedName xmlns="' + K.esc(ns) + '" name="' + L.xml.esc(c.name) + '">#N/A</definedName>' });
     }
     if (!items.length) return [];
-    return K.mergeBag(list ? K.raw(list) : '<definedNames xmlns="' + ns + '"/>', { ['{' + ns + '}definedName']: items.map(e => e.xml) });
+    return K.mergeBag(list ? K.raw(list) : '<definedNames xmlns="' + K.esc(ns) + '"/>', { ['{' + ns + '}definedName']: items.map(e => e.xml) });
   };
   S.workbook = function (fragment, xml, writer) {
     const state = writer.slicers; if (!state || !state.omitted.size && !state.caches.some(c => c.copy)) return xml;

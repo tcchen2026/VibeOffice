@@ -626,7 +626,7 @@ layout or support for every formula or external data source.
 | `js/tables.js` | Table/column fragments and identities, query fields and copies, deleted-field retention and structural edits |
 | `../common/core.js`, `../common/zip.js` | Utilities, file saving, PDF entry point, ZIP reader/writer |
 | `../common/pdf.js`, `../common/pdftext.js` | Loaded on PDF export: writer with links and outlines, canvas text recorder and SVG text collection; `print.js` maps cell links and sheet bookmarks to the exported pages |
-| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js`, `js/xml.js` | Shared XML parser and OOXML preservation core; `js/xml.js` aliases the shared tree as `L.xml`. Original package ownership, settings merges and style/string identities are implemented. |
+| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js`, `js/xml.js` | Shared XML parser, attribute and Excel string escaping, OOXML preservation core. `js/xml.js` aliases the shared tree as `L.xml`. Original package ownership, settings merges and style/string identities are implemented. |
 | `../common/sha.js`, `../common/crypto.js` | SHA-1/256/384/512 and AES, Office document encryption (standard and agile) |
 | `js/model.js`, `js/ops.js` | Workbook model (sparse rows, shared styles, names, tables), undo history, every editing operation |
 | `js/formula.js`, `js/calc.js` | Formula language (A1, R1C1, structured references, `@`, spills), calculation engine and dependency graph |

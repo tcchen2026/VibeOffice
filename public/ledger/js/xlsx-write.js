@@ -40,11 +40,8 @@
   const EMU = 12700;
 
   const esc = XML.esc;
-  /* lone surrogates cannot appear in XML: they are written as _xHHHH_ escapes */
-  /* ST_Xstring text (cells, shared strings, comments, header/footer codes): control characters, carriage returns
-     included, become _xHHHH_ escapes as Excel writes them; elsewhere a carriage return is written as it is */
-  const escX = (s) => XML.escText(String(s)).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, (m) => '_x' + m.charCodeAt(0).toString(16).toUpperCase() + '_');
-  const escT = (s) => XML.escText(String(s), true).replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, (m) => '_x' + m.charCodeAt(0).toString(16).toUpperCase() + '_');
+  const escX = s => XML.escText(s);
+  const escT = s => XML.escText(s, true);
   /** a text node that keeps its leading / trailing spaces */
   const tEl = (s, tag) => { s = String(s); tag = tag || 't'; return /^\s|\s$|\n/.test(s) ? `<${tag} xml:space="preserve">${escX(s)}</${tag}>` : `<${tag}>${escX(s)}</${tag}>`; };
   const attrs = (o) => { let s = ''; for (const k in o) { const v = o[k]; if (v === undefined || v === null || v === false) continue; s += ' ' + k + '="' + esc(v === true ? '1' : v) + '"'; } return s; };
@@ -56,14 +53,14 @@
   /* ------------------------------------------------------------ colours */
   function colorAttrs(c) {
     if (!c) return '';
-    if (typeof c === 'string') return ` rgb="FF${c.replace('#', '').slice(-6).toUpperCase()}"`;
+    if (typeof c === 'string') return ` rgb="FF${esc(c.replace('#', '').slice(-6).toUpperCase())}"`;
     if (c.auto) return ' auto="1"';
     let s = '';
-    if (c.rgb) { let v = String(c.rgb).replace('#', '').toUpperCase(); if (v.length === 6) v = 'FF' + v; s = ` rgb="${v}"`; }
-    else if (c.theme != null) s = ` theme="${c.theme}"`;
-    else if (c.indexed != null) s = ` indexed="${c.indexed}"`;
+    if (c.rgb) { let v = String(c.rgb).replace('#', '').toUpperCase(); if (v.length === 6) v = 'FF' + v; s = ` rgb="${esc(v)}"`; }
+    else if (c.theme != null) s = ` theme="${esc(c.theme)}"`;
+    else if (c.indexed != null) s = ` indexed="${esc(c.indexed)}"`;
     else return '';
-    if (c.tint) s += ` tint="${c.tint}"`;
+    if (c.tint) s += ` tint="${esc(c.tint)}"`;
     return s;
   }
   const colorEl = (tag, c) => { const a = colorAttrs(c); return a ? `<${tag}${a}/>` : ''; };
@@ -73,21 +70,21 @@
     if (!f) f = {};
     let s = '';
     if (rich && f.name) s += `<rFont val="${esc(f.name)}"/>`;
-    if (f.charset != null) s += `<charset val="${f.charset}"/>`;
-    if (rich && f.family != null) s += `<family val="${f.family}"/>`;
+    if (f.charset != null) s += `<charset val="${esc(f.charset)}"/>`;
+    if (rich && f.family != null) s += `<family val="${esc(f.family)}"/>`;
     if (f.b) s += '<b/>';
     if (f.i) s += '<i/>';
     if (f.strike) s += '<strike/>';
     if (f.outline) s += '<outline/>';
     if (f.shadow) s += '<shadow/>';
-    if (rich) { if (f.color) s += colorEl('color', f.color); if (f.sz) s += `<sz val="${f.sz}"/>`; }
+    if (rich) { if (f.color) s += colorEl('color', f.color); if (f.sz) s += `<sz val="${esc(f.sz)}"/>`; }
     if (f.u) s += f.u === 'single' || f.u === true ? '<u/>' : `<u val="${esc(f.u)}"/>`;
     if (f.vert) s += `<vertAlign val="${esc(f.vert)}"/>`;
     if (!rich) {
-      if (f.sz) s += `<sz val="${f.sz}"/>`;
+      if (f.sz) s += `<sz val="${esc(f.sz)}"/>`;
       if (f.color) s += colorEl('color', f.color);
       if (f.name) s += `<name val="${esc(f.name)}"/>`;
-      if (f.family != null) s += `<family val="${f.family}"/>`;
+      if (f.family != null) s += `<family val="${esc(f.family)}"/>`;
     }
     if (f.scheme) s += `<scheme val="${esc(f.scheme)}"/>`;
     return s;
@@ -105,11 +102,11 @@
     if (f.shadow) s += '<shadow/>';
     if (f.u) s += f.u === 'single' || f.u === true ? '<u/>' : `<u val="${esc(f.u)}"/>`;
     if (f.vert) s += `<vertAlign val="${esc(f.vert)}"/>`;
-    s += `<sz val="${f.sz || dflt.sz || 11}"/>`;
+    s += `<sz val="${esc(f.sz || dflt.sz || 11)}"/>`;
     if (f.color) s += colorEl('color', f.color);
     s += `<name val="${esc(f.name || dflt.name || 'Calibri')}"/>`;
-    if (f.family != null) s += `<family val="${f.family}"/>`;
-    if (f.charset != null) s += `<charset val="${f.charset}"/>`;
+    if (f.family != null) s += `<family val="${esc(f.family)}"/>`;
+    if (f.charset != null) s += `<charset val="${esc(f.charset)}"/>`;
     if (f.scheme) s += `<scheme val="${esc(f.scheme)}"/>`;
     return '<font>' + s + '</font>';
   }
@@ -118,7 +115,7 @@
     if (fl.gradient) {
       const g = fl.gradient;
       return `<fill><gradientFill${attrs({ type: g.type === 'path' ? 'path' : undefined, degree: g.type !== 'path' && g.degree ? g.degree : undefined, left: g.left, right: g.right, top: g.top, bottom: g.bottom })}>` +
-        (g.stops || []).map((s) => `<stop position="${s.pos}">${colorEl('color', s.color) || '<color rgb="FF000000"/>'}</stop>`).join('') + '</gradientFill></fill>';
+        (g.stops || []).map((s) => `<stop position="${esc(s.pos)}">${colorEl('color', s.color) || '<color rgb="FF000000"/>'}</stop>`).join('') + '</gradientFill></fill>';
     }
     if (dxf) {
       if (!fl.pattern || fl.pattern === 'solid') return `<fill><patternFill>${colorEl('bgColor', fl.fg || fl.bg)}</patternFill></fill>`;
@@ -157,10 +154,10 @@
       const b = NF.builtinId(code);
       /* the currency and accounting formats (5–8, 41–44) follow the reader's locale unless they are spelled out,
          which is why Excel always writes them: keep the "$" the file was made with */
-      if (b >= 5 && b <= 8 || b >= 41 && b <= 44) { if (!nfIdx.has(code)) { nfIdx.set(code, b); numFmts.push(`<numFmt numFmtId="${b}" formatCode="${esc(code)}"/>`); } return b; }
+      if (b >= 5 && b <= 8 || b >= 41 && b <= 44) { if (!nfIdx.has(code)) { nfIdx.set(code, b); numFmts.push(`<numFmt numFmtId="${esc(b)}" formatCode="${esc(code)}"/>`); } return b; }
       if (b >= 0) return b;
       let id = nfIdx.get(code);
-      if (id == null) { id = nextNf++; nfIdx.set(code, id); numFmts.push(`<numFmt numFmtId="${id}" formatCode="${esc(code)}"/>`); }
+      if (id == null) { id = nextNf++; nfIdx.set(code, id); numFmts.push(`<numFmt numFmtId="${esc(id)}" formatCode="${esc(code)}"/>`); }
       return id;
     };
     intern(borders, borderIdx, borderXml(null));
@@ -190,29 +187,29 @@
       d = d || {};
       let s = '<dxf>';
       if (d.font) s += '<font>' + fontXml(d.font, true).replace(/<rFont [^>]*>/, '') + '</font>';
-      if (d.nf) s += `<numFmt numFmtId="${nfId(d.nf)}" formatCode="${esc(d.nf)}"/>`;
+      if (d.nf) s += `<numFmt numFmtId="${esc(nfId(d.nf))}" formatCode="${esc(d.nf)}"/>`;
       if (d.fill) s += fillXml(d.fill, true);
       if (d.align) s += alignXml(d.align);
       if (d.border) s += borderXml(d.border);
       return s + '</dxf>';
     });
     let x = HDR + `<styleSheet xmlns="${NS_MAIN}">`;
-    if (numFmts.length) x += `<numFmts count="${numFmts.length}">${numFmts.join('')}</numFmts>`;
-    x += `<fonts count="${fonts.length}">${fonts.join('')}</fonts>`;
-    x += `<fills count="${fills.length}">${fills.join('')}</fills>`;
-    x += `<borders count="${borders.length}">${borders.join('')}</borders>`;
-    x += `<cellStyleXfs count="${csXfs.length}">${csXfs.join('')}</cellStyleXfs>`;
-    x += `<cellXfs count="${cellXfs.length}">${cellXfs.join('')}</cellXfs>`;
-    x += `<cellStyles count="${named.length}">` + named.map((c, i) => `<cellStyle${attrs({ name: c.name, xfId: i, builtinId: c.builtinId != null ? c.builtinId : undefined, hidden: c.hidden ? '1' : undefined, customBuiltin: c.customBuiltin ? '1' : undefined })}/>`).join('') + '</cellStyles>';
-    x += `<dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs>`;
+    if (numFmts.length) x += `<numFmts count="${esc(numFmts.length)}">${numFmts.join('')}</numFmts>`;
+    x += `<fonts count="${esc(fonts.length)}">${fonts.join('')}</fonts>`;
+    x += `<fills count="${esc(fills.length)}">${fills.join('')}</fills>`;
+    x += `<borders count="${esc(borders.length)}">${borders.join('')}</borders>`;
+    x += `<cellStyleXfs count="${esc(csXfs.length)}">${csXfs.join('')}</cellStyleXfs>`;
+    x += `<cellXfs count="${esc(cellXfs.length)}">${cellXfs.join('')}</cellXfs>`;
+    x += `<cellStyles count="${esc(named.length)}">` + named.map((c, i) => `<cellStyle${attrs({ name: c.name, xfId: i, builtinId: c.builtinId != null ? c.builtinId : undefined, hidden: c.hidden ? '1' : undefined, customBuiltin: c.customBuiltin ? '1' : undefined })}/>`).join('') + '</cellStyles>';
+    x += `<dxfs count="${esc(dxfs.length)}">${dxfs.join('')}</dxfs>`;
     const ts = wb.tableStyles;
     if (ts && ts.custom && ts.custom.length) {
-      x += `<tableStyles count="${ts.custom.length}"${attrs({ defaultTableStyle: ts.def || 'TableStyleMedium2', defaultPivotStyle: ts.defPivot || 'PivotStyleLight16' })}>` +
+      x += `<tableStyles count="${esc(ts.custom.length)}"${attrs({ defaultTableStyle: ts.def || 'TableStyleMedium2', defaultPivotStyle: ts.defPivot || 'PivotStyleLight16' })}>` +
         ts.custom.map((t) => `<tableStyle${attrs({ name: t.name, pivot: t.pivot ? undefined : '0', table: t.table ? undefined : '0', count: t.elements.length })}>` + t.elements.map((e) => `<tableStyleElement${attrs({ type: e.type, size: e.size > 1 ? e.size : undefined, dxfId: e.dxf >= 0 ? e.dxf : undefined })}/>`).join('') + '</tableStyle>').join('') + '</tableStyles>';
     } else x += `<tableStyles count="0" defaultTableStyle="${esc((ts && ts.def) || 'TableStyleMedium2')}" defaultPivotStyle="${esc((ts && ts.defPivot) || 'PivotStyleLight16')}"/>`;
     if (wb.palette || (wb.mruColors && wb.mruColors.length)) {
       x += '<colors>';
-      if (wb.palette) x += '<indexedColors>' + wb.palette.slice(0, 64).map((c) => `<rgbColor rgb="FF${String(c).replace('#', '').toUpperCase()}"/>`).join('') + '</indexedColors>';
+      if (wb.palette) x += '<indexedColors>' + wb.palette.slice(0, 64).map((c) => `<rgbColor rgb="FF${esc(String(c).replace('#', '').toUpperCase())}"/>`).join('') + '</indexedColors>';
       if (wb.mruColors && wb.mruColors.length) x += '<mruColors>' + wb.mruColors.map((c) => colorEl('color', c)).join('') + '</mruColors>';
       x += '</colors>';
     }
@@ -261,7 +258,7 @@
         : s.xml || start + s.runs.map(r => '<r>' + (r.font ? '<rPr>' + fontXml(r.font, true) + '</rPr>' : '') + tEl(r.t || '') + '</r>').join('') + '</si>';
       if (this.original) return K.partXML(this.originalPart, K.attributes(K.mergeBag(this.original, { __append: this.list.slice(this.originalLength).map(item) }),
         { count: Math.max(this.count, this.originalCount), uniqueCount: this.list.length }));
-      const out = [HDR, `<sst xmlns="${NS_MAIN}" count="${this.count}" uniqueCount="${this.list.length}">`];
+      const out = [HDR, `<sst xmlns="${NS_MAIN}" count="${esc(this.count)}" uniqueCount="${esc(this.list.length)}">`];
       for (const s of this.list) out.push(item(s));
       out.push('</sst>');
       return out.join('');
@@ -332,9 +329,9 @@
   }
 
   function cellXml(cell, r, c, ctx, headerName) {
-    let s = '<c r="' + cellName(r, c) + '"';
+    let s = '<c r="' + esc(cellName(r, c)) + '"';
     const style = ctx.style(cell.s || 0, cell.keep);
-    if (style) s += ' s="' + style + '"';
+    if (style) s += ' s="' + esc(style) + '"';
     let v = cell.v;
     const hasF = cell.f != null && cell.f !== '' && !cell.am;
     if (headerName != null && !hasF) v = headerName;
@@ -344,7 +341,7 @@
         const d = cell.dt;
         body += `<f${attrs({ t: 'dataTable', ref: d.ref, dt2D: d.dt2D ? '1' : undefined, dtr: d.dtr ? '1' : undefined, r1: d.r1, r2: d.r2, del1: d.del1 ? '1' : undefined, del2: d.del2 ? '1' : undefined, ca: d.ca ? '1' : undefined })}/>`;
       } else if (cell.af) {
-        body += `<f t="array" ref="${rangeName(cell.af)}"${cell.ca ? ' ca="1"' : ''}>${esc(cell.f)}</f>`;
+        body += `<f t="array" ref="${esc(rangeName(cell.af))}"${cell.ca ? ' ca="1"' : ''}>${esc(cell.f)}</f>`;
         if (cell.dyn) { s += ' cm="1"'; ctx.dynamic = true; }
       } else body += `<f${cell.ca ? ' ca="1"' : ''}>${esc(cell.f)}</f>`;
       if (v == null) { /* never calculated: Excel computes it on load */ }
@@ -359,7 +356,7 @@
       else if (typeof v === 'boolean') { t = 'b'; body = '<v>' + (v ? 1 : 0) + '</v>'; }
       else if (M.isErr(v)) { t = 'e'; body = '<v>' + esc(v.e) + '</v>'; }
     }
-    if (t) s += ' t="' + t + '"';
+    if (t) s += ' t="' + esc(t) + '"';
     return body ? s + '>' + body + '</c>' : s + '/>';
   }
 
@@ -392,7 +389,7 @@
       if (row.thickBot) a.thickBot = '1';
       if (!parts.length && !Object.keys(a).length) return;
       if (a.hidden && a.ht == null) a.ht = def;
-      out.push(`<row r="${r + 1}"${first >= 0 ? ` spans="${first + 1}:${last + 1}"` : ''}${attrs(a)}${parts.length ? '>' + parts.join('') + '</row>' : '/>'}`);
+      out.push(`<row r="${esc(r + 1)}"${first >= 0 ? ` spans="${esc(first + 1)}:${esc(last + 1)}"` : ''}${attrs(a)}${parts.length ? '>' + parts.join('') + '</row>' : '/>'}`);
     });
     out.push('</sheetData>');
     return out.join('');
@@ -402,12 +399,12 @@
     if (!f) return '';
     ref = ref || f.ref;
     if (!ref) return '';
-    let s = `<autoFilter ref="${rangeName(ref)}"`;
+    let s = `<autoFilter ref="${esc(rangeName(ref))}"`;
     const cols = (f.cols || []).filter((c) => c.values || c.custom || c.top10 || c.dynamic || c.color || c.icon || c.blank || c.dates || c.hiddenButton);
     if (!cols.length && !f.sort) return s + '/>';
     s += '>';
     for (const c of cols) {
-      s += `<filterColumn colId="${c.col}"${c.hiddenButton ? ' hiddenButton="1"' : ''}>`;
+      s += `<filterColumn colId="${esc(c.col)}"${c.hiddenButton ? ' hiddenButton="1"' : ''}>`;
       if (c.values || c.blank || c.dates) {
         s += c.filtersKeep?.values === L.preserve.filterValues(c) ? c.filtersKeep.xml : `<filters${c.blank ? ' blank="1"' : ''}>` + (c.values || []).map((v) => `<filter val="${esc(v)}"/>`).join('') +
           (c.dates || []).map((d) => `<dateGroupItem${attrs({ year: d.y, month: d.g !== 'year' ? d.m || undefined : undefined, day: /day|hour|minute|second/.test(d.g) ? d.d || undefined : undefined, hour: /hour|minute|second/.test(d.g) ? d.H : undefined, minute: /minute|second/.test(d.g) ? d.M : undefined, second: d.g === 'second' ? d.S : undefined, dateTimeGrouping: d.g })}/>`).join('') + '</filters>';
@@ -455,7 +452,7 @@
         const ic = r.icons;
         return `<x14:iconSet${attrs({ iconSet: ic.set && ic.set !== '3TrafficLights1' ? ic.set : undefined, showValue: ic.showValue === false ? '0' : undefined, percent: ic.percent === false ? '0' : undefined, reverse: ic.reverse ? '1' : undefined, custom: ic.custom && ic.custom.length ? '1' : undefined })}>` +
           ic.cfvo.map((v) => `<x14:cfvo${attrs({ type: v.type, gte: v.gte === false ? '0' : undefined })}>${v.val != null ? `<xm:f>${esc(v.val)}</xm:f>` : ''}</x14:cfvo>`).join('') +
-          (ic.custom || []).map((c) => `<x14:cfIcon iconSet="${esc(c.set || 'NoIcons')}" iconId="${c.id || 0}"/>`).join('') + '</x14:iconSet>';
+          (ic.custom || []).map((c) => `<x14:cfIcon iconSet="${esc(c.set || 'NoIcons')}" iconId="${esc(c.id || 0)}"/>`).join('') + '</x14:iconSet>';
       }
       return (r.f || []).slice(0, 3).map((f) => `<xm:f>${esc(f)}</xm:f>`).join('') + (r.dxf != null && wb.dxfs[r.dxf] ? `<x14:dxf>${dxfInner(wb.dxfs[r.dxf])}</x14:dxf>` : '');
     };
@@ -480,7 +477,7 @@
     for (const cf of sh.cf) {
       const rules = cf.rules.filter((r) => !extRule(r));
       if (!rules.length || !cf.ranges.length) continue;
-      let s = `<conditionalFormatting${cf.pivot ? ' pivot="1"' : ''} sqref="${sqref(cf.ranges)}">`;
+      let s = `<conditionalFormatting${cf.pivot ? ' pivot="1"' : ''} sqref="${esc(sqref(cf.ranges))}">`;
       for (const r of rules) {
         prio = pr.get(r);
         const a = { type: r.type, dxfId: r.dxf != null && r.dxf >= 0 && !/colorScale|dataBar|iconSet/.test(r.type) ? r.dxf : undefined, priority: prio, stopIfTrue: r.stop ? '1' : undefined, aboveAverage: r.below ? '0' : undefined, percent: r.percent ? '1' : undefined, bottom: r.bottom ? '1' : undefined, operator: r.op, text: r.text, timePeriod: r.period, rank: r.rank, stdDev: r.stdDev || undefined, equalAverage: r.equal ? '1' : undefined };
@@ -501,7 +498,7 @@
   function dvXml(sh) {
     const list = sh.dv.filter((d) => !d.x14 && d.ranges && d.ranges.length);
     if (!list.length) return '';
-    return `<dataValidations count="${list.length}">` + list.map((d) => {
+    return `<dataValidations count="${esc(list.length)}">` + list.map((d) => {
       const a = { type: d.type && d.type !== 'none' ? d.type : undefined, errorStyle: d.errorStyle && d.errorStyle !== 'stop' ? d.errorStyle : undefined, imeMode: d.ime, operator: d.op && d.op !== 'between' ? d.op : undefined, allowBlank: d.allowBlank ? '1' : undefined, showDropDown: d.showDrop === false ? '1' : undefined, showInputMessage: d.showInput ? '1' : undefined, showErrorMessage: d.showError ? '1' : undefined, errorTitle: d.errorTitle, error: d.error, promptTitle: d.promptTitle, prompt: d.prompt, sqref: sqref(d.ranges) };
       return `<dataValidation${attrs(a)}>` + (d.f1 != null ? '<formula1>' + esc(d.f1) + '</formula1>' : '') + (d.f2 != null ? '<formula2>' + esc(d.f2) + '</formula2>' : '') + '</dataValidation>';
     }).join('') + '</dataValidations>';
@@ -516,7 +513,7 @@
         ['f1', 'f2'].map((k, i) => d[k] != null ? `<x14:formula${i + 1}><xm:f>${esc(d[k])}</xm:f></x14:formula${i + 1}>` : '').join('') + `<xm:sqref>${sqref(d.ranges)}</xm:sqref></x14:dataValidation>`;
       return E.validation(d, xml, state, owner);
     }).join('');
-    return `<ext uri="{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}" xmlns:x14="${E.NS}"><x14:dataValidations count="${list.length}">${body}</x14:dataValidations></ext>`;
+    return `<ext uri="{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}" xmlns:x14="${E.NS}"><x14:dataValidations count="${esc(list.length)}">${body}</x14:dataValidations></ext>`;
   }
   function sparklineXml(sh, wb, state, owner) {
     const cfx = cfExtXml(sh, wb, state, owner) + validationExtXml(sh, state, owner);
@@ -537,12 +534,12 @@
     let s = '';
     if (p.gridLines || p.headings || p.hCenter || p.vCenter) s += `<printOptions${attrs({ horizontalCentered: p.hCenter ? '1' : undefined, verticalCentered: p.vCenter ? '1' : undefined, headings: p.headings ? '1' : undefined, gridLines: p.gridLines ? '1' : undefined })}/>`;
     const m = p.margins || {};
-    s += `<pageMargins left="${m.l != null ? m.l : 0.75}" right="${m.r != null ? m.r : 0.75}" top="${m.t != null ? m.t : 1}" bottom="${m.b != null ? m.b : 1}" header="${m.header != null ? m.header : 0.5}" footer="${m.footer != null ? m.footer : 0.5}"/>`;
+    s += `<pageMargins left="${esc(m.l != null ? m.l : 0.75)}" right="${esc(m.r != null ? m.r : 0.75)}" top="${esc(m.t != null ? m.t : 1)}" bottom="${esc(m.b != null ? m.b : 1)}" header="${esc(m.header != null ? m.header : 0.5)}" footer="${esc(m.footer != null ? m.footer : 0.5)}"/>`;
     s += L.preserve.pageSetupXML(sh, writer, owner);
     s += headerFooterXml(p);
     const rb = (p.rowBreaks || []).filter((b) => b > 0), cb = (p.colBreaks || []).filter((b) => b > 0);
-    if (rb.length) s += `<rowBreaks count="${rb.length}" manualBreakCount="${rb.length}">` + rb.map((b) => `<brk id="${b}" max="16383" man="1"/>`).join('') + '</rowBreaks>';
-    if (cb.length) s += `<colBreaks count="${cb.length}" manualBreakCount="${cb.length}">` + cb.map((b) => `<brk id="${b}" max="1048575" man="1"/>`).join('') + '</colBreaks>';
+    if (rb.length) s += `<rowBreaks count="${esc(rb.length)}" manualBreakCount="${esc(rb.length)}">` + rb.map((b) => `<brk id="${esc(b)}" max="16383" man="1"/>`).join('') + '</rowBreaks>';
+    if (cb.length) s += `<colBreaks count="${esc(cb.length)}" manualBreakCount="${esc(cb.length)}">` + cb.map((b) => `<brk id="${esc(b)}" max="1048575" man="1"/>`).join('') + '</colBreaks>';
     return s;
   }
   const keepXml = (sh, name) => { const k = sh.extra && sh.extra.keep && sh.extra.keep.find((x) => x.name === name); return k ? k.xml : ''; };
@@ -562,7 +559,7 @@
         const au = cm.author && t.startsWith(cm.author + ':') ? cm.author + ':' : '';
         text = (au ? `<r><rPr><b/><sz val="9"/><rFont val="Tahoma"/><family val="2"/></rPr>${tEl(au)}</r>` : '') + `<r><rPr><sz val="9"/><rFont val="Tahoma"/><family val="2"/></rPr>${tEl(t.slice(au.length))}</r>`;
       }
-      return `<comment ref="${cellName(cm.r, cm.c)}" authorId="${id}"${L.threads.noteAttributes(cm)}><text>${text}</text></comment>`;
+      return `<comment ref="${esc(cellName(cm.r, cm.c))}" authorId="${esc(id)}"${L.threads.noteAttributes(cm)}><text>${text}</text></comment>`;
     });
     if (!authors.length) aid('');
     return HDR + `<comments xmlns="${NS_MAIN}"${list.some(L.threads.active) ? L.threads.noteNamespaces : ''}><authors>` + authors.map((a) => `<author>${escX(a)}</author>`).join('') + '</authors><commentList>' + items.join('') + '</commentList></comments>';
@@ -571,14 +568,14 @@
     const idmap = [].concat(idmaps || 1)[0];
     const list = Array.from(sh.comments.values()).filter((c) => c.r < M.MAXR && c.c < M.MAXC);
     let s = '<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">' +
-      `<o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="${[].concat(idmaps || 1).join(',')}"/></o:shapelayout>` +
+      `<o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="${esc([].concat(idmaps || 1).join(','))}"/></o:shapelayout>` +
       '<v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>';
     list.forEach((cm, i) => {
       const w = cm.w || 108, hgt = cm.h || 59.25;
       const anchor = cm.anchor && cm.anchor.length === 8 ? cm.anchor.join(', ') : `${cm.c + 1}, 15, ${Math.max(0, cm.r - 1)}, 10, ${cm.c + 3}, 15, ${Math.max(0, cm.r - 1) + 4}, 4`;
       const fill = cm.fill && /^#[0-9a-f]{6}$/i.test(cm.fill) ? cm.fill : '#ffffe1';
-      s += `<v:shape id="_x0000_s${idmap * 1024 + i + 1}" type="#_x0000_t202" style="position:absolute;margin-left:59.25pt;margin-top:1.5pt;width:${w}pt;height:${hgt}pt;z-index:${i + 1};visibility:${cm.visible ? 'visible' : 'hidden'}" fillcolor="${fill}" o:insetmode="auto">` +
-        `<v:fill color2="${fill}"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style="mso-direction-alt:auto"><div style="text-align:left"></div></v:textbox>` +
+      s += `<v:shape id="_x0000_s${esc(idmap * 1024 + i + 1)}" type="#_x0000_t202" style="position:absolute;margin-left:59.25pt;margin-top:1.5pt;width:${esc(w)}pt;height:${esc(hgt)}pt;z-index:${esc(i + 1)};visibility:${cm.visible ? 'visible' : 'hidden'}" fillcolor="${esc(fill)}" o:insetmode="auto">` +
+        `<v:fill color2="${esc(fill)}"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style="mso-direction-alt:auto"><div style="text-align:left"></div></v:textbox>` +
         `<x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>${anchor}</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>${cm.r}</x:Row><x:Column>${cm.c}</x:Column>${cm.visible ? '<x:Visible/>' : ''}</x:ClientData></v:shape>`;
     });
     return s + '</xml>';
@@ -595,7 +592,7 @@
       const afRef = { r1: ref.r1, c1: ref.c1, r2: t.totals ? ref.r2 - 1 : ref.r2, c2: ref.c2 };
       s += autoFilterXml(t.filter || { cols: [] }, afRef);
     }
-    s += `<tableColumns count="${t.columns.length}">` + t.columns.map((c, i) => {
+    s += `<tableColumns count="${esc(t.columns.length)}">` + t.columns.map((c, i) => {
       const ca = { id: c.id || i + 1, uniqueName: c.uniqueName, queryTableFieldId: c.queryField, name: String(c.name).replace(/_x([0-9A-Fa-f]{4})_/g, '_x005F_x$1_').replace(/[\r\n\t]/g, (ch) => '_x' + ch.charCodeAt(0).toString(16).padStart(4, '0') + '_'), totalsRowFunction: t.totals && c.totalsFn && c.totalsFn !== 'none' ? c.totalsFn : undefined, totalsRowLabel: t.totals && c.totalsLabel != null ? c.totalsLabel : undefined, dataDxfId: c.dataDxf };
       const inner = (c.calc ? `<calculatedColumnFormula>${esc(c.calc)}</calculatedColumnFormula>` : '') + (t.totals && c.totalsFn === 'custom' && c.totalsFormula ? `<totalsRowFormula>${esc(c.totalsFormula)}</totalsRowFormula>` : '');
       return `<tableColumn${attrs(ca)}${inner ? '>' + inner + '</tableColumn>' : '/>'}`;
@@ -659,10 +656,10 @@
     const oLn = pick(/<a:ln\b[^>]*\/>|<a:ln\b[\s\S]*?<\/a:ln>/);
     const oFill = orig ? ((orig.split(/<a:ln\b/)[0].match(/<a:(noFill|solidFill|gradFill|blipFill|pattFill|grpFill)\b(?:[^>]*\/>|[\s\S]*?<\/a:\1>)/) || [])[0] || '') : '';
     const oRest = orig ? [oXfrm, oGeom, oFill, oLn].reduce((s, x) => (x ? s.replace(x, '') : s), orig) : '';
-    const fill0 = d.fill === null || d.fill === 'none' ? '<a:noFill/>' : `<a:solidFill><a:srgbClr val="${String(d.fill || '#FFFFFF').replace('#', '').toUpperCase()}"/></a:solidFill>`;
+    const fill0 = d.fill === null || d.fill === 'none' ? '<a:noFill/>' : `<a:solidFill><a:srgbClr val="${esc(String(d.fill || '#FFFFFF').replace('#', '').toUpperCase())}"/></a:solidFill>`;
     /* arrowheads after the fill, as CT_LineProperties orders them */
     const end = (tag, e) => (e && e.type && e.type !== 'none' ? `<a:${tag} type="${esc(e.type)}"${e.w && e.w !== 'med' ? ` w="${esc(e.w)}"` : ''}${e.len && e.len !== 'med' ? ` len="${esc(e.len)}"` : ''}/>` : '');
-    const ln0 = d.line === null || d.line === 'none' ? '<a:ln><a:noFill/></a:ln>' : `<a:ln w="${Math.round((d.lineW || 0.75) * EMU)}"><a:solidFill><a:srgbClr val="${String(d.line || '#000000').replace('#', '').toUpperCase()}"/></a:solidFill>${end('headEnd', d.head)}${end('tailEnd', d.tail)}</a:ln>`;
+    const ln0 = d.line === null || d.line === 'none' ? '<a:ln><a:noFill/></a:ln>' : `<a:ln w="${Math.round((d.lineW || 0.75) * EMU)}"><a:solidFill><a:srgbClr val="${esc(String(d.line || '#000000').replace('#', '').toUpperCase())}"/></a:solidFill>${end('headEnd', d.head)}${end('tailEnd', d.tail)}</a:ln>`;
     const fill = orig && !d.ownFill ? oFill : fill0, ln = orig && !d.ownLine ? oLn : ln0;
     /* a preset with its adjustments; a freeform keeps the geometry it came with (there is no "custom" preset) */
     const cust = d.geom === 'custom' && d.xml ? (d.xml.match(/<a:custGeom\b[\s\S]*?<\/a:custGeom>/) || [])[0] : null;
@@ -672,7 +669,7 @@
     const f = d.font || {};
     /* a run's own properties (a kept run inherits the rest from the shape's style, as it did); typed text: the shape's font */
     const rprOf = (r) => {
-      const kids = (r.color ? `<a:solidFill><a:srgbClr val="${String(r.color).replace('#', '').toUpperCase()}"/></a:solidFill>` : '') + (r.font ? `<a:latin typeface="${esc(r.font)}"/>` : '');
+      const kids = (r.color ? `<a:solidFill><a:srgbClr val="${esc(String(r.color).replace('#', '').toUpperCase())}"/></a:solidFill>` : '') + (r.font ? `<a:latin typeface="${esc(r.font)}"/>` : '');
       const head = `<a:rPr lang="${esc(r.lang || 'en-US')}"${r.sz ? ` sz="${Math.round(r.sz * 100)}"` : ''}${r.b ? ' b="1"' : ''}${r.i ? ' i="1"' : ''}${r.u ? ' u="sng"' : ''}`;
       return kids ? `${head}>${kids}</a:rPr>` : `${head}/>`;
     };
@@ -680,18 +677,18 @@
     /* the text body as it came (kept upright in a rotated shape, its direction and insets) */
     const ins = (d.ins || []).map((v, i) => (v == null ? '' : ` ${['lIns', 'tIns', 'rIns', 'bIns'][i]}="${Math.round(v)}"`)).join('');
     const own = d.xml && d.tag !== 'grpSp' && (d.xml.match(/<a:bodyPr\b[^>]*\/>|<a:bodyPr\b[^>]*>[\s\S]*?<\/a:bodyPr>/) || [])[0];   // Ledger edits none of it
-    const bodyPr = (anchor) => own || `<a:bodyPr vertOverflow="clip"${d.vert ? ` vert="${esc(d.vert)}"` : ''} wrap="square"${ins} rtlCol="0" anchor="${anchor}"${d.upright ? ' upright="1"' : ''}/>`;
+    const bodyPr = (anchor) => own || `<a:bodyPr vertOverflow="clip"${d.vert ? ` vert="${esc(d.vert)}"` : ''} wrap="square"${ins} rtlCol="0" anchor="${esc(anchor)}"${d.upright ? ' upright="1"' : ''}/>`;
     /* its paragraphs and runs while the text is the one it came with; typed text takes the shape's one font */
     const kept = d.paras && d.paras.map((q) => q.runs.map((r) => r.t).join('')).join('\n') === String(d.text || '');
     const body = kept ? `<xdr:txBody>${bodyPr(d.vAlign || 't')}<a:lstStyle/>` + d.paras.map((q) => `<a:p><a:pPr algn="${esc(q.algn || 'l')}"/>${q.runs.filter((r) => r.t).map((r) => (r.t === '\n' ? `<a:br>${rprOf(r)}</a:br>` : `<a:r>${rprOf(r)}<a:t>${escT(r.t)}</a:t></a:r>`)).join('') || `<a:endParaRPr lang="en-US" sz="${Math.round((f.sz || 10) * 100)}"/>`}</a:p>`).join('') + '</xdr:txBody>'
-      : d.text != null && d.text !== '' ? `<xdr:txBody>${bodyPr(d.vAlign || 't')}<a:lstStyle/>` + paras.map((p) => `<a:p><a:pPr algn="${d.align || 'l'}"/>${p ? `<a:r>${rpr}<a:t>${escT(p)}</a:t></a:r>` : `<a:endParaRPr lang="en-US" sz="${Math.round((f.sz || 10) * 100)}"/>`}</a:p>`).join('') + '</xdr:txBody>'
+      : d.text != null && d.text !== '' ? `<xdr:txBody>${bodyPr(d.vAlign || 't')}<a:lstStyle/>` + paras.map((p) => `<a:p><a:pPr algn="${esc(d.align || 'l')}"/>${p ? `<a:r>${rpr}<a:t>${escT(p)}</a:t></a:r>` : `<a:endParaRPr lang="en-US" sz="${Math.round((f.sz || 10) * 100)}"/>`}</a:p>`).join('') + '</xdr:txBody>'
       : `<xdr:txBody>${bodyPr('t')}<a:lstStyle/><a:p><a:endParaRPr lang="en-US" sz="1100"/></a:p></xdr:txBody>`;
     /* the shape's style (theme colours its text and anything it doesn't set itself take) */
     const style = (d.xml && d.tag !== 'grpSp' && (d.xml.match(/<xdr:style>[\s\S]*?<\/xdr:style>/) || [])[0]) || '';
     /* a shape turned a quarter (45°–135°, 225°–315°): its anchor holds it turned, its own size is the other way round */
     const turn = (((d.rot || 0) % 360) + 360) % 360, quarter = (turn >= 45 && turn < 135) || (turn >= 225 && turn < 315);
     const ew = quarter ? sz.h : sz.w, eh = quarter ? sz.w : sz.h;
-    return `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${id}" name="${esc(d.name || 'Shape ' + id)}"/><xdr:cNvSpPr${d.txBox ? ' txBox="1"' : ''}/></xdr:nvSpPr>` +
+    return `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${esc(id)}" name="${esc(d.name || 'Shape ' + id)}"/><xdr:cNvSpPr${d.txBox ? ' txBox="1"' : ''}/></xdr:nvSpPr>` +
       `<xdr:spPr><a:xfrm${d.rot ? ` rot="${Math.round(d.rot * 60000)}"` : ''}${d.flipH ? ' flipH="1"' : ''}${d.flipV ? ' flipV="1"' : ''}><a:off x="0" y="0"/><a:ext cx="${emu(ew)}" cy="${emu(eh)}"/></a:xfrm>${geom}${fill}${ln}${oRest}</xdr:spPr>${style}${body}</xdr:sp>`;
   }
   /** the chart part for a chart drawing */
@@ -710,10 +707,10 @@
     const th = wb.theme || M.DEFAULT_THEME;
     const c = th.colors || M.DEFAULT_THEME.colors;
     const hex = (i) => String(c[i] || M.DEFAULT_THEME.colors[i]).replace('#', '').toUpperCase();
-    const clr = (tag, i) => `<a:${tag}><a:srgbClr val="${hex(i)}"/></a:${tag}>`;
+    const clr = (tag, i) => `<a:${tag}><a:srgbClr val="${esc(hex(i))}"/></a:${tag}>`;
     const phSolid = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
     return HDR + `<a:theme xmlns:a="${NS_A}" name="${esc(th.name || 'Office Theme')}"><a:themeElements>` +
-      `<a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="${hex(1)}"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="${hex(0)}"/></a:lt1>${clr('dk2', 3)}${clr('lt2', 2)}${clr('accent1', 4)}${clr('accent2', 5)}${clr('accent3', 6)}${clr('accent4', 7)}${clr('accent5', 8)}${clr('accent6', 9)}${clr('hlink', 10)}${clr('folHlink', 11)}</a:clrScheme>` +
+      `<a:clrScheme name="Office"><a:dk1><a:sysClr val="windowText" lastClr="${esc(hex(1))}"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="${esc(hex(0))}"/></a:lt1>${clr('dk2', 3)}${clr('lt2', 2)}${clr('accent1', 4)}${clr('accent2', 5)}${clr('accent3', 6)}${clr('accent4', 7)}${clr('accent5', 8)}${clr('accent6', 9)}${clr('hlink', 10)}${clr('folHlink', 11)}</a:clrScheme>` +
       `<a:fontScheme name="Office"><a:majorFont><a:latin typeface="${esc(th.major || 'Cambria')}"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="${esc(th.minor || 'Calibri')}"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>` +
       `<a:fmtScheme name="Office"><a:fillStyleLst>${phSolid}${phSolid}${phSolid}</a:fillStyleLst>` +
       '<a:lnStyleLst><a:ln w="9525" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln><a:ln w="25400" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln><a:ln w="38100" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln></a:lnStyleLst>' +
@@ -791,9 +788,9 @@
         let body = HDR + `<chartsheet xmlns="${NS_MAIN}" xmlns:r="${NS_R}">` + (prA || prIn ? `<sheetPr${prA}${prIn ? '>' + prIn + '</sheetPr>' : '/>'}` : '') + `<sheetViews><sheetView${si === wb.active ? ' tabSelected="1"' : ''}${sh.view.zoom && sh.view.zoom !== 100 ? ` zoomScale="${Math.round(sh.view.zoom)}"` : ''}${sh.view.zoomToFit ? ' zoomToFit="1"' : ''} workbookViewId="0"/></sheetViews>`;
         if (sh.extra.chartProtection) body += `<sheetProtection${attrs(sh.extra.chartProtection)}/>`;
         const m = sh.print.margins;
-        body += `<pageMargins left="${m.l}" right="${m.r}" top="${m.t}" bottom="${m.b}" header="${m.header}" footer="${m.footer}"/>` + L.preserve.pageSetupXML(sh, pack.writer, pack.part(part)) + headerFooterXml(sh.print);
+        body += `<pageMargins left="${esc(m.l)}" right="${esc(m.r)}" top="${esc(m.t)}" bottom="${esc(m.b)}" header="${esc(m.header)}" footer="${esc(m.footer)}"/>` + L.preserve.pageSetupXML(sh, pack.writer, pack.part(part)) + headerFooterXml(sh.print);
         const dr = await drawingPart(sh, rels, objects);
-        if (dr) body += `<drawing r:id="${dr}"/>`;
+        if (dr) body += `<drawing r:id="${esc(dr)}"/>`;
         body += '</chartsheet>';
         add(part, body, CT.chartsheet);
         if (rels.list.length) add(relsPath(part), rels.xml());
@@ -808,7 +805,7 @@
       const prA = attrs({ codeName: sh.codeName, filterMode: sh.filterMode || (sh.rows.some((r) => r && r.filtered)) ? '1' : undefined });
       if (prIn || prA) out.push(`<sheetPr${prA}${prIn ? '>' + prIn + '</sheetPr>' : '/>'}`);
       const maxR = Math.max(0, sh.maxR), maxC = Math.max(0, sh.maxC);
-      out.push(`<dimension ref="${sh.maxR < 0 ? 'A1' : rangeName({ r1: 0, c1: 0, r2: Math.min(maxR, M.MAXR - 1), c2: Math.min(maxC, M.MAXC - 1) })}"/>`);
+      out.push(`<dimension ref="${esc(sh.maxR < 0 ? 'A1' : rangeName({ r1: 0, c1: 0, r2: Math.min(maxR, M.MAXR - 1), c2: Math.min(maxC, M.MAXC - 1) }))}"/>`);
       out.push(sheetViewXml(sh, wb, si));
       out.push(L.preserve.sheetFormatXML(sh, pack.writer, pack.part(part)));
       out.push(colsXml(sh, ctx));
@@ -822,13 +819,13 @@
       if (sh.scenarios && sh.scenarios.length) {
         const all = [];
         for (const x of sh.scenarios) for (const c of x.cells) if (!all.some((q) => q.r === c.r && q.c === c.c)) all.push(c);
-        out.push(`<scenarios current="0" show="0" sqref="${all.map((c) => cellName(c.r, c.c)).join(' ')}">` + sh.scenarios.map((x) => `<scenario${attrs({ name: x.name, locked: '1', count: x.cells.length, user: x.user || undefined, comment: x.comment || undefined })}>` + x.cells.map((c) => `<inputCells r="${cellName(c.r, c.c)}" val="${esc(c.v == null ? '' : c.v)}"/>`).join('') + '</scenario>').join('') + '</scenarios>');
+        out.push(`<scenarios current="0" show="0" sqref="${esc(all.map((c) => cellName(c.r, c.c)).join(' '))}">` + sh.scenarios.map((x) => `<scenario${attrs({ name: x.name, locked: '1', count: x.cells.length, user: x.user || undefined, comment: x.comment || undefined })}>` + x.cells.map((c) => `<inputCells r="${esc(cellName(c.r, c.c))}" val="${esc(c.v == null ? '' : c.v)}"/>`).join('') + '</scenario>').join('') + '</scenarios>');
       } else if (!sh.scenarios) out.push(keepXml(sh, 'scenarios'));
       if (sh.autoFilter && sh.autoFilter.ref) out.push(autoFilterXml(sh.autoFilter));
       if (sh.sortState) out.push(sortStateXml(sh.sortState));
       out.push(keepXml(sh, 'dataConsolidate'), keepXml(sh, 'customSheetViews'));
       const merges = sh.merges.filter((m) => m.r1 !== m.r2 || m.c1 !== m.c2);
-      if (merges.length) out.push(`<mergeCells count="${merges.length}">` + merges.map((m) => `<mergeCell ref="${rangeName(m)}"/>`).join('') + '</mergeCells>');
+      if (merges.length) out.push(`<mergeCells count="${esc(merges.length)}">` + merges.map((m) => `<mergeCell ref="${esc(rangeName(m))}"/>`).join('') + '</mergeCells>');
       out.push(keepXml(sh, 'phoneticPr'));
       out.push(cfXml(sh, extensions, pack.part(part)));
       out.push(dvXml(sh));
@@ -849,7 +846,7 @@
       out.push(L.sheetObjects.sheetXML('customProperties', objects));
       out.push(keepXml(sh, 'cellWatches'), keepXml(sh, 'ignoredErrors'), keepXml(sh, 'smartTags'));
       const dr = await drawingPart(sh, rels, objects);
-      if (dr) out.push(`<drawing r:id="${dr}"/>`);
+      if (dr) out.push(`<drawing r:id="${esc(dr)}"/>`);
       if (sh.comments.size) {
         const cPart = `xl/comments${++nComment}.xml`;
         pack.bind(cPart, L.preserve.related(wb, sh.extra.ooxmlPart, 'comments'));
@@ -861,10 +858,10 @@
         const data = L.sheetObjects.vml(vmlXml(sh, objects.vml.blocks), vPart, objects);
         if (data) {
           defaults.set('vml', CT.vml); add(vPart, data);
-          out.push(`<legacyDrawing r:id="${rels.add('vmlDrawing', '../drawings/' + vPart.split('/').pop())}"/>`);
+          out.push(`<legacyDrawing r:id="${esc(rels.add('vmlDrawing', '../drawings/' + vPart.split('/').pop()))}"/>`);
         }
       }
-      if (sh.background) { const mp = mediaPart(sh.background); if (mp) out.push(`<picture r:id="${rels.add('image', '../media/' + mp.split('/').pop())}"/>`); }
+      if (sh.background) { const mp = mediaPart(sh.background); if (mp) out.push(`<picture r:id="${esc(rels.add('image', '../media/' + mp.split('/').pop()))}"/>`); }
       out.push(L.sheetObjects.sheetXML('oleObjects', objects), L.sheetObjects.sheetXML('controls', objects));
       out.push(keepXml(sh, 'webPublishItems'));
       const tables = wb.tables.filter((t) => t.sheet === sh);
@@ -876,7 +873,7 @@
           add(tp, L.tableKeep.xml(view, tableXml(view, wb), pack, pack.part(tp)), CT.table);
           return rels.add('table', '../tables/' + tp.split('/').pop());
         });
-        out.push(`<tableParts count="${ids.length}">` + ids.map((id) => `<tablePart r:id="${id}"/>`).join('') + '</tableParts>');
+        out.push(`<tableParts count="${esc(ids.length)}">` + ids.map((id) => `<tablePart r:id="${esc(id)}"/>`).join('') + '</tableParts>');
       }
       out.push(E.sheet(sh, L.slicers.sheet(sh, sparklineXml(sh, wb, extensions, pack.part(part)), slicers, pack.part(part)), extensions, pack.part(part)));
       out.push('</worksheet>');
@@ -943,19 +940,19 @@
         const a = d.anchor;
         const sz = anchorSize(sh, a);
         let open, close = '<xdr:clientData' + (d.unlocked ? ' fLocksWithSheet="0"' : '') + (d.noPrint ? ' fPrintsWithSheet="0"' : '') + '/>';
-        if (a.type === 'two' && a.from && a.to) { open = `<xdr:twoCellAnchor${a.editAs && a.editAs !== 'twoCell' ? ` editAs="${a.editAs}"` : ''}>` + ptXml('from', a.from) + ptXml('to', a.to); close += '</xdr:twoCellAnchor>'; }
+        if (a.type === 'two' && a.from && a.to) { open = `<xdr:twoCellAnchor${a.editAs && a.editAs !== 'twoCell' ? ` editAs="${esc(a.editAs)}"` : ''}>` + ptXml('from', a.from) + ptXml('to', a.to); close += '</xdr:twoCellAnchor>'; }
         else if (a.type === 'one' && a.from) { open = '<xdr:oneCellAnchor>' + ptXml('from', a.from) + `<xdr:ext cx="${emu(a.w)}" cy="${emu(a.h)}"/>`; close += '</xdr:oneCellAnchor>'; }
         else { open = `<xdr:absoluteAnchor><xdr:pos x="${coordinate(a.x)}" y="${coordinate(a.y)}"/><xdr:ext cx="${emu(a.w)}" cy="${emu(a.h)}"/>`; close += '</xdr:absoluteAnchor>'; }
         let obj = L.sheetObjects.frame(d, objects, drels.owner, sz) || keptXml(d, id, drels.owner, sh);
-        const nameAttr = esc(d.name || (d.kind === 'chart' ? 'Chart ' : d.kind === 'image' ? 'Picture ' : 'Shape ') + (id - 1));
+        const shapeName = d.name || (d.kind === 'chart' ? 'Chart ' : d.kind === 'image' ? 'Picture ' : 'Shape ') + (id - 1);
         if (obj) { /* preserved picture representation of a control or embedded object, or an object kept as it was */ }
         else if (d.kind === 'frame') continue;
         else if (d.kind === 'image') {
           let blipRefs = '';
-          if (d.media && wb.media && wb.media.get(d.media)) { const mp = mediaPart(d.media); blipRefs += ` r:embed="${drels.add('image', '../media/' + mp.split('/').pop())}"`; }
-          if (d.imgLink) blipRefs += ` r:link="${drels.add('image', d.imgLink, true)}"`;
+          if (d.media && wb.media && wb.media.get(d.media)) { const mp = mediaPart(d.media); blipRefs += ` r:embed="${esc(drels.add('image', '../media/' + mp.split('/').pop()))}"`; }
+          if (d.imgLink) blipRefs += ` r:link="${esc(drels.add('image', d.imgLink, true))}"`;
           const crop = d.crop ? `<a:srcRect${attrs({ l: d.crop.l ? Math.round(d.crop.l * 1000) : undefined, t: d.crop.t ? Math.round(d.crop.t * 1000) : undefined, r: d.crop.r ? Math.round(d.crop.r * 1000) : undefined, b: d.crop.b ? Math.round(d.crop.b * 1000) : undefined })}/>` : '';
-          obj = `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${id}" name="${nameAttr}"${d.descr ? ` descr="${esc(d.descr)}"` : ''}/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
+          obj = `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${esc(id)}" name="${esc(shapeName)}"${d.descr ? ` descr="${esc(d.descr)}"` : ''}/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>` +
             `<xdr:blipFill><a:blip xmlns:r="${NS_R}"${blipRefs}/>${crop}<a:stretch><a:fillRect/></a:stretch></xdr:blipFill>` +
             `<xdr:spPr><a:xfrm${d.rot ? ` rot="${Math.round(d.rot * 60000)}"` : ''}><a:off x="0" y="0"/><a:ext cx="${emu(sz.w)}" cy="${emu(sz.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${d.lineXml || ''}</xdr:spPr></xdr:pic>`;
           obj = L.sheetObjects.picture(d, obj, objects, drels.owner);
@@ -990,11 +987,11 @@
           /* the frame's own settings as they came (a creation ID once, should a copied sheet repeat it) */
           const fr = d.frame || {}, cid = fr.creationId && !creationIds.has(fr.creationId) ? fr.creationId : null;
           if (cid) creationIds.add(cid);
-          const cNvIn = (d.link ? `<a:hlinkClick xmlns:r="${NS_R}" r:id="${drels.add('hyperlink', d.link, true)}"/>` : '') +
+          const cNvIn = (d.link ? `<a:hlinkClick xmlns:r="${NS_R}" r:id="${esc(drels.add('hyperlink', d.link, true))}"/>` : '') +
             (cid ? `<a:extLst><a:ext uri="{FF2B5EF4-FFF2-40B4-BE49-F238E27FC236}"><a16:creationId xmlns:a16="http://schemas.microsoft.com/office/drawing/2014/main" id="${esc(cid)}"/></a:ext></a:extLst>` : '');
-          const cNvPr = `<xdr:cNvPr id="${id}" name="${nameAttr}"${attrs({ descr: d.descr, title: fr.title, hidden: d.hidden ? '1' : undefined })}${cNvIn ? '>' + cNvIn + '</xdr:cNvPr>' : '/>'}`;
+          const cNvPr = `<xdr:cNvPr id="${esc(id)}" name="${esc(shapeName)}"${attrs({ descr: d.descr, title: fr.title, hidden: d.hidden ? '1' : undefined })}${cNvIn ? '>' + cNvIn + '</xdr:cNvPr>' : '/>'}`;
           const locks = fr.locks ? `<xdr:cNvGraphicFramePr><a:graphicFrameLocks${attrs(fr.locks)}/></xdr:cNvGraphicFramePr>` : '<xdr:cNvGraphicFramePr/>';
-          obj = `<xdr:graphicFrame${attrs({ macro: fr.macro ?? '', fPublished: fr.published })}><xdr:nvGraphicFramePr>${cNvPr}${locks}</xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" xmlns:r="${NS_R}" r:id="${rid}"/></a:graphicData></a:graphic></xdr:graphicFrame>`;
+          obj = `<xdr:graphicFrame${attrs({ macro: fr.macro ?? '', fPublished: fr.published })}><xdr:nvGraphicFramePr>${cNvPr}${locks}</xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" xmlns:r="${NS_R}" r:id="${esc(rid)}"/></a:graphicData></a:graphic></xdr:graphicFrame>`;
         } else {
           if (d.xml && !d.dirty) {
             const source = K.package(d.keep?.source);
@@ -1067,7 +1064,7 @@
       usedIds.add(id);
       return `<sheet${attrs({ name: e.sh.name, sheetId: id, state: e.sh.state !== 'visible' ? e.sh.state : undefined, 'r:id': sheetRids[i] })}/>`;
     }).join('') + '</sheets>';
-    if (extRids.length) x += '<externalReferences>' + extRids.map((id) => `<externalReference r:id="${id}"/>`).join('') + '</externalReferences>';
+    if (extRids.length) x += '<externalReferences>' + extRids.map((id) => `<externalReference r:id="${esc(id)}"/>`).join('') + '</externalReferences>';
     /* defined names: the AutoFilter database name Excel keeps for filtered sheets */
     const names = L.slicers.names(wb.names.filter((n) => n && n.name && n.ref != null).slice(), slicers);
     wb.sheets.forEach((s, i) => {
@@ -1098,7 +1095,7 @@
     const titles = wb.sheets.map((s) => s.name);
     add('docProps/app.xml', HDR + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Microsoft Excel</Application><DocSecurity>0</DocSecurity><ScaleCrop>false</ScaleCrop>' +
       `<HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant><vt:variant><vt:i4>${titles.length}</vt:i4></vt:variant></vt:vector></HeadingPairs>` +
-      `<TitlesOfParts><vt:vector size="${titles.length}" baseType="lpstr">${titles.map((t) => `<vt:lpstr>${escT(t)}</vt:lpstr>`).join('')}</vt:vector></TitlesOfParts>` +
+      `<TitlesOfParts><vt:vector size="${esc(titles.length)}" baseType="lpstr">${titles.map((t) => `<vt:lpstr>${escT(t)}</vt:lpstr>`).join('')}</vt:vector></TitlesOfParts>` +
       dc('Manager', p.manager) + dc('Company', p.company) + '<LinksUpToDate>false</LinksUpToDate><SharedDoc>false</SharedDoc><HyperlinksChanged>false</HyperlinksChanged><AppVersion>11.0000</AppVersion></Properties>', CT.app);
     const rootRels = relsFor('');
     rootRels.add('officeDocument', 'xl/workbook.xml');
@@ -1106,14 +1103,14 @@
     rootRels.add('extended-properties', 'docProps/app.xml');
     if (p.custom?.length || pack.originals.has('docProps/custom.xml')) {
       add('docProps/custom.xml', HDR + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">' +
-        (p.custom || []).map((c, i) => `<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="${i + 2}" name="${esc(c.name)}"><vt:${c.type || 'lpwstr'}>${escT(c.value)}</vt:${c.type || 'lpwstr'}></property>`).join('') + '</Properties>', CT.custom);
+        (p.custom || []).map((c, i) => `<property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="${esc(i + 2)}" name="${esc(c.name)}"><vt:${c.type || 'lpwstr'}>${escT(c.value)}</vt:${c.type || 'lpwstr'}></property>`).join('') + '</Properties>', CT.custom);
       rootRels.add('custom-properties', 'docProps/custom.xml');
     }
     add('_rels/.rels', rootRels.xml());
     /* content types first in the archive */
     let ct = HDR + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">';
-    for (const [e, t] of defaults) ct += `<Default Extension="${e}" ContentType="${t}"/>`;
-    for (const [n, t] of overrides) ct += `<Override PartName="${esc(n)}" ContentType="${t}"/>`;
+    for (const [e, t] of defaults) ct += `<Default Extension="${esc(e)}" ContentType="${esc(t)}"/>`;
+    for (const [n, t] of overrides) ct += `<Override PartName="${esc(n)}" ContentType="${esc(t)}"/>`;
     ct += '</Types>';
     files.unshift({ name: '[Content_Types].xml', data: ct });
     pack.sheetParts = new Map(sheetEntries.map(e => [e.sh, pack.part(e.part)]));

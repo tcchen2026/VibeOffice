@@ -80,7 +80,7 @@
     function table(n) {
       if (tables.has(n)) return tables.get(n);
       const rel = related(pres.pkg, authors[n]), source = rel?.part;
-      const xml = source ? pres.pkg.text(source) : '<' + (n ? 'authorLst' : 'cmAuthorLst') + ' xmlns="' + (n ? MODERN : N.p) + '"/>';
+      const xml = source ? pres.pkg.text(source) : '<' + (n ? 'authorLst' : 'cmAuthorLst') + ' xmlns="' + (K.esc(n ? MODERN : N.p)) + '"/>';
       const root = K.parse(xml), entries = new Map(kids(root).map(e => [at(e, 'id'), { xml: K.raw(e), last: +(at(e, 'lastIdx') || 0) }]));
       const t = { n, rel, source, xml, ns: root.namespaceURI, entries, maps: new Map(), changed: false };
       // A stale source counter must not allocate an already-used author/index pair.
@@ -127,7 +127,7 @@
         const sldId = w.slideIds.get(slide.id);
         anchors.forEach((anchor, i) => {
           const p = X.source.get(anchor);
-          changes.push({ start: p.start, end: p.end, value: i ? '' : '<pc:sldMkLst xmlns:pc="' + PC + '"><pc:docMk/><pc:sldMk cId="' + state.creationId(slide) + '" sldId="' + sldId + '"/></pc:sldMkLst>' });
+          changes.push({ start: p.start, end: p.end, value: i ? '' : '<pc:sldMkLst xmlns:pc="' + K.esc(PC) + '"><pc:docMk/><pc:sldMk cId="' + K.esc(state.creationId(slide)) + '" sldId="' + K.esc(sldId) + '"/></pc:sldMkLst>' });
         });
         w.loss({ id: 'comment-anchor:' + slide.id + ':' + at(cm, 'id'), what: absent ? 'A comment on a deleted object is now attached to its slide.' : 'A comment on edited text is now attached to its slide.', where: 'Slide comments', action: 'conversion' });
       }
@@ -183,11 +183,11 @@
     const extensions = (slide.keep?.commentExt || []).flatMap(f => {
       // The relationship belongs to this particular slide copy, not the shared source part.
       if (f.deps.some(d => !relIds.has(d.id))) return [];
-      return [f.xml.replace(/\u0001rel:(\d+)\u0001/g, (_, i) => relIds.get(f.deps[+i].id))];
+      return [K.replaceRelationships(f, dep => relIds.get(dep.id))];
     }).join('');
     let creation = (slide.keep?.commentCreation || []).map(xml => slide.keep.copy || slide.keep.source !== pres.pkg?.id
       ? rewrite(xml, e => e.localName === 'creationId' ? { val: state.creationId(slide) } : null) : xml).join('');
-    if (!creation && comments.some(r => kind(r) === 1 && relIds.has(r.id))) creation = '<p:ext uri="{BB962C8B-B14F-4D97-AF65-F5344CB8AC3E}"><p14:creationId xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" val="' + state.creationId(slide) + '"/></p:ext>';
+    if (!creation && comments.some(r => kind(r) === 1 && relIds.has(r.id))) creation = '<p:ext uri="{BB962C8B-B14F-4D97-AF65-F5344CB8AC3E}"><p14:creationId xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" val="' + K.esc(state.creationId(slide)) + '"/></p:ext>';
     return { ext: extensions ? '<p:extLst>' + extensions + '</p:extLst>' : '', creation: creation ? '<p:extLst>' + creation + '</p:extLst>' : '' };
   };
   C.finish = function (state) {

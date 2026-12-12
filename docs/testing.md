@@ -92,10 +92,6 @@ and reports commands still disabled. File pickers, downloads, clipboard access a
 are stubbed in the disposable tabs. Set `V=1` to print each command. Use the real-input tests below
 for keyboard, pointer and focus behaviour.
 
-`node --test tests/hostile/names.test.mjs` compares document names such as `constructor` with
-a harmless control, then checks XML attribute values through an edited save and reopen. Each
-known failure has its own todo mark. Remove the matching mark when fixing a case.
-
 ## Mouse, selection, drag and focus: tests/ui/
 
 Two sizes. After each change, `node tools/quick.mjs` (the uncommitted changes, or the last commit; `node tools/quick.mjs
@@ -244,6 +240,18 @@ identical exported page pixels with marks off/on, plus native print styling.
 Its generated DOCX originals, saves and edits can be compared independently in LibreOffice.
 
 ## Hostile documents: tests/hostile/
+
+`node --test tests/hostile/names.test.mjs` compares five names inherited by ordinary JavaScript
+objects with a harmless name in 59 places across the three formats. It also edits and saves six
+formatting attributes containing quotes or markup, parses the result, checks the value and
+reopens the file. Quire and Lectern run in Chromium and Ledger runs in Node.
+
+`reader-keys.test.mjs` and `model-keys.test.mjs` check import, copy, snapshot and undo/redo.
+`xml-values.test.mjs` covers both quote delimiters, forbidden characters, whitespace, SmartArt
+and Excel string escapes. `source.test.mjs` uses the Acorn parser included in Node 24 in a
+child process with `--expose-internals`. It checks direct computed lookups on object literals
+in file-handling scripts and XML attributes assembled from templates or concatenation in the
+writers. Review indirect lookups, dynamically constructed markup and UI-only registries separately.
 
 Documents written to attack the suite (todos/HARDENING.md, phase 3), and checks that the tests would see an attack.
 `helpers.test.mjs`: `t.clean()` fails on a refusal of the pages' policy, a window the page opens and a page of

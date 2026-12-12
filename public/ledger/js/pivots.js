@@ -226,9 +226,9 @@
       const pos = L.xmlTree.source.get(el);
       for (const [key, value] of Object.entries(attrs)) {
         if (String(at(el, key)) === String(value)) continue;
-        const a = pos.attrs.find(a => a.name === key), escaped = L.xml.esc(String(value));
-        if (a) patches.push({ start: a.start, end: a.end, value: escaped });
-        else patches.push({ start: pos.openEnd - (xml[pos.openEnd - 2] === '/' ? 2 : 1), end: pos.openEnd - (xml[pos.openEnd - 2] === '/' ? 2 : 1), value: ' ' + key + '="' + escaped + '"' });
+        const a = pos.attrs.find(a => a.name === key);
+        if (a) patches.push({ start: a.start, end: a.end, value: L.xml.esc(value, a.quote) });
+        else patches.push({ start: pos.openEnd - (xml[pos.openEnd - 2] === '/' ? 2 : 1), end: pos.openEnd - (xml[pos.openEnd - 2] === '/' ? 2 : 1), value: ' ' + key + '="' + L.xml.esc(value) + '"' });
       }
     }
     return K.patch(xml, patches);

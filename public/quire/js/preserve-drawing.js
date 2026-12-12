@@ -7,7 +7,7 @@
   const value = v => JSON.stringify(v ?? null);
   const names = new Set(['pic', 'sp', 'wsp', 'wgp', 'wpc', 'grpSp', 'lockedCanvas', 'shape', 'rect', 'roundrect', 'oval', 'line', 'group', 'image', 'polyline', 'arc']);
   const vml = e => e.namespaceURI === K.KNOWN_NS.v;
-  const decl = Object.entries(K.KNOWN_NS).map(([p, ns]) => 'xmlns:' + p + '="' + ns + '"').join(' ');
+  const decl = Object.entries(K.KNOWN_NS).map(([p, ns]) => 'xmlns:' + p + '="' + K.esc(ns) + '"').join(' ');
   const find = (e, name) => [e, ...Array.from(e?.getElementsByTagName('*') || [])].find(c => c?.localName === name);
   function outer(tree) {
     const frames = [], anchors = [], metadata = [];

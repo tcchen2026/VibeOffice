@@ -15,7 +15,7 @@
     a: 'http://schemas.openxmlformats.org/drawingml/2006/main'
   });
   B.xmlDeclaration = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  B.attr = value => B.xml(value).replace(/\r/g, '&#13;').replace(/\n/g, '&#10;').replace(/\t/g, '&#9;');
+  B.attr = value => L.xmlTree.esc(String(value), "'", '\ufffd');
   const nameOK = name => /^[A-Za-z_][\w.:-]*$/.test(name);
   B.el = (name, attrs = {}, body) => {
     if (!nameOK(name)) B.fail('XML_NAME', 'Invalid XML name');

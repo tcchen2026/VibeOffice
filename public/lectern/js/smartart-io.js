@@ -16,7 +16,7 @@
   const URN = 'urn:vibeoffice.work/diagram/';
   IO.URN = URN;
   IO.NS = { dgm: NS_DGM, dsp: NS_DSP };
-  const X = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ __proto__: null, '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const X = L.xmlTree.esc;
 
   /* stable model ids: the same item gets the same GUID on every save */
   function fnv(s, seed) { let h = seed >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); }
@@ -36,23 +36,23 @@
     const doc = IO.guid(key + ':doc');
     /* loTypeId names the layout part's uniqueId exactly: PowerPoint finds the definition by it, and draws its
        default list when they differ */
-    const loXML = IO.layoutXML(lay.id, ctx), loId = /uniqueId="([^"]*)"/.exec(loXML)[1];
-    const pts = [`<dgm:pt modelId="${doc}" type="doc"><dgm:prSet loTypeId="${loId}" loCatId="${CAT[lay.cat] || 'list'}" qsTypeId="${URN}style/${sa.style || 'simple'}" qsCatId="simple" csTypeId="${URN}colors/${colorsId(sa.colors, L.diagram.styleLang(sa.style))}" csCatId="${colorsCat(sa.colors)}" phldr="1"/><dgm:spPr/>${tBody('')}</dgm:pt>`];
+    const loXML = IO.layoutXML(lay.id, ctx), loId = L.xmlTree.unescape(/uniqueId="([^"]*)"/.exec(loXML)[1]);
+    const pts = [`<dgm:pt modelId="${X(doc)}" type="doc"><dgm:prSet loTypeId="${X(loId)}" loCatId="${X(CAT[lay.cat] || 'list')}" qsTypeId="${X(URN)}style/${X(sa.style || 'simple')}" qsCatId="simple" csTypeId="${X(URN)}colors/${X(colorsId(sa.colors, L.diagram.styleLang(sa.style)))}" csCatId="${X(colorsCat(sa.colors))}" phldr="1"/><dgm:spPr/>${tBody('')}</dgm:pt>`];
     const cxns = [];
     const walk = (list, parent) => list.forEach((it, i) => {
       const id = IO.guid(key + ':' + it.id), cx = IO.guid(key + ':' + it.id + ':cxn'), par = IO.guid(key + ':' + it.id + ':par'), sib = IO.guid(key + ':' + it.id + ':sib');
       const f = (fmt && it.fmt && it.fmt.node && fmt(it.fmt.node)) || {};
-      pts.push(`<dgm:pt modelId="${id}"><dgm:prSet phldrT="[Text]"${it.text ? '' : ' phldr="1"'}/>${f.spPr ? `<dgm:spPr>${f.spPr}</dgm:spPr>` : '<dgm:spPr/>'}${tBody(it.text, f.rPr)}</dgm:pt>`);
-      pts.push(`<dgm:pt modelId="${par}" type="parTrans" cxnId="${cx}"><dgm:prSet/><dgm:spPr/>${tBody('')}</dgm:pt>`);
-      pts.push(`<dgm:pt modelId="${sib}" type="sibTrans" cxnId="${cx}"><dgm:prSet/><dgm:spPr/>${tBody('')}</dgm:pt>`);
-      cxns.push(`<dgm:cxn modelId="${cx}" srcId="${parent}" destId="${id}" srcOrd="${i}" destOrd="0" parTransId="${par}" sibTransId="${sib}"/>`);
+      pts.push(`<dgm:pt modelId="${X(id)}"><dgm:prSet phldrT="[Text]"${it.text ? '' : ' phldr="1"'}/>${f.spPr ? `<dgm:spPr>${f.spPr}</dgm:spPr>` : '<dgm:spPr/>'}${tBody(it.text, f.rPr)}</dgm:pt>`);
+      pts.push(`<dgm:pt modelId="${X(par)}" type="parTrans" cxnId="${X(cx)}"><dgm:prSet/><dgm:spPr/>${tBody('')}</dgm:pt>`);
+      pts.push(`<dgm:pt modelId="${X(sib)}" type="sibTrans" cxnId="${X(cx)}"><dgm:prSet/><dgm:spPr/>${tBody('')}</dgm:pt>`);
+      cxns.push(`<dgm:cxn modelId="${X(cx)}" srcId="${X(parent)}" destId="${X(id)}" srcOrd="${X(i)}" destOrd="0" parTransId="${X(par)}" sibTransId="${X(sib)}"/>`);
       walk(it.kids || [], id);
     });
     walk(sa.items || [], doc);
     /* presentation points: what each item becomes under the layout definition. PowerPoint writes them and
        LibreOffice needs them to lay a diagram out itself (without the drawing) */
     try { presPoints(sa, key, lay, doc, pts, cxns, loXML); } catch (e) { /* the diagram still opens; PowerPoint rebuilds them */ }
-    const ext = drawingRelId ? `<dgm:extLst><a:ext uri="http://schemas.microsoft.com/office/drawing/2008/diagram"><dsp:dataModelExt xmlns:dsp="${NS_DSP}" relId="${drawingRelId}" minVer="http://schemas.openxmlformats.org/drawingml/2006/diagram"/></a:ext></dgm:extLst>` : '';
+    const ext = drawingRelId ? `<dgm:extLst><a:ext uri="http://schemas.microsoft.com/office/drawing/2008/diagram"><dsp:dataModelExt xmlns:dsp="${NS_DSP}" relId="${X(drawingRelId)}" minVer="http://schemas.openxmlformats.org/drawingml/2006/diagram"/></a:ext></dgm:extLst>` : '';
     return HEAD + `<dgm:dataModel xmlns:dgm="${NS_DGM}" xmlns:a="${NS_A}" xmlns:r="${NS_R}"><dgm:ptLst>${pts.join('')}</dgm:ptLst><dgm:cxnLst>${cxns.join('')}</dgm:cxnLst><dgm:bg/><dgm:whole/>${ext}</dgm:dataModel>`;
   };
 
@@ -131,23 +131,23 @@
     for (const p of out) {
       const cnt = p.style ? count.get(p.style) : 0, i = p.style ? idx.get(p.style) || 0 : null;
       if (p.style) idx.set(p.style, i + 1);
-      pts.push(`<dgm:pt modelId="${p.id}" type="pres"><dgm:prSet presAssocID="${p.assoc}" presName="${X(p.name)}"${p.style ? ` presStyleLbl="${X(p.style)}" presStyleIdx="${i}"` : ''} presStyleCnt="${cnt}">${p.vars ? `<dgm:presLayoutVars>${p.vars}</dgm:presLayoutVars>` : ''}</dgm:prSet><dgm:spPr/></dgm:pt>`);
+      pts.push(`<dgm:pt modelId="${X(p.id)}" type="pres"><dgm:prSet presAssocID="${X(p.assoc)}" presName="${X(p.name)}"${p.style ? ` presStyleLbl="${X(p.style)}" presStyleIdx="${X(i)}"` : ''} presStyleCnt="${X(cnt)}">${p.vars ? `<dgm:presLayoutVars>${p.vars}</dgm:presLayoutVars>` : ''}</dgm:prSet><dgm:spPr/></dgm:pt>`);
     }
     /* the layout part's uniqueId, as loTypeId: PowerPoint 2016 draws nothing for a diagram whose pres points name another */
     const presId = def.documentElement.getAttribute('uniqueId');
-    links.forEach(([type, src, dst, so, dO], i) => cxns.push(`<dgm:cxn modelId="${IO.guid(key + ':pcx:' + i)}" type="${type}" srcId="${src}" destId="${dst}" srcOrd="${so}" destOrd="${dO}" presId="${presId}"/>`));
+    links.forEach(([type, src, dst, so, dO], i) => cxns.push(`<dgm:cxn modelId="${X(IO.guid(key + ':pcx:' + i))}" type="${X(type)}" srcId="${X(src)}" destId="${X(dst)}" srcOrd="${X(so)}" destOrd="${X(dO)}" presId="${X(presId)}"/>`));
   }
 
   /* ---------------------------------------------------------------- layout definitions */
-  const margins = (f) => ['lMarg', 'rMarg', 'tMarg', 'bMarg'].map((m) => `<dgm:constr type="${m}" refType="primFontSz" refFor="ch" refForName="node" fact="${f}"/>`).join('');
+  const margins = (f) => ['lMarg', 'rMarg', 'tMarg', 'bMarg'].map((m) => `<dgm:constr type="${X(m)}" refType="primFontSz" refFor="ch" refForName="node" fact="${X(f)}"/>`).join('');
   const SAMPLE = '<dgm:sampData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:sampData><dgm:styleData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:styleData><dgm:clrData useDef="1"><dgm:dataModel><dgm:ptLst/><dgm:bg/><dgm:whole/></dgm:dataModel></dgm:clrData>';
-  const shape = (type, adj) => `<dgm:shape${type ? ` type="${type}"` : ''} xmlns:r="${NS_R}" r:blip=""><dgm:adjLst>${(adj || []).map(([i, v]) => `<dgm:adj idx="${i}" val="${v}"/>`).join('')}</dgm:adjLst></dgm:shape>`;
+  const shape = (type, adj) => `<dgm:shape${type ? ` type="${X(type)}"` : ''} xmlns:r="${NS_R}" r:blip=""><dgm:adjLst>${(adj || []).map(([i, v]) => `<dgm:adj idx="${X(i)}" val="${X(v)}"/>`).join('')}</dgm:adjLst></dgm:shape>`;
   /* axis 'self' where the item's sub-items have shapes of their own (trees, radial, the lists' bullet cards);
      'desOrSelf' where they are bullets in the item's own shape */
-  const textNode = (name, styleLbl, geom, adj, extra, axis) => `<dgm:layoutNode name="${name}" styleLbl="${styleLbl}"><dgm:varLst><dgm:bulletEnabled val="1"/></dgm:varLst><dgm:alg type="tx"/>${shape(geom, adj)}<dgm:presOf axis="${axis || 'desOrSelf'}" ptType="node"/><dgm:constrLst>${['lMarg', 'rMarg', 'tMarg', 'bMarg'].map((m) => `<dgm:constr type="${m}" refType="primFontSz" fact="0.25"/>`).join('')}</dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst>${extra || ''}</dgm:layoutNode>`;
-  const arrowNode = (styleLbl) => `<dgm:forEach name="arrows" axis="followSib" ptType="sibTrans" cnt="1"><dgm:layoutNode name="arrow" styleLbl="${styleLbl}"><dgm:alg type="conn"><dgm:param type="begPts" val="auto"/><dgm:param type="endPts" val="auto"/></dgm:alg>${shape('conn')}<dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.6"/><dgm:constr type="connDist"/><dgm:constr type="begPad" refType="connDist" fact="0.25"/><dgm:constr type="endPad" refType="connDist" fact="0.22"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach>`;
+  const textNode = (name, styleLbl, geom, adj, extra, axis) => `<dgm:layoutNode name="${X(name)}" styleLbl="${X(styleLbl)}"><dgm:varLst><dgm:bulletEnabled val="1"/></dgm:varLst><dgm:alg type="tx"/>${shape(geom, adj)}<dgm:presOf axis="${X(axis || 'desOrSelf')}" ptType="node"/><dgm:constrLst>${['lMarg', 'rMarg', 'tMarg', 'bMarg'].map((m) => `<dgm:constr type="${X(m)}" refType="primFontSz" fact="0.25"/>`).join('')}</dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst>${extra || ''}</dgm:layoutNode>`;
+  const arrowNode = (styleLbl) => `<dgm:forEach name="arrows" axis="followSib" ptType="sibTrans" cnt="1"><dgm:layoutNode name="arrow" styleLbl="${X(styleLbl)}"><dgm:alg type="conn"><dgm:param type="begPts" val="auto"/><dgm:param type="endPts" val="auto"/></dgm:alg>${shape('conn')}<dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.6"/><dgm:constr type="connDist"/><dgm:constr type="begPad" refType="connDist" fact="0.25"/><dgm:constr type="endPad" refType="connDist" fact="0.22"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach>`;
   const root = (alg, constr, body, vars) => `<dgm:layoutNode name="diagram"><dgm:varLst><dgm:dir/><dgm:resizeHandles val="exact"/>${vars || ''}</dgm:varLst>${alg}${shape('')}<dgm:presOf/><dgm:constrLst>${constr}</dgm:constrLst><dgm:ruleLst/>${body}</dgm:layoutNode>`;
-  const nodeSize = (w, hf, sp) => `<dgm:constr type="w" for="ch" forName="node" refType="w"/><dgm:constr type="h" for="ch" forName="node" refType="w" refFor="ch" refForName="node" fact="${hf}"/>${sp != null ? `<dgm:constr type="w" for="ch" forName="space" refType="w" refFor="ch" refForName="node" fact="${sp}"/>` : ''}<dgm:constr type="primFontSz" for="ch" forName="node" op="equ" val="65"/>`;
+  const nodeSize = (w, hf, sp) => `<dgm:constr type="w" for="ch" forName="node" refType="w"/><dgm:constr type="h" for="ch" forName="node" refType="w" refFor="ch" refForName="node" fact="${X(hf)}"/>${sp != null ? `<dgm:constr type="w" for="ch" forName="space" refType="w" refFor="ch" refForName="node" fact="${X(sp)}"/>` : ''}<dgm:constr type="primFontSz" for="ch" forName="node" op="equ" val="65"/>`;
   const LAYOUT = L.dict({
     blockList: () => root('<dgm:alg type="snake"><dgm:param type="grDir" val="tL"/><dgm:param type="flowDir" val="row"/><dgm:param type="contDir" val="sameDir"/><dgm:param type="off" val="ctr"/></dgm:alg>',
       nodeSize(1, 0.6) + '<dgm:constr type="sp" refType="w" refFor="ch" refForName="node" fact="0.1"/>',
@@ -185,8 +185,8 @@
       `<dgm:forEach name="nodes" axis="ch" ptType="node">${textNode('node', 'node1', 'ellipse')}</dgm:forEach>`),
   });
   /* items in a line (any direction), optionally joined by arrows or overlapping */
-  const linear = (geom, dir, o) => () => root(`<dgm:alg type="lin"><dgm:param type="linDir" val="${dir}"/></dgm:alg>`,
-    nodeSize(1, (o && o.aspect) || 0.6) + ((o && o.sp) != null ? `<dgm:constr type="sp" refType="w" refFor="ch" refForName="node" fact="${o.sp}"/>` : '') + (o && o.arrows ? '<dgm:constr type="w" for="ch" forName="arrow" refType="w" refFor="ch" refForName="node" fact="0.22"/><dgm:constr type="h" for="ch" forName="arrow" op="equ"/>' : ''),
+  const linear = (geom, dir, o) => () => root(`<dgm:alg type="lin"><dgm:param type="linDir" val="${X(dir)}"/></dgm:alg>`,
+    nodeSize(1, (o && o.aspect) || 0.6) + ((o && o.sp) != null ? `<dgm:constr type="sp" refType="w" refFor="ch" refForName="node" fact="${X(o.sp)}"/>` : '') + (o && o.arrows ? '<dgm:constr type="w" for="ch" forName="arrow" refType="w" refFor="ch" refForName="node" fact="0.22"/><dgm:constr type="h" for="ch" forName="arrow" op="equ"/>' : ''),
     `<dgm:forEach name="nodes" axis="ch" ptType="node">${textNode('node', (o && o.styleLbl) || 'node1', geom, (o && o.adj) || [])}${o && o.arrows ? arrowNode('sibTrans2D1') : ''}</dgm:forEach>`);
   Object.assign(LAYOUT, {
     stackedList: LAYOUT.verticalBullet, vBox: LAYOUT.verticalBullet, linedList: LAYOUT.verticalBullet,
@@ -214,14 +214,14 @@
     hHierarchy: { rout: 'bend', beg: 'midR', end: 'midL', dir: 'fromT', align: 'lCtrCh', child: '<dgm:param type="linDir" val="fromT"/><dgm:param type="chAlign" val="l"/>', geom: 'roundRect', adj: [[1, 0.1]] },
   });
   function tree(o) {
-    const line = `<dgm:forEach name="line" axis="precedSib" ptType="parTrans" st="-1" cnt="1"><dgm:layoutNode name="conn" styleLbl="parChTrans1D2"><dgm:alg type="conn"><dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="${o.rout}"/><dgm:param type="begPts" val="${o.beg}"/><dgm:param type="endPts" val="${o.end}"/>${o.rout === 'bend' ? '<dgm:param type="bendPt" val="end"/>' : ''}</dgm:alg>${shape('conn')}<dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="begPad"/><dgm:constr type="endPad"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach>`;
-    const rootAlg = `<dgm:alg type="hierRoot"${o.align ? `><dgm:param type="hierAlign" val="${o.align}"/></dgm:alg>` : '/>'}`;
+    const line = `<dgm:forEach name="line" axis="precedSib" ptType="parTrans" st="-1" cnt="1"><dgm:layoutNode name="conn" styleLbl="parChTrans1D2"><dgm:alg type="conn"><dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="${X(o.rout)}"/><dgm:param type="begPts" val="${X(o.beg)}"/><dgm:param type="endPts" val="${X(o.end)}"/>${o.rout === 'bend' ? '<dgm:param type="bendPt" val="end"/>' : ''}</dgm:alg>${shape('conn')}<dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="begPad"/><dgm:constr type="endPad"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach>`;
+    const rootAlg = `<dgm:alg type="hierRoot"${o.align ? `><dgm:param type="hierAlign" val="${X(o.align)}"/></dgm:alg>` : '/>'}`;
     const childAlg = o.child ? `<dgm:alg type="hierChild">${o.child}</dgm:alg>` : '<dgm:alg type="hierChild"/>';
-    const branch = (b, t, k, inner) => `<dgm:layoutNode name="${b}">${rootAlg}${shape('')}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>${textNode(t, 'node1', o.geom || 'rect', o.adj || null, '', 'self')}<dgm:layoutNode name="${k}">${childAlg}${shape('')}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>${inner}</dgm:layoutNode></dgm:layoutNode>`;
-    const same = (n) => `<dgm:constr type="w" for="des" forName="${n}" refType="w" refFor="des" refForName="node"/><dgm:constr type="h" for="des" forName="${n}" refType="h" refFor="des" refForName="node"/><dgm:constr type="primFontSz" for="des" forName="${n}" refType="primFontSz" refFor="des" refForName="node" op="equ"/>`;
-    const gaps = (k, b) => `<dgm:constr type="sibSp" for="des" forName="${k}" refType="w" refFor="des" refForName="node" fact="0.25"/><dgm:constr type="secSibSp" for="des" forName="${k}" refType="w" refFor="des" refForName="node" fact="0.25"/><dgm:constr type="sp" for="des" forName="${b}" refType="h" refFor="des" refForName="node" fact="0.7"/>`;
+    const branch = (b, t, k, inner) => `<dgm:layoutNode name="${X(b)}">${rootAlg}${shape('')}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>${textNode(t, 'node1', o.geom || 'rect', o.adj || null, '', 'self')}<dgm:layoutNode name="${X(k)}">${childAlg}${shape('')}<dgm:presOf/><dgm:constrLst/><dgm:ruleLst/>${inner}</dgm:layoutNode></dgm:layoutNode>`;
+    const same = (n) => `<dgm:constr type="w" for="des" forName="${X(n)}" refType="w" refFor="des" refForName="node"/><dgm:constr type="h" for="des" forName="${X(n)}" refType="h" refFor="des" refForName="node"/><dgm:constr type="primFontSz" for="des" forName="${X(n)}" refType="primFontSz" refFor="des" refForName="node" op="equ"/>`;
+    const gaps = (k, b) => `<dgm:constr type="sibSp" for="des" forName="${X(k)}" refType="w" refFor="des" refForName="node" fact="0.25"/><dgm:constr type="secSibSp" for="des" forName="${X(k)}" refType="w" refFor="des" refForName="node" fact="0.25"/><dgm:constr type="sp" for="des" forName="${X(b)}" refType="h" refFor="des" refForName="node" fact="0.7"/>`;
     const make = o.parts ? (alg, constr, body) => ({ alg, constr, body }) : root;
-    return make(`<dgm:alg type="hierChild"><dgm:param type="linDir" val="${o.dir}"/></dgm:alg>`,
+    return make(`<dgm:alg type="hierChild"><dgm:param type="linDir" val="${X(o.dir)}"/></dgm:alg>`,
       '<dgm:constr type="w" for="des" forName="node" refType="w" fact="0.24"/><dgm:constr type="h" for="des" forName="node" refType="w" refFor="des" refForName="node" fact="0.55"/><dgm:constr type="primFontSz" for="des" forName="node" op="equ" val="65"/>' + same('node2')
       + '<dgm:constr type="sibSp" refType="w" refFor="des" refForName="node" fact="0.25"/>' + gaps('kids', 'branch') + gaps('kids2', 'branch2'),
       `<dgm:forEach name="tops" axis="ch" ptType="node">${branch('branch', 'node', 'kids', `<dgm:forEach name="rep" axis="ch" ptType="node">${line}${branch('branch2', 'node2', 'kids2', '<dgm:forEach name="more" ref="rep"/>')}</dgm:forEach>`)}</dgm:forEach>`);
@@ -242,7 +242,7 @@
   const TREES = new Set(['orgChart', 'hierarchy', 'hHierarchy']);
   /* PowerPoint rejects a whole definition whose branches give one layout node different algorithm types (none of
      Office's do): the fallback branches stay composite and hold one child that runs the row or the tree */
-  const FILL = (n) => `<dgm:constr type="w" for="ch" forName="${n}" refType="w"/><dgm:constr type="h" for="ch" forName="${n}" refType="h"/>`;
+  const FILL = (n) => `<dgm:constr type="w" for="ch" forName="${X(n)}" refType="w"/><dgm:constr type="h" for="ch" forName="${X(n)}" refType="h"/>`;
   const r4 = (v) => Math.round(v * 10000) / 10000;
   function compositeXML(lay, ctx) {
     const W = ctx.w, H = ctx.h, SA = L.smartart, radial = lay.id === 'radial';
@@ -254,16 +254,16 @@
       ? [{ id: 't1', text: textAt(its[0]), kids: Array.from({ length: k }, (_, j) => ({ id: `s${j + 1}`, text: textAt(((its[0] || {}).kids || [])[j]), kids: [] })) }]
       : Array.from({ length: k }, (_, i) => ({ id: `t${i + 1}`, text: textAt(its[i]), kids: Array.from({ length: lay.levels > 1 ? kidsOf(i + 1) : 0 }, (_, j) => ({ id: `t${i + 1}k${j + 1}`, text: textAt(((its[i] || {}).kids || [])[j]), kids: [] })) })));
     const measure = ctx.measure || ((t, sz) => t.length * sz * 0.5);
-    const fontOf = (n, s) => (s.fontSize ? `<dgm:constr type="primFontSz" for="ch" forName="${n}" op="equ" val="${r4(s.fontSize)}"/>` : '');
+    const fontOf = (n, s) => (s.fontSize ? `<dgm:constr type="primFontSz" for="ch" forName="${X(n)}" op="equ" val="${r4(s.fontSize)}"/>` : '');
     const inside = lay.id === 'blockList' ? 'desOrSelf' : 'self';
-    const pos = (n, x, y, w, h) => `<dgm:constr type="l" for="ch" forName="${n}" refType="w" fact="${r4(x / W)}"/><dgm:constr type="t" for="ch" forName="${n}" refType="h" fact="${r4(y / H)}"/><dgm:constr type="w" for="ch" forName="${n}" refType="w" fact="${r4(Math.max(w, 0.01) / W)}"/><dgm:constr type="h" for="ch" forName="${n}" refType="h" fact="${r4(Math.max(h, 0.01) / H)}"/>`;
-    const adjOf = (s) => (s.adj || []).map((v, i) => `<dgm:adj idx="${i + 1}" val="${r4(v / 100000)}"/>`).join('');
-    const sp = (n, geom, s, lbl, rot) => `<dgm:layoutNode name="${n}" styleLbl="${lbl}"><dgm:alg type="sp"/><dgm:shape type="${geom}"${rot ? ` rot="${r4(rot)}"` : ''} xmlns:r="${NS_R}" r:blip=""><dgm:adjLst>${s ? adjOf(s) : ''}</dgm:adjLst></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/></dgm:layoutNode>`;
+    const pos = (n, x, y, w, h) => `<dgm:constr type="l" for="ch" forName="${X(n)}" refType="w" fact="${r4(x / W)}"/><dgm:constr type="t" for="ch" forName="${X(n)}" refType="h" fact="${r4(y / H)}"/><dgm:constr type="w" for="ch" forName="${X(n)}" refType="w" fact="${r4(Math.max(w, 0.01) / W)}"/><dgm:constr type="h" for="ch" forName="${X(n)}" refType="h" fact="${r4(Math.max(h, 0.01) / H)}"/>`;
+    const adjOf = (s) => (s.adj || []).map((v, i) => `<dgm:adj idx="${X(i + 1)}" val="${r4(v / 100000)}"/>`).join('');
+    const sp = (n, geom, s, lbl, rot) => `<dgm:layoutNode name="${X(n)}" styleLbl="${X(lbl)}"><dgm:alg type="sp"/><dgm:shape type="${X(geom)}"${rot ? ` rot="${r4(rot)}"` : ''} xmlns:r="${NS_R}" r:blip=""><dgm:adjLst>${s ? adjOf(s) : ''}</dgm:adjLst></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/></dgm:layoutNode>`;
     const ALIGN = L.table({ l: ['l', 'r'], r: ['r', 'l'] });
-    const tx = (n, lbl, axis, bullet, anchor, align) => `<dgm:layoutNode name="${n}" styleLbl="${lbl}"><dgm:varLst><dgm:bulletEnabled val="1"/></dgm:varLst><dgm:alg type="tx"><dgm:param type="txAnchorVert" val="${anchor === 't' ? 't' : anchor === 'b' ? 'b' : 'mid'}"/>${ALIGN[align] ? `<dgm:param type="parTxLTRAlign" val="${ALIGN[align][0]}"/><dgm:param type="parTxRTLAlign" val="${ALIGN[align][1]}"/>` : ''}${bullet ? `<dgm:param type="stBulletLvl" val="${bullet}"/>` : ''}</dgm:alg><dgm:shape type="rect" xmlns:r="${NS_R}" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf axis="${axis}" ptType="node"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.2"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.2"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst></dgm:layoutNode>`;
+    const tx = (n, lbl, axis, bullet, anchor, align) => `<dgm:layoutNode name="${X(n)}" styleLbl="${X(lbl)}"><dgm:varLst><dgm:bulletEnabled val="1"/></dgm:varLst><dgm:alg type="tx"><dgm:param type="txAnchorVert" val="${anchor === 't' ? 't' : anchor === 'b' ? 'b' : 'mid'}"/>${ALIGN[align] ? `<dgm:param type="parTxLTRAlign" val="${X(ALIGN[align][0])}"/><dgm:param type="parTxRTLAlign" val="${X(ALIGN[align][1])}"/>` : ''}${bullet ? `<dgm:param type="stBulletLvl" val="${X(bullet)}"/>` : ''}</dgm:alg><dgm:shape type="rect" xmlns:r="${NS_R}" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf axis="${X(axis)}" ptType="node"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.2"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.2"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst></dgm:layoutNode>`;
     const bindItem = (i, inner) => (radial
-      ? (i === 0 ? `<dgm:forEach name="@" axis="ch" ptType="node" st="1" cnt="1">${inner}</dgm:forEach>` : `<dgm:forEach name="@" axis="ch" ptType="node" st="1" cnt="1"><dgm:forEach name="@" axis="ch" ptType="node" st="${i}" cnt="1">${inner}</dgm:forEach></dgm:forEach>`)
-      : `<dgm:forEach name="@" axis="ch" ptType="node" st="${i}" cnt="1">${inner}</dgm:forEach>`);
+      ? (i === 0 ? `<dgm:forEach name="@" axis="ch" ptType="node" st="1" cnt="1">${inner}</dgm:forEach>` : `<dgm:forEach name="@" axis="ch" ptType="node" st="1" cnt="1"><dgm:forEach name="@" axis="ch" ptType="node" st="${X(i)}" cnt="1">${inner}</dgm:forEach></dgm:forEach>`)
+      : `<dgm:forEach name="@" axis="ch" ptType="node" st="${X(i)}" cnt="1">${inner}</dgm:forEach>`);
     const index = (id) => { const m = /^(t|s)(\d+)$/.exec(id || ''); return m ? (m[1] === 's' ? +m[2] : radial ? 0 : +m[2]) : null; };
     let branches = '', named = 0;
     /* one numbering for the whole definition (n000, n001, …): with names numbered per branch (k4a6: 4 items, arrow,
@@ -318,7 +318,7 @@
         nodes += bindItem(i, inner);
       }
       const countAxis = radial ? 'axis="ch ch" ptType="node node"' : 'axis="ch" ptType="node"';
-      branches += `<dgm:if name="@" func="cnt" ${countAxis} op="equ" val="${k}"><dgm:alg type="composite"><dgm:param type="ar" val="${r4(W / H)}"/></dgm:alg><dgm:constrLst>${cons}</dgm:constrLst>${nodes}</dgm:if>`;
+      branches += `<dgm:if name="@" func="cnt" ${countAxis} op="equ" val="${X(k)}"><dgm:alg type="composite"><dgm:param type="ar" val="${r4(W / H)}"/></dgm:alg><dgm:constrLst>${cons}</dgm:constrLst>${nodes}</dgm:if>`;
     }
     /* more items than the branches cover: a simple row */
     const rest = `<dgm:else name="@"><dgm:alg type="composite"/><dgm:constrLst>${FILL('rest')}</dgm:constrLst><dgm:layoutNode name="rest"><dgm:alg type="lin"/>${shape('')}<dgm:presOf/><dgm:constrLst><dgm:constr type="w" for="ch" forName="more" refType="w"/><dgm:constr type="h" for="ch" forName="more" refType="w" refFor="ch" refForName="more" fact="0.6"/><dgm:constr type="sibSp" refType="w" refFor="ch" refForName="more" fact="0.15"/><dgm:constr type="primFontSz" for="ch" forName="more" op="equ" val="65"/></dgm:constrLst><dgm:ruleLst/><dgm:forEach name="@" axis="ch" ptType="node">${textNode('more', 'node1', 'rect', null, '', inside)}</dgm:forEach></dgm:layoutNode></dgm:else>`;
@@ -336,8 +336,8 @@
     const walk = (list, pre) => list.forEach((it, i) => { path.set(it.id, pre.concat(i + 1)); walk(it.kids || [], pre.concat(i + 1)); });
     walk(ctx.items || [], []);
     const { shapes } = SA.layout(lay.id, ctx.items || [], { x: 0, y: 0, w: W, h: H }, { measure: ctx.measure || ((t, sz) => t.length * sz * 0.5) });
-    const pos = (n, x, y, w, h) => `<dgm:constr type="l" for="ch" forName="${n}" refType="w" fact="${r4(x / W)}"/><dgm:constr type="t" for="ch" forName="${n}" refType="h" fact="${r4(y / H)}"/><dgm:constr type="w" for="ch" forName="${n}" refType="w" fact="${r4(Math.max(w, 0.01) / W)}"/><dgm:constr type="h" for="ch" forName="${n}" refType="h" fact="${r4(Math.max(h, 0.01) / H)}"/>`;
-    const bind = (j, inner) => path.get(order[j - 1]).reduceRight((acc, st) => `<dgm:forEach name="@" axis="ch" ptType="node" st="${st}" cnt="1">${acc}</dgm:forEach>`, inner);
+    const pos = (n, x, y, w, h) => `<dgm:constr type="l" for="ch" forName="${X(n)}" refType="w" fact="${r4(x / W)}"/><dgm:constr type="t" for="ch" forName="${X(n)}" refType="h" fact="${r4(y / H)}"/><dgm:constr type="w" for="ch" forName="${X(n)}" refType="w" fact="${r4(Math.max(w, 0.01) / W)}"/><dgm:constr type="h" for="ch" forName="${X(n)}" refType="h" fact="${r4(Math.max(h, 0.01) / H)}"/>`;
+    const bind = (j, inner) => path.get(order[j - 1]).reduceRight((acc, st) => `<dgm:forEach name="@" axis="ch" ptType="node" st="${X(st)}" cnt="1">${acc}</dgm:forEach>`, inner);
     let cons = '', nodes = '', c = 0;
     for (const s of shapes) {
       const j = order.indexOf(s.itemId) + 1;
@@ -348,17 +348,17 @@
           if (Math.hypot(x1 - x0, y1 - y0) < 0.5) continue;
           const lb = lineBox(x0, y0, x1, y1);
           cons += pos(n, lb.x, lb.y, lb.w, lb.h);
-          nodes += bind(j, `<dgm:layoutNode name="${n}" styleLbl="parChTrans1D2"><dgm:alg type="sp"/><dgm:shape type="${lb.geom}" xmlns:r="${NS_R}" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/></dgm:layoutNode>`);
+          nodes += bind(j, `<dgm:layoutNode name="${X(n)}" styleLbl="parChTrans1D2"><dgm:alg type="sp"/><dgm:shape type="${X(lb.geom)}" xmlns:r="${NS_R}" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/></dgm:layoutNode>`);
         }
         continue;
       }
-      const n = `t${++c}`, adj = (s.adj || []).map((v, i) => `<dgm:adj idx="${i + 1}" val="${r4(v / 100000)}"/>`).join('');
-      cons += pos(n, s.x, s.y, s.w, s.h) + (s.fontSize ? `<dgm:constr type="primFontSz" for="ch" forName="${n}" op="equ" val="${r4(s.fontSize)}"/>` : '');
-      nodes += bind(j, `<dgm:layoutNode name="${n}" styleLbl="node1"><dgm:varLst><dgm:bulletEnabled val="1"/></dgm:varLst><dgm:alg type="tx"/><dgm:shape type="${s.geom}" xmlns:r="${NS_R}" r:blip=""><dgm:adjLst>${adj}</dgm:adjLst></dgm:shape><dgm:presOf axis="self" ptType="node"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.2"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.2"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst></dgm:layoutNode>`);
+      const n = `t${++c}`, adj = (s.adj || []).map((v, i) => `<dgm:adj idx="${X(i + 1)}" val="${r4(v / 100000)}"/>`).join('');
+      cons += pos(n, s.x, s.y, s.w, s.h) + (s.fontSize ? `<dgm:constr type="primFontSz" for="ch" forName="${X(n)}" op="equ" val="${r4(s.fontSize)}"/>` : '');
+      nodes += bind(j, `<dgm:layoutNode name="${X(n)}" styleLbl="node1"><dgm:varLst><dgm:bulletEnabled val="1"/></dgm:varLst><dgm:alg type="tx"/><dgm:shape type="${X(s.geom)}" xmlns:r="${NS_R}" r:blip=""><dgm:adjLst>${adj}</dgm:adjLst></dgm:shape><dgm:presOf axis="self" ptType="node"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.2"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.2"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst></dgm:layoutNode>`);
     }
     const fb = tree(Object.assign({ parts: true }, TREE_OPTS[lay.id]));
     let seq = 0;
-    return `<dgm:layoutNode name="diagram"><dgm:varLst><dgm:dir/><dgm:resizeHandles val="exact"/></dgm:varLst><dgm:shape xmlns:r="${NS_R}" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:ruleLst/><dgm:choose name="asSaved"><dgm:if name="@" func="cnt" axis="des" ptType="node" op="equ" val="${N}"><dgm:alg type="composite"><dgm:param type="ar" val="${r4(W / H)}"/></dgm:alg><dgm:constrLst>${cons}</dgm:constrLst>${nodes}</dgm:if><dgm:else name="@"><dgm:alg type="composite"/><dgm:constrLst>${FILL('fallback')}</dgm:constrLst><dgm:layoutNode name="fallback">${fb.alg}${shape('')}<dgm:presOf/><dgm:constrLst>${fb.constr}</dgm:constrLst><dgm:ruleLst/>${fb.body}</dgm:layoutNode></dgm:else></dgm:choose></dgm:layoutNode>`.replace(/name="@"/g, () => `name="g${seq++}"`);
+    return `<dgm:layoutNode name="diagram"><dgm:varLst><dgm:dir/><dgm:resizeHandles val="exact"/></dgm:varLst><dgm:shape xmlns:r="${NS_R}" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf/><dgm:ruleLst/><dgm:choose name="asSaved"><dgm:if name="@" func="cnt" axis="des" ptType="node" op="equ" val="${X(N)}"><dgm:alg type="composite"><dgm:param type="ar" val="${r4(W / H)}"/></dgm:alg><dgm:constrLst>${cons}</dgm:constrLst>${nodes}</dgm:if><dgm:else name="@"><dgm:alg type="composite"/><dgm:constrLst>${FILL('fallback')}</dgm:constrLst><dgm:layoutNode name="fallback">${fb.alg}${shape('')}<dgm:presOf/><dgm:constrLst>${fb.constr}</dgm:constrLst><dgm:ruleLst/>${fb.body}</dgm:layoutNode></dgm:else></dgm:choose></dgm:layoutNode>`.replace(/name="@"/g, () => `name="g${seq++}"`);
   }
   /** the layout definition; ctx { w, h, items } (the diagram's box and items) gives our composite definition */
   IO.layoutXML = (id, ctx) => {
@@ -366,7 +366,7 @@
     const body = !ctx ? (LAYOUT[lay.id] || LAYOUT.blockList)() : TREES.has(lay.id) ? treeCompositeXML(lay, ctx) : compositeXML(lay, ctx);
     /* a composite definition depends on the diagram's shape: its own id, so two diagrams never share one */
     const uid = ctx ? `${URN}layout/${lay.id}#${fnv(body, 2166136261)}` : `${URN}layout/${lay.id}`;
-    return HEAD + `<dgm:layoutDef xmlns:dgm="${NS_DGM}" xmlns:a="${NS_A}" uniqueId="${uid}"><dgm:title val="${X(lay.name)}"/><dgm:desc val="${X(lay.desc)}"/><dgm:catLst><dgm:cat type="${CAT[lay.cat] || 'list'}" pri="${10000 + L.smartart.LAYOUTS.indexOf(lay)}"/></dgm:catLst>${SAMPLE}${body}</dgm:layoutDef>`;
+    return HEAD + `<dgm:layoutDef xmlns:dgm="${NS_DGM}" xmlns:a="${NS_A}" uniqueId="${X(uid)}"><dgm:title val="${X(lay.name)}"/><dgm:desc val="${X(lay.desc)}"/><dgm:catLst><dgm:cat type="${X(CAT[lay.cat] || 'list')}" pri="${X(10000 + L.smartart.LAYOUTS.indexOf(lay))}"/></dgm:catLst>${SAMPLE}${body}</dgm:layoutDef>`;
   };
 
   /* ---------------------------------------------------------------- quick styles */
@@ -383,10 +383,10 @@
       /* outlined and tinted shapes and the text over them: dark text (the colours give each item's own;
          LibreOffice takes this one) */
       const font = `<a:fontRef idx="minor"><a:schemeClr val="${['revTx', 'vennNode1', 'alignAcc1', 'bgShp'].includes(n) || ((shape || n === 'trAlignAcc1') && lang !== 'fill') ? 'tx1' : 'lt1'}"/></a:fontRef>`;
-      return `<dgm:styleLbl name="${n}"><dgm:scene3d><a:camera prst="orthographicFront"/><a:lightRig rig="threePt" dir="t"/></dgm:scene3d><dgm:sp3d/><dgm:txPr/><dgm:style><a:lnRef idx="${line}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${fill}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${effect}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef>${font}</dgm:style></dgm:styleLbl>`;
+      return `<dgm:styleLbl name="${X(n)}"><dgm:scene3d><a:camera prst="orthographicFront"/><a:lightRig rig="threePt" dir="t"/></dgm:scene3d><dgm:sp3d/><dgm:txPr/><dgm:style><a:lnRef idx="${X(line)}"><a:scrgbClr r="0" g="0" b="0"/></a:lnRef><a:fillRef idx="${X(fill)}"><a:scrgbClr r="0" g="0" b="0"/></a:fillRef><a:effectRef idx="${X(effect)}"><a:scrgbClr r="0" g="0" b="0"/></a:effectRef>${font}</dgm:style></dgm:styleLbl>`;
     };
     const name = (L.diagram.STYLES.find((s) => s[0] === id) || L.diagram.STYLES[0])[1];
-    return HEAD + `<dgm:styleDef xmlns:dgm="${NS_DGM}" xmlns:a="${NS_A}" uniqueId="${URN}style/${X(id || 'simple')}"><dgm:title val="${X(name)}"/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="10000"/></dgm:catLst><dgm:scene3d><a:camera prst="orthographicFront"/><a:lightRig rig="threePt" dir="t"/></dgm:scene3d>${LABELS.map(lbl).join('')}</dgm:styleDef>`;
+    return HEAD + `<dgm:styleDef xmlns:dgm="${NS_DGM}" xmlns:a="${NS_A}" uniqueId="${X(URN)}style/${X(id || 'simple')}"><dgm:title val="${X(name)}"/><dgm:desc val=""/><dgm:catLst><dgm:cat type="simple" pri="10000"/></dgm:catLst><dgm:scene3d><a:camera prst="orthographicFront"/><a:lightRig rig="threePt" dir="t"/></dgm:scene3d>${LABELS.map(lbl).join('')}</dgm:styleDef>`;
   };
 
   /* ---------------------------------------------------------------- colours */
@@ -401,10 +401,10 @@
     id = colorsKey(id);
     lang = lang || 'fill';
     /* a list of colours; a range ('span', the default) is written as Office writes it, without meth */
-    const clr = (vals, meth, tag) => `<dgm:${tag || 'fillClrLst'}${meth === 'span' ? '' : ` meth="${meth || 'repeat'}"`}>${vals.join('')}</dgm:${tag || 'fillClrLst'}>`;
+    const clr = (vals, meth, tag) => `<dgm:${tag || 'fillClrLst'}${meth === 'span' ? '' : ` meth="${X(meth || 'repeat')}"`}>${vals.join('')}</dgm:${tag || 'fillClrLst'}>`;
     /* a theme slot, or one of our palettes' own colours */
-    const sc = (v, mods) => (v[0] === '#' ? `<a:srgbClr val="${v.slice(1).toUpperCase()}">${mods || ''}</a:srgbClr>` : `<a:schemeClr val="${v}">${mods || ''}</a:schemeClr>`);
-    const mods = (list) => list.map(([n, v]) => `<a:${n} val="${v}"/>`).join('');
+    const sc = (v, mods) => (v[0] === '#' ? `<a:srgbClr val="${X(v.slice(1).toUpperCase())}">${mods || ''}</a:srgbClr>` : `<a:schemeClr val="${X(v)}">${mods || ''}</a:schemeClr>`);
+    const mods = (list) => list.map(([n, v]) => `<a:${n} val="${X(v)}"/>`).join('');
     /* the items' colours, how they spread over the items, and their text colours (L.diagram.colorSpec) */
     const { cols, meth, base, texts } = L.diagram.colorSpec(id, pal), [, kind] = L.diagram.colorsOf(id);
     /* extra: more colour changes, a string or (colour, changes) → string */
@@ -430,10 +430,10 @@
       /* the text over each shape: its colour, or each item's own on outlined and tinted shapes */
       if (n === 'trAlignAcc1') { f = clr([sc('lt1', '<a:alpha val="0"/>')]); line = `<dgm:linClrLst meth="repeat">${sc('lt1', '<a:alpha val="0"/>')}</dgm:linClrLst>`; if (lang !== 'fill') txl = ink('txFillClrLst'); }
       if (n === 'revTx') { f = clr([sc('lt1', '<a:alpha val="0"/>')]); line = `<dgm:linClrLst meth="repeat">${sc('dk1', '<a:alpha val="0"/>')}</dgm:linClrLst>`; tx = sc('tx1'); txl = ''; }
-      return `<dgm:styleLbl name="${n}">${f}${line}<dgm:effectClrLst/><dgm:txLinClrLst/>${txl || `<dgm:txFillClrLst meth="repeat">${tx}</dgm:txFillClrLst>`}<dgm:txEffectClrLst/></dgm:styleLbl>`;
+      return `<dgm:styleLbl name="${X(n)}">${f}${line}<dgm:effectClrLst/><dgm:txLinClrLst/>${txl || `<dgm:txFillClrLst meth="repeat">${tx}</dgm:txFillClrLst>`}<dgm:txEffectClrLst/></dgm:styleLbl>`;
     };
     const name = L.diagram.colorsName(id) + (lang === 'fill' ? '' : lang === 'outline' ? ', Outlined' : ', Tinted');
-    return HEAD + `<dgm:colorsDef xmlns:dgm="${NS_DGM}" xmlns:a="${NS_A}" uniqueId="${URN}colors/${X(colorsId(id, lang))}"><dgm:title val="${X(name)}"/><dgm:desc val=""/><dgm:catLst><dgm:cat type="${colorsCat(id)}" pri="10000"/></dgm:catLst>${LABELS.map(lbl).join('')}</dgm:colorsDef>`;
+    return HEAD + `<dgm:colorsDef xmlns:dgm="${NS_DGM}" xmlns:a="${NS_A}" uniqueId="${X(URN)}colors/${X(colorsId(id, lang))}"><dgm:title val="${X(name)}"/><dgm:desc val=""/><dgm:catLst><dgm:cat type="${X(colorsCat(id))}" pri="10000"/></dgm:catLst>${LABELS.map(lbl).join('')}</dgm:colorsDef>`;
   };
 
   /* ---------------------------------------------------------------- reading */

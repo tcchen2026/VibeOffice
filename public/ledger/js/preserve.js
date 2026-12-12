@@ -193,7 +193,7 @@
         const dxfs = generatedGroup('dxfs'), kept = groups.dxfs;
         if (!same(wb.dxfs, baseline.dxfs)) {
           const values = dxfs.map((el, i) => same(wb.dxfs[i], baseline.dxfs[i]) && kept[i] ? K.raw(kept[i]) : K.raw(el));
-          replacements['{' + N.s + '}dxfs'] = '<dxfs xmlns="' + N.s + '" count="' + values.length + '">' + values.join('') + '</dxfs>';
+          replacements['{' + N.s + '}dxfs'] = '<dxfs xmlns="' + N.s + '" count="' + K.esc(values.length) + '">' + values.join('') + '</dxfs>';
         }
         return K.partXML(wb.pkg.text(source), K.merge(root, replacements, 's:CT_Stylesheet'));
       },
@@ -260,7 +260,7 @@
             const scheme = [...K.parse(text).getElementsByTagName('*')].find(e => e.localName === 'clrScheme');
             if (scheme) {
               const names = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'], replacements = {};
-              names.forEach((name, i) => { const color = wb.theme.colors[i]; if (color) replacements['{' + N.a + '}' + name] = '<a:' + name + ' xmlns:a="' + N.a + '"><a:srgbClr val="' + color.slice(-6) + '"/></a:' + name + '>'; });
+              names.forEach((name, i) => { const color = wb.theme.colors[i]; if (color) replacements['{' + N.a + '}' + name] = '<a:' + name + ' xmlns:a="' + N.a + '"><a:srgbClr val="' + K.esc(color.slice(-6)) + '"/></a:' + name + '>'; });
               const pos = L.xmlTree.source.get(scheme);
               writer.put(part, K.hoistNamespaces(K.patch(text, [{ start: pos.start, end: pos.end, value: K.mergeBag(K.raw(scheme), replacements) }])));
             }

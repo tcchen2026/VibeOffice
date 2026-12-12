@@ -88,8 +88,8 @@
     return edited;
   };
   T.author = cm => T.active(cm) && rootId(cm) ? 'tc=' + rootId(cm) : cm.thread?.length && /^tc=\{/.test(cm.author || '') ? cm.thread[0].author : cm.author;
-  T.noteAttributes = cm => T.active(cm) && rootId(cm) ? ' xmlns:xr="' + XR + '" xr:uid="' + rootId(cm) + '"' : '';
-  T.noteNamespaces = ' xmlns:mc="' + K.NS.mc + '" xmlns:xr="' + XR + '" mc:Ignorable="xr"';
+  T.noteAttributes = cm => T.active(cm) && rootId(cm) ? ' xmlns:xr="' + K.esc(XR) + '" xr:uid="' + K.esc(rootId(cm)) + '"' : '';
+  T.noteNamespaces = ' xmlns:mc="' + K.NS.mc + '" xmlns:xr="' + K.esc(XR) + '" mc:Ignorable="xr"';
   T.noteXML = function (cm, authorId, writer, owner) {
     if (!cm.keepNote || !same(note(cm), cm.keepNote.values)) return null;
     const f = cm.keepNote.fragment, tree = K.parse(f.xml), attrs = { ref: F.cellName(cm.r, cm.c), authorId };

@@ -18,6 +18,20 @@ const text = data => typeof data === 'string' ? data : new TextDecoder().decode(
 const kid = (el, name) => el.children.find(c => c.localName === name);
 const children = xml => K.parse(xml).children.map(e => e.localName);
 
+test('a retained relationship ID uses the quote delimiter of its original attribute', async () => {
+  const part = 'word/document.xml', id = "one' extra='two";
+  const p = await pkg({
+    [part]: `<w:hyperlink xmlns:w="${N.w}" xmlns:r="${N.rel}" r:id='one&apos; extra=&apos;two'/>`,
+    'word/_rels/document.xml.rels': rels(rel(id, N.rel + '/hyperlink', 'https://example.com/', true)),
+  });
+  const f = K.fragment(p.xml(part), { pkg: p, part }), w = new K.Writer(p);
+  const out = K.parse(w.emit(f, part));
+  assert.equal(out.getAttribute('r:id'), id);
+  assert.equal(out.hasAttribute('extra'), false);
+  assert.equal(K.replaceRelationships(f, () => null), f.xml);
+  assert.equal(K.parse(K.replaceRelationships(f, dep => dep.id)).getAttribute('r:id'), id);
+});
+
 test('list copies get fresh eight-digit nsids while unchanged numbering retains its source spelling', async () => {
   const part = 'word/numbering.xml', xml = `<w:numbering xmlns:w="${N.w}"><w:abstractNum w:abstractNumId="1"><w:nsid w:val="FFFFFFFE"/></w:abstractNum><w:abstractNum w:abstractNumId="2"><w:nsid w:val="ffffffff"/></w:abstractNum></w:numbering>`;
   const p = await pkg({ [part]: xml }), w = new K.Writer(p), f = K.fragment(p.xml(part).children[1], { pkg: p, part });
@@ -574,6 +588,11 @@ test('Word anchor position and extent update while wrapping and picture offsets 
   assert.match(out, /<wp:posOffset>114300<\/wp:posOffset>/); assert.match(out, /<wp:posOffset>127000<\/wp:posOffset>/);
   assert.match(out, /wrapText="bothSides"/); assert.match(out, /a:off x="0" y="0"/);
   assert.equal(K.getBox(out).h, 12);
+});
+
+test('resizing a VML text path retains the writer’s quote entities in a font family', () => {
+  const xml = `<v:textpath xmlns:v="${K.KNOWN_NS.v}" style="font-family:&apos;Arial Black&apos;;width:40pt"/>`;
+  assert.equal(K.setBox(xml, { w: 60 }), xml.replace('40pt', '60pt'));
 });
 
 test('spreadsheet anchors and VML fractional cell anchors update without changing payloads', () => {

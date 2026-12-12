@@ -64,8 +64,8 @@
       const list = kid(section, 'sldIdLst'), ns = section.namespaceURI, ids = members.get(section.getAttribute('id')) || [];
       const old = kids(list), before = old.map(e => e.getAttribute('id'));
       if (same(ids, before)) continue;
-      const children = ids.map(id => { const el = old.find(e => e.getAttribute('id') === id); return el ? K.raw(el) : '<sldId xmlns="' + ns + '" id="' + id + '"/>'; });
-      const next = K.mergeBag(list ? K.raw(list) : '<sldIdLst xmlns="' + ns + '"/>', { ['{' + ns + '}sldId']: children });
+      const children = ids.map(id => { const el = old.find(e => e.getAttribute('id') === id); return el ? K.raw(el) : '<sldId xmlns="' + K.esc(ns) + '" id="' + K.esc(id) + '"/>'; });
+      const next = K.mergeBag(list ? K.raw(list) : '<sldIdLst xmlns="' + K.esc(ns) + '"/>', { ['{' + ns + '}sldId']: children });
       replace(section, K.mergeBag(K.raw(section), { ['{' + ns + '}sldIdLst']: next }));
     }
     const shows = kid(tree, 'custShowLst'), records = pres.keep?.customShows || [];
@@ -392,7 +392,7 @@
     }
     if (!xml) {
       const rootId = ctx.writer.ids.fresh(ctx.part, 'timing'), mainId = ctx.writer.ids.fresh(ctx.part, 'timing');
-      xml = '<p:timing xmlns:p="' + N.p + '"><p:tnLst><p:par><p:cTn id="' + rootId + '" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="' + mainId + '" dur="indefinite" nodeType="mainSeq"><p:childTnLst/></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>';
+      xml = '<p:timing xmlns:p="' + N.p + '"><p:tnLst><p:par><p:cTn id="' + K.esc(rootId) + '" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="' + K.esc(mainId) + '" dur="indefinite" nodeType="mainSeq"><p:childTnLst/></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>';
     }
     let tree = K.parse(xml);
     const root = all(tree).find(e => e.localName === 'cTn' && e.getAttribute('nodeType') === 'tmRoot');

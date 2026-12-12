@@ -266,7 +266,7 @@
           const value = attr(highlight[0], 'val'), color = L.R?.HIGHLIGHT[value];
           if (value === 'none' || color) {
             replacements[name] = [];
-            if (color) replacements['{' + N.w + '}shd'] = ['<w:shd xmlns:w="' + N.w + '" w:val="clear" w:color="auto" w:fill="' + color.slice(1) + '"/>'];
+            if (color) replacements['{' + N.w + '}shd'] = ['<w:shd xmlns:w="' + N.w + '" w:val="clear" w:color="auto" w:fill="' + K.esc(color.slice(1)) + '"/>'];
             repaired = true;
           }
         }
@@ -421,12 +421,12 @@
       return '';
     }
     if (!item.keep) return null;
-    let fragment = item.keep;
-    if (item.t === 'bs') {
-      const tree = K.parse(fragment.xml), key = Array.from(tree.attributes).find(a => a.localName === 'name')?.name || (tree.prefix ? tree.prefix + ':' : '') + 'name';
-      fragment = K.slice(fragment, K.attributes(K.serialize(tree), { [key]: item.name || '_bm' + item.id }));
-    }
-    return ctx.writer.emit(fragment, ctx.part);
+    // Resolve the internal ID tokens before serializing. Their delimiters are
+    // control characters, which the XML writer must remove from file values.
+    const xml = ctx.writer.emit(item.keep, ctx.part);
+    if (!xml || item.t !== 'bs') return xml;
+    const tree = K.parse(xml), key = Array.from(tree.attributes).find(a => a.localName === 'name')?.name || (tree.prefix ? tree.prefix + ':' : '') + 'name';
+    return K.attributes(K.serialize(tree), { [key]: item.name || '_bm' + item.id });
   };
 
   /* Opaque content lives on its displayed model object. Compatibility choices
@@ -1105,7 +1105,7 @@
         let output;
         if (node.nodeType === 2) {
           const a = location(target).attrs.find(a => a.name === node.name);
-          output = K.patch(xml, [{ start: a.start, end: a.end, value: K.esc(String(update.value)).replace(/'/g, '&apos;') }]);
+          output = K.patch(xml, [{ start: a.start, end: a.end, value: K.esc(String(update.value), "'") }]);
         } else output = inner(xml, target, K.esc(String(update.value)));
         writer.put(dest, output, source.type(part)); writer.carryRels(source, part, dest);
       } catch (error) {

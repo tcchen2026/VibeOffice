@@ -320,7 +320,7 @@
         for (const entry of kept.spids) spids.set(...entry);
       } else relIds.set(dep.id, relation(dep));
     }
-    let xml = f.xml.replace(/\u0001rel:(\d+)\u0001/g, (_, i) => relation(f.deps[+i]));
+    let xml = K.replaceRelationships(f, relation);
     if (spids.size) {
       const edits = [];
       for (const el of all(K.parse(xml))) if (VML_USERS.includes(el.localName) && spids.has(at(el, 'spid'))) {

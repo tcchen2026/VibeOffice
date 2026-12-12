@@ -87,7 +87,7 @@
           const measure = /^([-+]?(?:\d+(?:\.\d*)?|\.\d+))(mm|cm|in|pt|pc|pi)$/.exec(value);
           if (measure) value = String(Math.round(+measure[1] * ({ __proto__: null, mm: 1440 / 25.4, cm: 1440 / 2.54, in: 1440, pt: 20, pc: 240, pi: 240 })[measure[2]]));
         }
-        if (value !== a.value) { const p = pos.attrs.find(p => p.name === a.name); changes.push({ start: p.start, end: p.end, value: esc(value) }); }
+        if (value !== a.value) { const p = pos.attrs.find(p => p.name === a.name); changes.push({ start: p.start, end: p.end, value: esc(value, p.quote) }); }
       }
       // ISO/IEC 29500-4 14.11.9: use the twelve-bit value Office/SDK expect.
       if (word && el.localName === 'cnfStyle' && el.getAttributeNS(el.namespaceURI, 'val') == null) {
@@ -95,7 +95,7 @@
         const value = flags.map(name => /^(1|true|on)$/.test(el.getAttributeNS(el.namespaceURI, name) || '') ? '1' : '0').join('');
         const prefix = el.prefix || attrs(el).find(a => a.prefix && el.lookupNamespaceURI(a.prefix) === el.namespaceURI)?.prefix || 'w';
         const at = pos.openEnd - (xml[pos.openEnd - 2] === '/' ? 2 : 1);
-        changes.push({ start: at, end: at, value: (el.lookupNamespaceURI(prefix) ? '' : ' xmlns:' + prefix + '="' + NS.w + '"') + ' ' + prefix + ':val="' + value + '"' });
+        changes.push({ start: at, end: at, value: (el.lookupNamespaceURI(prefix) ? '' : ' xmlns:' + prefix + '="' + NS.w + '"') + ' ' + prefix + ':val="' + esc(value) + '"' });
       }
       if (el.namespaceURI === K.KNOWN_NS.wp14 && ['pctWidth', 'pctHeight'].includes(el.localName)) {
         const value = percentage(el.textContent);
@@ -188,7 +188,7 @@
     if (!el) return '';
     const context = inherited(el);
     function write(e, first) {
-      if (e.nodeType === 3) return (e.nodeValue ?? e.data).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      if (e.nodeType === 3) return XML.text(e.nodeValue ?? e.data);
       if (e.nodeType === 4) return '<![CDATA[' + e.data + ']]>';
       if (e.nodeType === 8) return '<!--' + e.data + '-->';
       if (e.nodeType === 7) return '<?' + e.target + ' ' + e.data + '?>';
@@ -211,7 +211,7 @@
     for (const [name, value] of Object.entries(inherited(el))) {
       const attr = source.attrs.find(a => a.name === name);
       if (!attr) added.push(' ' + name + '="' + esc(value) + '"');
-      else if (listsAttribute(el, name) && el.getAttribute(name) !== value) changes.push({ start: attr.start - source.start, end: attr.end - source.start, value: esc(value) });
+      else if (listsAttribute(el, name) && el.getAttribute(name) !== value) changes.push({ start: attr.start - source.start, end: attr.end - source.start, value: esc(value, attr.quote) });
     }
     let pos = source.openEnd - source.start - 1;
     if (source.text[source.start + pos - 1] === '/') pos--;
@@ -439,6 +439,14 @@
     });
     return { xml: K.patch(xml, changes), deps, ids, source, part, record: ac?.id || null };
   };
+  // Each token occupies a whole attribute value. Keep unresolved tokens for
+  // the writer and escape replacements using the delimiter in the fragment.
+  K.replaceRelationships = function (fragment, resolve) {
+    return fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, n, at) => {
+      const id = resolve(fragment.deps[+n], +n);
+      return id == null ? token : esc(id, fragment.xml[at - 1]);
+    });
+  };
   // Derive a property/subtree from an existing tokenised fragment. Discard metadata
   // for tokens outside the selection, so copied definitions have the right scope.
   K.slice = function (fragment, xml) {
@@ -651,7 +659,7 @@
         if (value == null) {
           const start = xml.lastIndexOf(name, a.start - 2);
           edits.push({ start, end: a.end + 1, value: '' });
-        } else edits.push({ start: a.start, end: a.end, value: esc(value) });
+        } else edits.push({ start: a.start, end: a.end, value: esc(value, a.quote) });
       } else if (value != null) added.push(' ' + name + '="' + esc(value) + '"');
     }
     if (added.length) {
@@ -745,7 +753,7 @@
             if (!local.length) remove(el, a);
             else if (local.join(' ') !== a.value) {
               const p = XML.source.get(el).attrs.find(p => p.name === a.name);
-              edits.push({ start: p.start, end: p.end, value: esc(local.join(' ')) });
+              edits.push({ start: p.start, end: p.end, value: esc(local.join(' '), p.quote) });
             }
           }
         }
@@ -856,9 +864,10 @@
       if (previous === String(value) || previous != null && typeof value === 'number' && +previous === value) return;
       // an absent rotation or flip is already the default
       if (previous == null && ['rot', 'flipH', 'flipV'].includes(name) && ['0', 0].includes(value)) return;
-      const p = XML.source.get(el), a = p.attrs.find(a => a.name === name), v = esc(value).replace(/'/g, '&apos;');
-      if (a) edits.push({ start: a.start, end: a.end, value: v });
-      else { const pos = p.openEnd - (xml[p.openEnd - 2] === '/' ? 2 : 1); insertions.set(pos, (insertions.get(pos) || '') + ' ' + name + '="' + v + '"'); }
+      const p = XML.source.get(el), a = p.attrs.find(a => a.name === name);
+      // Keep the writer's &apos; spelling for font names in VML styles.
+      if (a) edits.push({ start: a.start, end: a.end, value: esc(value, "'") });
+      else { const pos = p.openEnd - (xml[p.openEnd - 2] === '/' ? 2 : 1); insertions.set(pos, (insertions.get(pos) || '') + ' ' + name + '="' + esc(value, "'") + '"'); }
     }
     function text(el, value) {
       if (!el || value == null) return;
@@ -1215,9 +1224,8 @@
           this.copyPart(pkg, part, dest);
           this.put(dest, xml, pkg.type(part)); cache.set(key, dest);
         }
-        fragment = K.slice(fragment, fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, index) => {
-          const dep = fragment.deps[+index];
-          return dep.source === source && dep.part === part ? this.rels(owner).add(dep.type, K.relative(owner, dest), false) : token;
+        fragment = K.slice(fragment, K.replaceRelationships(fragment, dep => {
+          if (dep.source === source && dep.part === part) return this.rels(owner).add(dep.type, K.relative(owner, dest), false);
         }));
       }
       return fragment;
@@ -1238,9 +1246,8 @@
           .map(e => ({ ...XML.source.get(e), value: K.attributes(K.raw(e), { relId: ids.get(e.getAttribute('relId')) }) }));
         return K.patch(text, patches);
       };
-      return K.slice(fragment, fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, index) => {
-        const dep = fragment.deps[+index];
-        return DIAGRAM_PART.test(dep.type || '') ? own(dep, /\/diagramData$/.test(dep.type) ? renamed : null) : token;
+      return K.slice(fragment, K.replaceRelationships(fragment, dep => {
+        if (DIAGRAM_PART.test(dep.type || '')) return own(dep, /\/diagramData$/.test(dep.type) ? renamed : null);
       }));
     }
     copyPart(pkg, part, dest, references = {}) {
@@ -1281,9 +1288,10 @@
         if (i.hex) return value === i.id ? i.literal : (+value).toString(16).toUpperCase().padStart(i.hex, '0');
         return i.literal && value === i.id ? i.literal : (i.prefix || '') + value;
       });
-      let xml = fragment.xml.replace(/\u0001(rel|id):(\d+)\u0001/g, (_, kind, n) => {
+      let xml = fragment.xml.replace(/\u0001(rel|id):(\d+)\u0001/g, (_, kind, n, at) => {
         const value = (kind === 'rel' ? dependencies : ids)[+n];
-        if (value == null) throw new Error('Invalid fragment token'); return esc(value);
+        if (value == null) throw new Error('Invalid fragment token');
+        return esc(value, fragment.xml[at - 1]);
       });
       if (options.box) xml = K.setBox(xml, options.box);
       if (record) this.emitted.add(record);

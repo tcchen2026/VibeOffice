@@ -21,7 +21,7 @@ The desktop app mirrors the current slide to a local DLNA MediaRenderer. During 
 | `../common/presets.js`, `../common/geometry.js` | AutoShapes: the 187 presets drawn from DrawingML's definitions, with their adjust handles and text rectangles; connectors; the 40 text warps (LettersArt); the 54 preset pattern fills (shared with Quire and Ledger) |
 | `js/designs.js` | Imported master/layout library, selective design changes and independent design copies |
 | `js/properties.js` | Shape/text properties, tags, actions and transitions retained until their owning property changes |
-| `js/model.js` | Presentation model, 15 design templates, 21 slide layouts, undo history |
+| `js/model.js` | Presentation model, 15 design templates, 21 slide layouts, undo history. `M.revive` and `M.reviveDesign` restore dictionaries keyed by design and layout IDs after copying or restoring a presentation. |
 | `js/render.js` | DOM/SVG renderer for slides, fills, patterns, gradients, WordArt |
 | `../common/metafile.js` | WMF/EMF player, so old clip art, logos and pasted Excel/Visio graphics display |
 | `../common/numfmt.js` | Excel number formats (dates, currency, percentages, sections) for chart axes and data labels, including localized `aaa`/`aaaa` weekday names (docs/ledger.md, Formulas and calculation) |

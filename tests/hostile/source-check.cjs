@@ -66,6 +66,55 @@ function tables(ast, text, file) {
   return [...unsafe.values()];
 }
 
+// Inspect the actual JS interpolations. A template can contain another template,
+// and an attribute can have several expressions or a literal prefix such as FF.
+function attributes(ast, text, file) {
+  const bad = new Map();
+  function safe(n) {
+    switch (n.type) {
+      case 'Literal': return true;
+      case 'UpdateExpression': return true;
+      case 'UnaryExpression': return ['+', '-', '~', '!'].includes(n.operator);
+      case 'BinaryExpression': return n.operator !== '+' || safe(n.left) && safe(n.right);
+      case 'ConditionalExpression': return safe(n.consequent) && safe(n.alternate);
+      case 'LogicalExpression': return safe(n.left) && safe(n.right);
+      case 'CallExpression': return /^(?:X|esc|XML\.esc|L\.xml\.esc|K\.esc|Math\.(?:round|floor|ceil|min|max|abs)|Number|emu|tw|hp|pct|r4|coordinate|L\.(?:clamp|round))$/.test(text(n.callee));
+      default: return false;
+    }
+  }
+  function check(parts) {
+    let quote = '';
+    for (const part of parts) {
+      if (typeof part === 'string') {
+        for (const m of part.matchAll(/=\s*(["'])|["']/g)) {
+          if (!quote) quote = m[1] || '';
+          else if (m[0].endsWith(quote)) quote = '';
+        }
+      } else if (quote && !safe(part)) {
+        const value = text(part);
+        // Namespace constants declared by the writer or shared schema module.
+        if (/^(?:NS(?:_[A-Z]+)?|(?:K\.)?(?:NS|KNOWN_NS|N)\.\w+|E\.(NS|XM)|XDR)$/.test(value)) continue;
+        bad.set(part.start, { file, line: part.loc.start.line, value, start: part.start, end: part.end });
+      }
+    }
+  }
+  const concat = n => n?.type === 'BinaryExpression' && n.operator === '+';
+  walk(ast, (n, p) => {
+    if (n.type === 'TemplateLiteral') {
+      check(n.expressions.flatMap((e, i) => [n.quasis[i].value.cooked || '', e]));
+    } else if (concat(n) && !concat(p)) {
+      const parts = [];
+      function collect(x) {
+        if (concat(x)) { collect(x.left); collect(x.right); }
+        else parts.push(typeof x.value === 'string' ? x.value : x);
+      }
+      collect(n);
+      check(parts);
+    }
+  });
+  return [...bad.values()];
+}
+
 const problems = [];
 for (const file of fs.globSync(['common/*.js', '*/js/*.js'], { cwd: site() }).sort()) {
   // Include the app controllers and dialogs. A style name, for example, is
@@ -75,5 +124,7 @@ for (const file of fs.globSync(['common/*.js', '*/js/*.js'], { cwd: site() }).so
   const ast = parse(code, { ecmaVersion: 'latest', locations: true });
   const text = n => code.slice(n.start, n.end);
   problems.push(...tables(ast, text, file));
+  if (/^(?:common\/opc|(?:quire|lectern|ledger)\/js\/(?:\w+-write|smartart-io|xchart|xmlss|preserve|preserve-drawing|comments|frames|properties|designs)|ledger\/js\/(?:objects|slicers|tables|threads|pivots|extensions))\.js$/.test(file))
+    problems.push(...attributes(ast, text, file));
 }
 process.stdout.write(JSON.stringify(problems));
