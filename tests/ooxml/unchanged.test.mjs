@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { checkRun, changes } from '../../tools/unchanged.mjs';
 import { compareSaves } from '../../tools/ooxml/same-saves.mjs';
 import repeatable from '../../tools/ooxml/repeatable.js';
 import L from '../ledger/load.js';
@@ -68,4 +69,34 @@ test('nested saves compare member bytes, names and order, ignoring ZIP timestamp
   assert.deepEqual(compare().removed, ['lost.xlsx']);
   writeFileSync(path.join(b, 'lost.xlsx'), '...');
   assert.match(compare().changed.find(f => f.file === 'lost.xlsx').unreadable, /zip/i);
+});
+
+
+test('matching results still require every input, every scenario and every expected output', t => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'corpus-rows-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = 'a.docx', sha256 = '0'.repeat(64);
+  const row = { file, sha256, scenario: 'text', attempted: true, status: 'ok', losses: [], model: 'a'.repeat(64) };
+  const check = (...rows) => {
+    writeFileSync(path.join(dir, 'rows.jsonl'), rows.map(r => JSON.stringify(r)).join('\n'));
+    return checkRun(dir, [{ file, sha256 }], ['text']);
+  };
+  const add = scenario => {
+    mkdirSync(path.join(dir, 'saved', scenario), { recursive: true });
+    writeFileSync(path.join(dir, 'saved', scenario, file), 'fixture');
+  };
+  add('text');
+  assert.throws(() => check(row), /missing undo/);
+  add('text-undo');
+  assert.throws(() => check(row), /missing redo/);
+  add('text-redo');
+  assert.throws(() => check(row, row), /duplicate/);
+  assert.throws(() => check({ ...row, sha256: 'b'.repeat(64) }), /stale/);
+  assert.throws(() => check({ ...row, model: undefined }), /missing model/);
+  assert.throws(() => check({ ...row, status: 'failed', error: 'timeout', losses: undefined }), /driver failure/);
+  const before = check(row);
+  assert.equal(before.saves, 3);
+  assert.deepEqual(changes(before.rows, check({ ...row, ms: 5 }).rows), []);
+  assert.deepEqual(changes(before.rows, check({ ...row, model: sha256, losses: ['lost'] }).rows),
+    [{ file: 'text/a.docx', changed: ['model', 'losses'] }]);
 });
