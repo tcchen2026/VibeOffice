@@ -29,7 +29,7 @@
   const E_PATH = [['right', L.N('Right'), 0], ['left', L.N('Left'), 0], ['up', L.N('Up'), 0], ['down', L.N('Down'), 0], ['diagDR', L.N('Diagonal Down Right'), 0], ['diagUR', L.N('Diagonal Up Right'), 0], ['circle', L.N('Circle'), 0], ['bounce', L.N('Bounce Right'), 0]];
   const A = (L.anim = {
     ENTR: E_ENTR, EMPH: E_EMPH, EXIT: E_EXIT, PATH: E_PATH,
-    list: (cls) => ({ entr: E_ENTR, emph: E_EMPH, exit: E_EXIT, path: E_PATH }[cls] || E_ENTR),
+    list: (cls) => ({ __proto__: null, entr: E_ENTR, emph: E_EMPH, exit: E_EXIT, path: E_PATH }[cls] || E_ENTR),
     info(cls, eff) { const e = A.list(cls).find((x) => x[0] === eff); return e ? { id: e[2], name: e[1], dirs: e[3] || null } : null; },
     name(a) { const i = A.info(a.cls, a.eff); return i ? i.name : a.eff; },
     subtype(a) {
@@ -51,12 +51,12 @@
         case 'plus': return `plus(${d === 'out' ? 'out' : 'in'})`;
         case 'dissolve': return 'dissolve';
         case 'randomBars': return `randombar(${d === 'vert' ? 'vertical' : 'horizontal'})`;
-        case 'split': return { horzIn: 'barn(inHorizontal)', horzOut: 'barn(outHorizontal)', vertIn: 'barn(inVertical)', vertOut: 'barn(outVertical)' }[d] || 'barn(inVertical)';
-        case 'strips': return { dl: 'strips(downLeft)', ul: 'strips(upLeft)', dr: 'strips(downRight)', ur: 'strips(upRight)' }[d] || 'strips(downLeft)';
+        case 'split': return { __proto__: null, horzIn: 'barn(inHorizontal)', horzOut: 'barn(outHorizontal)', vertIn: 'barn(inVertical)', vertOut: 'barn(outVertical)' }[d] || 'barn(inVertical)';
+        case 'strips': return { __proto__: null, dl: 'strips(downLeft)', ul: 'strips(upLeft)', dr: 'strips(downRight)', ur: 'strips(upRight)' }[d] || 'strips(downLeft)';
         case 'wedge': return 'wedge';
         case 'wheel': return `wheel(${d || 1})`;
-        case 'wipe': return { b: 'wipe(up)', t: 'wipe(down)', l: 'wipe(right)', r: 'wipe(left)' }[d] || 'wipe(up)';
-        case 'peekIn': return { b: 'slide(fromBottom)', t: 'slide(fromTop)', l: 'slide(fromLeft)', r: 'slide(fromRight)' }[d] || 'slide(fromBottom)';
+        case 'wipe': return { __proto__: null, b: 'wipe(up)', t: 'wipe(down)', l: 'wipe(right)', r: 'wipe(left)' }[d] || 'wipe(up)';
+        case 'peekIn': return { __proto__: null, b: 'slide(fromBottom)', t: 'slide(fromTop)', l: 'slide(fromLeft)', r: 'slide(fromRight)' }[d] || 'slide(fromBottom)';
         default: return 'fade';
       }
     },
@@ -73,18 +73,18 @@
         case 'plus': return { eff: 'plus', dir: arg === 'out' ? 'out' : 'in' };
         case 'dissolve': return { eff: 'dissolve' };
         case 'randombar': return { eff: 'randomBars', dir: arg === 'vertical' ? 'vert' : 'horz' };
-        case 'barn': return { eff: 'split', dir: { inHorizontal: 'horzIn', outHorizontal: 'horzOut', inVertical: 'vertIn', outVertical: 'vertOut' }[arg] || 'vertIn' };
-        case 'strips': return { eff: 'strips', dir: { downLeft: 'dl', upLeft: 'ul', downRight: 'dr', upRight: 'ur' }[arg] || 'dl' };
+        case 'barn': return { eff: 'split', dir: { __proto__: null, inHorizontal: 'horzIn', outHorizontal: 'horzOut', inVertical: 'vertIn', outVertical: 'vertOut' }[arg] || 'vertIn' };
+        case 'strips': return { eff: 'strips', dir: { __proto__: null, downLeft: 'dl', upLeft: 'ul', downRight: 'dr', upRight: 'ur' }[arg] || 'dl' };
         case 'wedge': return { eff: 'wedge' };
         case 'wheel': return { eff: 'wheel', dir: arg || '1' };
-        case 'wipe': return { eff: 'wipe', dir: { up: 'b', down: 't', right: 'l', left: 'r' }[arg] || 'b' };
-        case 'slide': return { eff: 'peekIn', dir: { fromBottom: 'b', fromTop: 't', fromLeft: 'l', fromRight: 'r' }[arg] || 'b' };
+        case 'wipe': return { eff: 'wipe', dir: { __proto__: null, up: 'b', down: 't', right: 'l', left: 'r' }[arg] || 'b' };
+        case 'slide': return { eff: 'peekIn', dir: { __proto__: null, fromBottom: 'b', fromTop: 't', fromLeft: 'l', fromRight: 'r' }[arg] || 'b' };
         default: return { eff: 'fade' };
       }
     },
     flyFrom(d) {
-      const x = { l: '0-#ppt_w/2', r: '1+#ppt_w/2', bl: '0-#ppt_w/2', tl: '0-#ppt_w/2', br: '1+#ppt_w/2', tr: '1+#ppt_w/2' }[d] || '#ppt_x';
-      const y = { t: '0-#ppt_h/2', b: '1+#ppt_h/2', tl: '0-#ppt_h/2', tr: '0-#ppt_h/2', bl: '1+#ppt_h/2', br: '1+#ppt_h/2' }[d] || '#ppt_y';
+      const x = { __proto__: null, l: '0-#ppt_w/2', r: '1+#ppt_w/2', bl: '0-#ppt_w/2', tl: '0-#ppt_w/2', br: '1+#ppt_w/2', tr: '1+#ppt_w/2' }[d] || '#ppt_x';
+      const y = { __proto__: null, t: '0-#ppt_h/2', b: '1+#ppt_h/2', tl: '0-#ppt_h/2', tr: '0-#ppt_h/2', bl: '1+#ppt_h/2', br: '1+#ppt_h/2' }[d] || '#ppt_y';
       return { x, y: d === 'l' || d === 'r' ? '#ppt_y' : y };
     },
     pathPoints(a) {
@@ -92,7 +92,7 @@
       if (a.pts && a.pts.length) return a.pts;
       if (k === 'circle') return Array.from({ length: 25 }, (_, i) => { const t = (i / 24) * Math.PI * 2; return [0.12 * Math.sin(t), -0.12 * (1 - Math.cos(t)) * 1.333]; });
       if (k === 'bounce') return Array.from({ length: 21 }, (_, i) => { const t = i / 20; return [t * 0.3, -Math.abs(Math.sin(t * Math.PI * 2)) * 0.15 * (1 - t * 0.5)]; });
-      const v = { right: [0.25, 0], left: [-0.25, 0], up: [0, -0.25], down: [0, 0.25], diagDR: [0.2, 0.2], diagUR: [0.2, -0.2] }[k] || [0.25, 0];
+      const v = { __proto__: null, right: [0.25, 0], left: [-0.25, 0], up: [0, -0.25], down: [0, 0.25], diagDR: [0.2, 0.2], diagUR: [0.2, -0.2] }[k] || [0.25, 0];
       return [[0, 0], v];
     },
     pathString(a) { const p = A.pathPoints(a); return p.map((q, i) => `${i ? 'L' : 'M'} ${L.round(q[0], 4)} ${L.round(q[1], 4)}`).join(' ') + ' E'; },
@@ -131,7 +131,7 @@
     const hit = TR.find((x) => x.type === t.type && (x.dir || null) === (t.dir || null) && (!!x.thruBlk === !!t.thruBlk) && (x.spokes || null) === (t.spokes || null) && (x.orient || null) === (t.orient || null));
     return hit ? hit.name : TR.find((x) => x.type === t.type) ? TR.find((x) => x.type === t.type).name : t.type;
   };
-  A.transDur = (t) => (t && t.dur) || { slow: 1000, med: 750, fast: 500 }[(t && t.spd) || 'fast'] || 500;
+  A.transDur = (t) => (t && t.dur) || { __proto__: null, slow: 1000, med: 750, fast: 500 }[(t && t.spd) || 'fast'] || 500;
 
   /* ================= mask helpers ================= */
   function canvasMask(w, h) {
@@ -228,7 +228,7 @@
         return;
       }
       case 'strips': {
-        const ang = { dl: 225, ul: 315, dr: 135, ur: 45, ld: 225, lu: 315, rd: 135, ru: 45 }[dir] || 135;
+        const ang = { __proto__: null, dl: 225, ul: 315, dr: 135, ur: 45, ld: 225, lu: 315, rd: 135, ru: 45 }[dir] || 135;
         const p = t * 130 - 15;
         setMask(el, `linear-gradient(${ang}deg, #000 ${L.round(p - 15, 2)}%, transparent ${L.round(p + 15, 2)}%)`, msize, mpos);
         return;
@@ -644,7 +644,7 @@
       combClone = newL.cloneNode(true);
       cx.stage.appendChild(combClone);
     }
-    const vec = (d) => ({ l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1], lu: [-1, -1], ru: [1, -1], ld: [-1, 1], rd: [1, 1] }[d] || [-1, 0]);
+    const vec = (d) => ({ __proto__: null, l: [-1, 0], r: [1, 0], u: [0, -1], d: [0, 1], lu: [-1, -1], ru: [1, -1], ld: [-1, 1], rd: [1, 1] }[d] || [-1, 0]);
     const step = (now) => {
       const p = L.clamp((now - t0) / dur, 0, 1);
       clearFx(newL); clearFx(oldL);
@@ -657,7 +657,7 @@
         case 'push': { const [vx, vy] = vec(tt.dir); const e = easeInOut(p); newL.style.translate = `${-vx * W * (1 - e)}px ${-vy * H * (1 - e)}px`; oldL.style.translate = `${vx * W * e}px ${vy * H * e}px`; break; }
         case 'cover': { const [vx, vy] = vec(tt.dir); const e = easeInOut(p); newL.style.translate = `${-vx * W * (1 - e)}px ${-vy * H * (1 - e)}px`; break; }
         case 'pull': { const [vx, vy] = vec(tt.dir); const e = easeInOut(p); cx.stage.appendChild(oldL); oldL.style.translate = `${vx * W * e}px ${vy * H * e}px`; break; }
-        case 'wipe': reveal(newL, 'wipe', { d: 't', u: 'b', r: 'l', l: 'r' }[tt.dir] || 'l', p, full, W, H); break;
+        case 'wipe': reveal(newL, 'wipe', { __proto__: null, d: 't', u: 'b', r: 'l', l: 'r' }[tt.dir] || 'l', p, full, W, H); break;
         case 'split': reveal(newL, 'split', (tt.orient === 'vert' ? 'vert' : 'horz') + (tt.dir === 'in' ? 'In' : 'Out'), p, full, W, H); break;
         case 'zoom': reveal(newL, 'box', tt.dir === 'in' ? 'in' : 'out', p, full, W, H); break;
         case 'blinds': reveal(newL, 'blinds', tt.dir === 'vert' ? 'vert' : 'horz', p, full, W, H); break;
@@ -912,7 +912,7 @@
       { label: '&Ballpoint Pen', run: () => setPen('pen'), checked: () => st.pen === 'pen' },
       { label: '&Felt Tip Pen', run: () => setPen('felt'), checked: () => st.pen === 'felt' },
       { label: '&Highlighter', run: () => setPen('highlighter'), checked: () => st.pen === 'highlighter' },
-      { label: 'Ink &Color', sub: ['#FF0000', '#0000FF', '#00B050', '#000000', '#FFFFFF', '#FFC000', '#7030A0'].map((c) => ({ label: { '#FF0000': L.N('Red'), '#0000FF': L.N('Blue'), '#00B050': L.N('Green'), '#000000': L.N('Black'), '#FFFFFF': L.N('White'), '#FFC000': L.N('Gold'), '#7030A0': L.N('Purple') }[c], html: `<span style="display:inline-block;width:12px;height:12px;background:${c};border:1px solid #555"></span>`, run: () => { st.penColor = c; if (!st.pen) setPen('pen'); }, checked: () => st.penColor === c })) },
+      { label: 'Ink &Color', sub: ['#FF0000', '#0000FF', '#00B050', '#000000', '#FFFFFF', '#FFC000', '#7030A0'].map((c) => ({ label: { __proto__: null, '#FF0000': L.N('Red'), '#0000FF': L.N('Blue'), '#00B050': L.N('Green'), '#000000': L.N('Black'), '#FFFFFF': L.N('White'), '#FFC000': L.N('Gold'), '#7030A0': L.N('Purple') }[c], html: `<span style="display:inline-block;width:12px;height:12px;background:${c};border:1px solid #555"></span>`, run: () => { st.penColor = c; if (!st.pen) setPen('pen'); }, checked: () => st.penColor === c })) },
       '-',
       { label: '&Eraser', run: () => setPen('eraser'), checked: () => st.pen === 'eraser' },
       { label: 'E&rase All Ink on Slide', run: () => { st.ink[st.order[st.pos]] = []; redrawInk(); } },

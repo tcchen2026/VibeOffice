@@ -12,7 +12,7 @@
   // Source positions are outside the tree and therefore outside JSON snapshots.
   XML.source = new WeakMap();
 
-  const ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+  const ENT = Object.freeze({ __proto__: null, lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" });
   function unescape(s) {
     if (s.indexOf('&') < 0) return s;
     return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, e) => {

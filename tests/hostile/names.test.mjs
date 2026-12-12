@@ -13,11 +13,8 @@ const pending = new Set();
 function todo(app, names, values = keys.slice(1)) {
   for (const name of names) for (const value of values) pending.add(app + ' / ' + name + ' / ' + value);
 }
-todo('quire', ['paragraph style id', 'style id used, not defined', 'character style id', 'table style id',
-  'enum values (jc, u, highlight, color)', 'unknown elements']);
+todo('quire', ['paragraph style id', 'style id used, not defined', 'character style id', 'table style id']);
 todo('quire', ['comment id', 'footnote id', 'numbering ids'], ['__proto__']);
-todo('lectern', ['pattern fill', 'line dash and ends']);
-todo('lectern', ['body attributes'], keys.slice(1).filter(k => k !== '__proto__'));
 todo('lectern', ['slide relationship id'], ['__proto__']);
 todo('quire', ['u', 'highlight', 'effect', 'em'], ['quote', 'markup']);
 todo('lectern', ['dash'], ['quote', 'markup']);

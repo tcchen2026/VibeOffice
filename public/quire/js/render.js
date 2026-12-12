@@ -12,7 +12,7 @@
   /* ---------- font metrics (line height of "single" spacing as a multiple of font size) ---------- */
   /* (Times New Roman, Arial, Calibri, Cambria, Courier New, Georgia and Verdana as Word 2016 prints them at 10 to 12 pt,
      tmp/lead-q/lh: a little taller than the fonts' own metrics, 13.8 pt for 12 pt Times New Roman, not 13.79) */
-  const LH = {
+  const LH = L.table({
     'calibri': 1.2209, 'calibri light': 1.2209, 'cambria': 1.1727, 'times new roman': 1.1502, 'arial': 1.1502, 'courier new': 1.1331, 'verdana': 1.2155, 'georgia': 1.1363,
     'tahoma': 1.2069, 'trebuchet ms': 1.1611, 'segoe ui': 1.3301, 'garamond': 1.1235, 'comic sans ms': 1.3936, 'book antiqua': 1.1704, 'bookman old style': 1.1636, 'century gothic': 1.2251,
     'palatino linotype': 1.1353, 'lucida console': 1.0, 'impact': 1.2197, 'arial black': 1.41, 'arial narrow': 1.1502, 'franklin gothic medium': 1.1338, 'symbol': 1.2275, 'wingdings': 1.1, 'aptos': 1.2, 'helvetica': 1.1502,
@@ -22,7 +22,7 @@
        unverified against Word (python3 tools/linegrid.py fonts measures them from its PDF) */
     'ms mincho': 1.0, 'ms pmincho': 1.0, 'ms gothic': 1.0, 'ms pgothic': 1.0, 'ms ui gothic': 1.0, 'yu mincho': 1.73, 'yu gothic': 1.73, 'yu gothic light': 1.73,
     'meiryo': 1.5, 'malgun gothic': 1.33,
-  };
+  });
   R.lineFactor = (font) => LH[L.fontKey(font)] || 1.17;
   /** a line height v (a multiple of a font size of pt) as CSS's unitless number, nudged so that the browser's line,
       which it cuts down to a 64th of a pixel, comes to the nearest 64th: lines 13.8 pt apart stay 13.8 pt apart and not
@@ -30,8 +30,8 @@
   R.lhNum = (v, pt) => { const px = R.px(pt || 12); return String(L.round((Math.round(v * px * 64) + 0.5) / 64 / px, 6)); };
   /* a run's line factor: its East Asian font's where its text has East Asian characters and that font is taller */
   const runFactorFont = (r) => (r.eaText && r.fontEA && LH[L.fontKey(r.fontEA)] > R.lineFactor(r.font) ? r.fontEA : r.font);
-  const SPACE_EM = { 'times new roman': 0.25, arial: 0.2778, calibri: 0.2261, 'calibri light': 0.2261, cambria: 0.2197, georgia: 0.2412, verdana: 0.3516, tahoma: 0.3125, 'courier new': 0.6, garamond: 0.25, 'book antiqua': 0.25, 'palatino linotype': 0.25, 'segoe ui': 0.2744, 'trebuchet ms': 0.3013, 'century gothic': 0.2773, helvetica: 0.2778, aptos: 0.2, 'arial narrow': 0.2278,
-    'liberation sans': 0.2778, arimo: 0.2778, 'liberation mono': 0.6, cousine: 0.6, carlito: 0.2261, caladea: 0.2197 };
+  const SPACE_EM = L.table({ 'times new roman': 0.25, arial: 0.2778, calibri: 0.2261, 'calibri light': 0.2261, cambria: 0.2197, georgia: 0.2412, verdana: 0.3516, tahoma: 0.3125, 'courier new': 0.6, garamond: 0.25, 'book antiqua': 0.25, 'palatino linotype': 0.25, 'segoe ui': 0.2744, 'trebuchet ms': 0.3013, 'century gothic': 0.2773, helvetica: 0.2778, aptos: 0.2, 'arial narrow': 0.2278,
+    'liberation sans': 0.2778, arimo: 0.2778, 'liberation mono': 0.6, cousine: 0.6, carlito: 0.2261, caladea: 0.2197 });
   R.spaceEm = (font) => SPACE_EM[L.fontKey(font)] || 0.25;
   R.mathSolo = (p) => {
     let maths = 0, other = '';
@@ -57,7 +57,7 @@
   };
 
   /* ---------- colours ---------- */
-  R.HIGHLIGHT = { yellow: '#FFFF00', green: '#00FF00', cyan: '#00FFFF', magenta: '#FF00FF', blue: '#0000FF', red: '#FF0000', darkBlue: '#000080', darkCyan: '#008080', darkGreen: '#008000', darkMagenta: '#800080', darkRed: '#800000', darkYellow: '#808000', darkGray: '#808080', lightGray: '#C0C0C0', black: '#000000', white: '#FFFFFF' };
+  R.HIGHLIGHT = L.table({ yellow: '#FFFF00', green: '#00FF00', cyan: '#00FFFF', magenta: '#FF00FF', blue: '#0000FF', red: '#FF0000', darkBlue: '#000080', darkCyan: '#008080', darkGreen: '#008000', darkMagenta: '#800080', darkRed: '#800000', darkYellow: '#808000', darkGray: '#808080', lightGray: '#C0C0C0', black: '#000000', white: '#FFFFFF' });
   R.HIGHLIGHT_NAMES = Object.keys(R.HIGHLIGHT);
   R.col = (c, dflt) => (!c || c === 'auto' ? dflt || '' : '#' + String(c).replace(/^#/, ''));
   R.AUTHOR_COLORS = ['#C00000', '#1F4FBF', '#2E8B37', '#9B3FB0', '#C06000', '#008080', '#7F6000', '#B03060'];
@@ -75,9 +75,9 @@
     const fg = shd.color && shd.color !== 'auto' ? '#' + shd.color : '#000000';
     if (v === 'solid') return fg;
     const m = /^pct(\d+)$/.exec(v);
-    if (m) return L.color.mix(fill || '#FFFFFF', fg, ({ 12: 12.5, 37: 37.5, 62: 62.5, 87: 87.5 }[m[1]] || +m[1]) / 100);
+    if (m) return L.color.mix(fill || '#FFFFFF', fg, ({ __proto__: null, 12: 12.5, 37: 37.5, 62: 62.5, 87: 87.5 }[m[1]] || +m[1]) / 100);
     /* patterns approximated by their density */
-    const dens = { horzStripe: 0.5, vertStripe: 0.5, reverseDiagStripe: 0.5, diagStripe: 0.5, horzCross: 0.6, diagCross: 0.6, thinHorzStripe: 0.25, thinVertStripe: 0.25, thinReverseDiagStripe: 0.25, thinDiagStripe: 0.25, thinHorzCross: 0.4, thinDiagCross: 0.4 }[v];
+    const dens = { __proto__: null, horzStripe: 0.5, vertStripe: 0.5, reverseDiagStripe: 0.5, diagStripe: 0.5, horzCross: 0.6, diagCross: 0.6, thinHorzStripe: 0.25, thinVertStripe: 0.25, thinReverseDiagStripe: 0.25, thinDiagStripe: 0.25, thinHorzCross: 0.4, thinDiagCross: 0.4 }[v];
     return dens ? L.color.mix(fill || '#FFFFFF', fg, dens) : fill || '';
   };
 
@@ -146,7 +146,7 @@
     if (fx.line && fx.line.t !== 'none' && !!r.outline === own.outline) {
       /* (a gradient outline takes its first colour; a double or triple one is that many thin lines, drawn as one) */
       const ln = fx.line, g = ln.grad && ln.grad.stops && ln.grad.stops.slice().sort((a, b) => a.p - b.p)[0];
-      const w = (ln.w || 0.75) / ({ dbl: 3, thickThin: 3, thinThick: 3, tri: 5 }[ln.cmpd] || 1);
+      const w = (ln.w || 0.75) / ({ __proto__: null, dbl: 3, thickThin: 3, thinThick: 3, tri: 5 }[ln.cmpd] || 1);
       s.push(`-webkit-text-stroke:${L.round(Math.max(0.25, w) * PX, 2)}px ${rgba(g ? g.c : ln.c || '#000000', g ? g.a : ln.a)}`, 'paint-order:stroke fill');
     }
     const shadows = [];
@@ -187,7 +187,7 @@
     let decoStyle = '';
     if (r.u && r.u !== 'none') {
       deco.push('underline');
-      decoStyle = { double: 'double', dotted: 'dotted', dottedHeavy: 'dotted', dash: 'dashed', dashLong: 'dashed', dashedHeavy: 'dashed', dashLongHeavy: 'dashed', dotDash: 'dashed', dotDotDash: 'dashed', wave: 'wavy', wavyHeavy: 'wavy', wavyDouble: 'wavy' }[r.u] || '';
+      decoStyle = { __proto__: null, double: 'double', dotted: 'dotted', dottedHeavy: 'dotted', dash: 'dashed', dashLong: 'dashed', dashedHeavy: 'dashed', dashLongHeavy: 'dashed', dotDash: 'dashed', dotDotDash: 'dashed', wave: 'wavy', wavyHeavy: 'wavy', wavyDouble: 'wavy' }[r.u] || '';
       if (/thick|Heavy/.test(r.u)) s.push('text-decoration-thickness:2px');
       if (r.uColor && r.uColor !== 'auto') s.push(`text-decoration-color:#${r.uColor}`);
     }
@@ -232,7 +232,7 @@
       multiple, and at least the whole pitches the text needs. As Word draws them: 1.5 lines on a 15.6pt grid are 23.4pt,
       and 14pt text at 1.7 lines takes two pitches, 31.2pt (issue 11; tests/from-issues/11/) */
   R.gridLine = (pitch, mult, sz, font) => L.round(pitch * Math.max(1, mult, Math.ceil(R.px(sz * R.lineFactor(font)) / pitch - 0.02)), 3);
-  const ALIGN = { left: 'left', start: 'left', center: 'center', right: 'right', end: 'right', both: 'justify', distribute: 'justify', lowKashida: 'justify', mediumKashida: 'justify', highKashida: 'justify', thaiDistribute: 'justify' };
+  const ALIGN = L.table({ left: 'left', start: 'left', center: 'center', right: 'right', end: 'right', both: 'justify', distribute: 'justify', lowKashida: 'justify', mediumKashida: 'justify', highKashida: 'justify', thaiDistribute: 'justify' });
 
   /**
    * Render a fragment [from,to) of paragraph p.
@@ -420,7 +420,7 @@
       sb.className = 'sectmark';
       sb.contentEditable = 'false';
       /* (named, as in Word, by how the next section starts: its own type) */
-      sb.dataset.label = L.t({ nextPage: 'Section Break (Next Page)', continuous: 'Section Break (Continuous)', evenPage: 'Section Break (Even Page)', oddPage: 'Section Break (Odd Page)', nextColumn: 'Section Break (Next Column)' }[D.sectAfter(d, p).type || 'nextPage'] || 'Section Break (Next Page)');
+      sb.dataset.label = L.t({ __proto__: null, nextPage: 'Section Break (Next Page)', continuous: 'Section Break (Continuous)', evenPage: 'Section Break (Even Page)', oddPage: 'Section Break (Odd Page)', nextColumn: 'Section Break (Next Column)' }[D.sectAfter(d, p).type || 'nextPage'] || 'Section Break (Next Page)');
       pc.appendChild(sb);
     }
     return outer;

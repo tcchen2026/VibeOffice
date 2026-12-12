@@ -39,6 +39,7 @@ const SECONDS = { 'tests/ui/smoke.test.mjs': 20, 'tests/ui/quire.test.mjs': 175,
   'tests/static.test.mjs': 4, 'tests/hostile/names.test.mjs': 40, 'tests/commands.test.mjs': 180,
   'tests/hostile/export-html.test.mjs': 6, 'tests/hostile/helpers.test.mjs': 7, 'tests/csp.test.mjs': 1 };
 const RULES = [
+  [/^public\/(common\/|\w+\/js\/)\w[\w-]*\.js$|^tests\/hostile\/source-check\.cjs$/, ['tests/hostile/source.test.mjs']],
   [/^public\/.*\.(js|html)$|^tools\/(scripts\.mjs|ledger\/build\/)/, ['tests/static.test.mjs']],
   [/^public\/common\/(legacy\/|crypto\.js|zip\.js|xml\.js|opc\.js)|^tools\/legacy\//, ['tests/legacy/*.test.mjs']],
   [/^public\/quire\//, ['tests/quire/*.test.mjs']],

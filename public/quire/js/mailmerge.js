@@ -115,7 +115,7 @@
     if (!row) return '';
     const k = norm(name);
     let i = d.fields.findIndex((f) => norm(f) === k);
-    if (i < 0) { const alias = { firstname: ['first', 'fname', 'givenname'], lastname: ['last', 'lname', 'surname', 'familyname'], addressline1: ['address', 'address1', 'street'], zipcode: ['zip', 'postalcode', 'postcode'], state: ['province', 'region'], companyname: ['company', 'organization'] }[k] || []; i = d.fields.findIndex((f) => alias.includes(norm(f))); }
+    if (i < 0) { const alias = { __proto__: null, firstname: ['first', 'fname', 'givenname'], lastname: ['last', 'lname', 'surname', 'familyname'], addressline1: ['address', 'address1', 'street'], zipcode: ['zip', 'postalcode', 'postcode'], state: ['province', 'region'], companyname: ['company', 'organization'] }[k] || []; i = d.fields.findIndex((f) => alias.includes(norm(f))); }
     return i >= 0 ? row[i] : '';
   };
   const fieldFor = (want) => { const d = MM.data; if (!d) return null; const k = norm(want); const f = d.fields.find((x) => norm(x) === k) || d.fields.find((x) => norm(x).includes(k)); return f || null; };

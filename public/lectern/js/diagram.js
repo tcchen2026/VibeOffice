@@ -23,14 +23,14 @@
   DG.colorsOf = (id) => { const [b, k] = (id === 'range' ? 'accent1-range' : id || 'accent1').split('-'); return [b, k || 'fill']; };
   /* id: [name, colours, 'span' (item by item from the first to the last) or 'cycle', text colour (white), colour of
      arrows, lines and cards (the first)] */
-  DG.PALETTES = {
+  DG.PALETTES = L.table({
     ocean: [L.N('Ocean'), ['#0891B2', '#4F46E5'], 'span'], aurora: [L.N('Aurora'), ['#059669', '#2563EB'], 'span'], lagoon: [L.N('Lagoon'), ['#0F766E', '#0284C7'], 'span'],
     midnight: [L.N('Midnight'), ['#1E3A8A', '#7C3AED'], 'span'], berry: [L.N('Berry'), ['#7C3AED', '#DB2777'], 'span'], sunset: [L.N('Sunset'), ['#EA580C', '#DB2777'], 'span'],
     fire: [L.N('Fire'), ['#B91C1C', '#EA580C'], 'span'], amber: [L.N('Amber'), ['#B45309', '#CA8A04'], 'span'], forest: [L.N('Forest'), ['#166534', '#65A30D'], 'span'],
     slate: [L.N('Slate'), ['#1E293B', '#64748B'], 'span'],
     vivid: [L.N('Vivid'), ['#E03131', '#E8590C', '#2F9E44', '#1971C2', '#7048E8'], 'cycle'], jewel: [L.N('Jewel'), ['#0E7490', '#7E22CE', '#BE123C', '#15803D', '#1D4ED8'], 'cycle'],
     pastel: [L.N('Pastel'), ['#FBCFE8', '#BFDBFE', '#BBF7D0', '#FDE68A', '#DDD6FE'], 'cycle', '#1F2937', '#64748B'],
-  };
+  });
   const N = (a) => a.slice(6);
   const colorsText = (id, t) => {
     const [ref, kind] = DG.colorsOf(id);
@@ -389,7 +389,7 @@
     const out = SA.outline(g.sa.items);
     return out.length ? out[out.length - 1].item.id : null;
   }
-  const ops = {
+  const ops = L.table({
     after(g, id) { const r = DG.locate(g, id); const it = newItem(); if (r) r.list.splice(r.i + 1, 0, it); else g.sa.items.push(it); return it.id; },
     before(g, id) { const r = DG.locate(g, id); const it = newItem(); if (r) r.list.splice(r.i, 0, it); else g.sa.items.unshift(it); return it.id; },
     above(g, id) { const r = DG.locate(g, id); if (!r) return ops.after(g, id); const it = newItem(); it.kids = [r.item]; r.list.splice(r.i, 1, it); return it.id; },
@@ -415,8 +415,8 @@
       const out = SA.outline(g.sa.items);
       return out.length ? out[Math.min(out.length - 1, Math.max(0, r.i - 1))].item.id : null;
     },
-  };
-  const LABELS = { after: 'Add Shape', before: 'Add Shape', above: 'Add Shape', below: 'Add Shape', promote: L.N('Promote'), demote: L.N('Demote'), up: 'Move Up', down: 'Move Down', remove: 'Delete Shape' };
+  });
+  const LABELS = L.table({ after: 'Add Shape', before: 'Add Shape', above: 'Add Shape', below: 'Add Shape', promote: L.N('Promote'), demote: L.N('Demote'), up: 'Move Up', down: 'Move Down', remove: 'Delete Shape' });
   /** run an item operation on the current diagram; the pane follows the item it leaves you on */
   DG.op = (name, g, id) => {
     g = g || DG.current();
@@ -440,7 +440,7 @@
   DG.set = (key, val, g) => {
     g = g || DG.current();
     if (!g || g.sa[key] === val) return;
-    const label = { layout: 'Change Layout', colors: 'Change Colors', style: L.N('IntelliArt Style') }[key];
+    const label = { __proto__: null, layout: 'Change Layout', colors: 'Change Colors', style: L.N('IntelliArt Style') }[key];
     change(g, label, () => { g.sa[key] = val; if (key === 'layout') g.name = (SA.get(val) || {}).name + ' ' + g.name.split(' ').pop(); });
   };
   DG.reset = (g) => {

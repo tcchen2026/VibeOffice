@@ -11,7 +11,7 @@
 
   /* ================= the look of a Markdown document ================= */
   const BORDER = (color, sz, space) => ({ val: 'single', sz, color, space });
-  const ALERTS = { note: ['Note', '0969DA'], tip: ['Tip', '1A7F37'], important: ['Important', '8250DF'], warning: ['Warning', '9A6700'], caution: ['Caution', 'CF222E'] };
+  const ALERTS = L.table({ note: ['Note', '0969DA'], tip: ['Tip', '1A7F37'], important: ['Important', '8250DF'], warning: ['Warning', '9A6700'], caution: ['Caution', 'CF222E'] });
   const QUOTE_STEP = 14;
   const CODE_STYLES = new Set(['HTMLPreformatted', 'PlainText', 'MacroText']);
   const QUOTE_STYLES = new Set(['Quote', 'IntenseQuote', 'BlockText']);
@@ -221,7 +221,7 @@
           const cells = [];
           let k = 0;
           for (const cell of r.kids) {
-            const jc = { left: 'left', center: 'center', right: 'right' }[cell.align];
+            const jc = { __proto__: null, left: 'left', center: 'center', right: 'right' }[cell.align];
             cells.push(D.cell([D.para(await inlines(cell, cx), Object.assign({ sp: { b: 0, a: 0 } }, jc ? { jc } : {}))], { w: grid[k++] }));
           }
           tbl.rows.push(D.row(cells, r.head ? { header: true } : {}));
@@ -236,7 +236,7 @@
   /** inline nodes → paragraph items */
   async function inlines(n, cx) {
     const runs = [];
-    const html = { b: 0, i: 0, s: 0, u: 0, sup: 0, sub: 0, kbd: 0, code: 0, link: null };
+    const html = L.dict({ b: 0, i: 0, s: 0, u: 0, sup: 0, sub: 0, kbd: 0, code: 0, link: null });
     const rp = (f) => {
       const r = {};
       if (f.b || html.b) r.b = true;
@@ -275,7 +275,7 @@
       const m = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)([^>]*)>$/.exec(s);
       const tag = m && m[2].toLowerCase(), close = m && m[1] === '/';
       const attrs = m ? parseAttrs(m[3]) : {};
-      const key = { b: 'b', strong: 'b', i: 'i', em: 'i', s: 's', del: 's', strike: 's', u: 'u', ins: 'u', sup: 'sup', sub: 'sub', kbd: 'kbd', code: 'code', tt: 'code' }[tag];
+      const key = { __proto__: null, b: 'b', strong: 'b', i: 'i', em: 'i', s: 's', del: 's', strike: 's', u: 'u', ins: 'u', sup: 'sup', sub: 'sub', kbd: 'kbd', code: 'code', tt: 'code' }[tag];
       if (key) { html[key] = Math.max(0, html[key] + (close ? -1 : 1)); return; }
       if (tag === 'br' && !close) { runs.push(D.item('br', { type: 'line' }, rp(f))); return; }
       if (tag === 'img' && !close && attrs.src) { runs.push(await picture(cx, attrs.src, attrs.alt || '', attrs.title || '', parseFloat(attrs.width) || null, parseFloat(attrs.height) || null, rp(f), true)); return; }
@@ -590,8 +590,8 @@
     const titleMd = (t) => '"' + t.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 
     const ORDER = ['link', 'b', 'i', 's', 'u', 'sup', 'sub', 'kbd', 'code'];
-    const MDDELIM = { b: '**', i: '*', s: '~~' };
-    const HTMLTAG = { b: 'strong', i: 'em', s: 'del', u: 'ins', sup: 'sup', sub: 'sub', kbd: 'kbd', code: 'code' };
+    const MDDELIM = L.table({ b: '**', i: '*', s: '~~' });
+    const HTMLTAG = L.table({ b: 'strong', i: 'em', s: 'del', u: 'ins', sup: 'sup', sub: 'sub', kbd: 'kbd', code: 'code' });
     /** Markdown for a paragraph's content; cell: inside a pipe table */
     function inline(p, ctx) {
       ctx = ctx || {};

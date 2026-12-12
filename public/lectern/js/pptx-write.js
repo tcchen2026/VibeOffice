@@ -160,7 +160,7 @@
       if (idx >= 0) { const rid = ctx.rels.add(RT('slide'), ctx.slideTarget ? ctx.slideTarget(idx) : `slide${idx + 1}.xml`); return `<${tag} r:id="${rid}" action="ppaction://hlinksldjump"/>`; }
       return '';
     }
-    const jump = { next: 'nextslide', prev: 'previousslide', first: 'firstslide', last: 'lastslide', lastViewed: 'lastslideviewed', end: 'endshow' }[link.action];
+    const jump = { __proto__: null, next: 'nextslide', prev: 'previousslide', first: 'firstslide', last: 'lastslide', lastViewed: 'lastslideviewed', end: 'endshow' }[link.action];
     return jump ? `<${tag} r:id="" action="ppaction://hlinkshowjump?jump=${jump}"/>` : '';
   }
   function buXML(bu, design, ctx) {
@@ -454,7 +454,7 @@
       const fmt = on.fmt || (!v2 && c.numFmt) || null;
       const b = (k) => `<c:${k} val="${on[k] ? 1 : 0}"/>`;
       /* label positions each chart type accepts */
-      const POS = { col: 'ctr inEnd inBase outEnd', bar: 'ctr inEnd inBase outEnd', colStacked: 'ctr inEnd inBase', barStacked: 'ctr inEnd inBase', colPct: 'ctr inEnd inBase', barPct: 'ctr inEnd inBase', line: 't b l r ctr', lineMarkers: 't b l r ctr', scatter: 't b l r ctr', bubble: 't b l r ctr', pie: 'bestFit ctr inEnd outEnd' }[c.kind] || '';
+      const POS = { __proto__: null, col: 'ctr inEnd inBase outEnd', bar: 'ctr inEnd inBase outEnd', colStacked: 'ctr inEnd inBase', barStacked: 'ctr inEnd inBase', colPct: 'ctr inEnd inBase', barPct: 'ctr inEnd inBase', line: 't b l r ctr', lineMarkers: 't b l r ctr', scatter: 't b l r ctr', bubble: 't b l r ctr', pie: 'bestFit ctr inEnd outEnd' }[c.kind] || '';
       const pos = on.pos && POS.split(' ').includes(on.pos) ? on.pos : null;
       return `<c:dLbls>${fmt ? `<c:numFmt formatCode="${X(fmt)}" sourceLinked="0"/>` : ''}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${pos ? `<c:dLblPos val="${pos}"/>` : ''}${b('showLegendKey')}${b('showVal')}${b('showCatName')}${b('showSerName')}${b('showPercent')}${b('showBubbleSize')}</c:dLbls>`;
     };
@@ -1081,7 +1081,7 @@
           if (!r) return '';
           const id = ctx.nextId();
           const tx = L.txt.body([{ lvl: 0, pp: {}, rs: [run] }]);
-          return placeholderSp(id, name + ' ' + id, { type, idx: { dt: 10, ftr: 11, sldNum: 12 }[type] }, r, tx, ctx, d);
+          return placeholderSp(id, name + ' ' + id, { type, idx: { __proto__: null, dt: 10, ftr: 11, sldNum: 12 }[type] }, r, tx, ctx, d);
         };
         if (hf.dt && !has('dt')) tree += foot('dt', hf.dtAuto !== false ? { t: L.fmtDate(new Date(), hf.dtFmt || 'datetime1'), fld: hf.dtFmt || 'datetime1' } : { t: hf.dtText || '' }, 'Date Placeholder');
         if (hf.ftr && hf.ftrText && !has('ftr')) tree += foot('ftr', { t: hf.ftrText }, 'Footer Placeholder');
@@ -1138,7 +1138,7 @@
     L.comments.finish(commentState);
     /* charts, and the parts an unedited imported chart brings with it (workbook, style, colours, theme override) */
     let embN = 0;
-    const PART_CT = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', xlsb: 'application/vnd.ms-excel.sheet.binary.macroEnabled.main', xls: 'application/vnd.ms-excel', bin: 'application/vnd.openxmlformats-officedocument.oleObject', xml: 'application/xml', png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', gif: 'image/gif', emf: 'image/x-emf', wmf: 'image/x-wmf' };
+    const PART_CT = L.table({ xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', xlsb: 'application/vnd.ms-excel.sheet.binary.macroEnabled.main', xls: 'application/vnd.ms-excel', bin: 'application/vnd.openxmlformats-officedocument.oleObject', xml: 'application/xml', png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', gif: 'image/gif', emf: 'image/x-emf', wmf: 'image/x-wmf' });
     for (const c of charts) {
       add(`ppt/charts/chart${c.n}.xml`, c.xml);
       overrides.push([`/ppt/charts/chart${c.n}.xml`, CT.chart]);
@@ -1171,7 +1171,7 @@
     if (firstTheme) writer.rels(presRels.owner).add(RT('theme'), K.relative(presRels.owner, firstTheme));
     else presRels.add(RT('theme'), 'theme/theme1.xml');
     presRels.add(RT('tableStyles'), 'tableStyles.xml');
-    const sizeType = { '720x540': 'screen4x3', '720x405': 'screen16x9', '720x450': 'screen16x10', '780x540': 'A4', '810x540': '35mm', '576x72': 'banner' }[`${Math.round(pres.W)}x${Math.round(pres.H)}`] || 'custom';
+    const sizeType = { __proto__: null, '720x540': 'screen4x3', '720x405': 'screen16x9', '720x450': 'screen16x10', '780x540': 'A4', '810x540': '35mm', '576x72': 'banner' }[`${Math.round(pres.W)}x${Math.round(pres.H)}`] || 'custom';
     const defStyle = levelsXML(L.model.DEFAULT_TX.other, { rels: presRels, media: () => null }, pres.designs[designIds[0]]);
     const presXML = HEAD + `<p:presentation ${NSDECL} saveSubsetFonts="1"${pres.firstNum && pres.firstNum !== 1 ? ` firstSlideNum="${pres.firstNum}"` : ''}><p:sldMasterIdLst>${masterIdList.map((m) => `<p:sldMasterId id="${m.id}" r:id="${m.rid}"/>`).join('')}</p:sldMasterIdLst><p:notesMasterIdLst><p:notesMasterId r:id="${notesMasterRid}"/></p:notesMasterIdLst>${sldIds.length ? `<p:sldIdLst>${sldIds.map((s) => `<p:sldId id="${s.id}" r:id="${s.rid}"/>`).join('')}</p:sldIdLst>` : ''}<p:sldSz cx="${emu(pres.W)}" cy="${emu(pres.H)}"${sizeType !== 'custom' ? ` type="${sizeType}"` : ''}/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="${X(textLang)}"/></a:defPPr>${defStyle}</p:defaultTextStyle></p:presentation>`;
     add('ppt/presentation.xml', presXML);

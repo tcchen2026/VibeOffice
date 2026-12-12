@@ -88,7 +88,7 @@
     if (!m) return null;
     const v = parseFloat(m[1]);
     const u = (m[2] || unit || D.unit || 'in').toLowerCase();
-    return { cm: v * 28.3465, mm: v * 2.83465, pt: v, pi: v * 12, in: v * 72, '"': v * 72, li: v * 12, line: v * 12, lines: v * 12 }[u];
+    return { __proto__: null, cm: v * 28.3465, mm: v * 2.83465, pt: v, pi: v * 12, in: v * 72, '"': v * 72, li: v * 12, line: v * 12, lines: v * 12 }[u];
   };
   D.unit = 'in';
 
@@ -114,11 +114,11 @@
   };
   const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
   const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-  const ORD = { one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' };
+  const ORD = L.table({ one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' });
   /** English ordinal suffix: 1st, 2nd, 3rd, 4th, but 11th, 12th, 13th (and 111th …); th for 0 and below */
   D.ordinalSuffix = (n) => {
     if (!(n > 0) || [11, 12, 13].includes(n % 100)) return 'th';
-    return { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
+    return { __proto__: null, 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
   };
   D.numWords = function (n, ordinal) {
     const w = (x) => {

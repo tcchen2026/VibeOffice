@@ -10,8 +10,8 @@
   const L = window.L;
   const CH = L.chart;
   const s = L.s;
-  const DASH = { solid: null, sysDot: [1, 1], sysDash: [3, 1], dot: [1, 2], dash: [4, 3], dashDot: [4, 3, 1, 3], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3],
-    lgDashDotDot: [8, 3, 1, 3, 1, 3], sysDashDot: [3, 1, 1, 1], sysDashDotDot: [3, 1, 1, 1, 1, 1] };
+  const DASH = L.table({ solid: null, sysDot: [1, 1], sysDash: [3, 1], dot: [1, 2], dash: [4, 3], dashDot: [4, 3, 1, 3], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3],
+    lgDashDotDot: [8, 3, 1, 3, 1, 3], sysDashDot: [3, 1, 1, 1], sysDashDotDot: [3, 1, 1, 1, 1, 1] });
   let gradients = 0;
   const PLAIN = {
     col: (c, design, fb) => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : fb || '#000000'),
@@ -1051,7 +1051,7 @@
             if (o.showVal) parts.push(fmtVal(sr.vals[k], o.fmt || sr.fmt));
             if (o.showPercent) parts.push(fmtVal(frac, o.fmt && /%/.test(o.fmt) ? o.fmt : '0%'));
             if (o.showRange && lb.range && lb.range[k]) parts.unshift(lb.range[k]);
-            const F = { VALUE: fmtVal(sr.vals[k], o.fmt || sr.fmt), SERIESNAME: sr.name, CATEGORYNAME: (c.cats || [])[k] || '', PERCENTAGE: fmtVal(frac, '0%'), CELLRANGE: (lb.range && lb.range[k]) || '' };
+            const F = L.table({ VALUE: fmtVal(sr.vals[k], o.fmt || sr.fmt), SERIESNAME: sr.name, CATEGORYNAME: (c.cats || [])[k] || '', PERCENTAGE: fmtVal(frac, '0%'), CELLRANGE: (lb.range && lb.range[k]) || '' });
             const txt = o.text ? o.text.replace(/\u0001(\w+)\u0001/g, (m, f) => F[f] || '') : parts.join(o.sep != null ? o.sep : ', ');
             if (txt) {
               const st = TS(o.tx);

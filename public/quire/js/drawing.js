@@ -69,7 +69,7 @@
     }
     return { paint: 'none', opacity: 1 };
   }
-  DR.DASH = { solid: null, sysDot: [1, 1], sysDash: [3, 1], dot: [1, 2], dash: [4, 3], dashDot: [4, 3, 1, 3], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3], lgDashDotDot: [8, 3, 1, 3, 1, 3], sysDashDot: [3, 1, 1, 1], sysDashDotDot: [3, 1, 1, 1, 1, 1] };
+  DR.DASH = L.table({ solid: null, sysDot: [1, 1], sysDash: [3, 1], dot: [1, 2], dash: [4, 3], dashDot: [4, 3, 1, 3], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3], lgDashDotDot: [8, 3, 1, 3, 1, 3], sysDashDot: [3, 1, 1, 1], sysDashDotDot: [3, 1, 1, 1, 1, 1] });
   const dashArray = (dash, w) => { const d = DR.DASH[dash]; return d ? d.map((v) => L.round(v * Math.max(w, 0.75), 2)).join(' ') : null; };
   const marker = (defs, end, color, lw, isHead) => L.geom.marker(defs, end, color, lw, isHead);   // common/geometry.js
   const shadowCSS = (sh) => (sh ? `drop-shadow(${L.round(sh.dx == null ? 3 : sh.dx, 2)}px ${L.round(sh.dy == null ? 3 : sh.dy, 2)}px ${L.round(sh.blur || 0, 2)}px ${L.color.rgba(col(sh.c || '#000000'), sh.a == null ? 0.5 : sh.a)})` : '');
@@ -114,7 +114,7 @@
       } else p.setAttribute('stroke', 'none');
       g.appendChild(p);
       if (filled && hasFill && part.fill && part.fill !== 'norm') {
-        const o = { darken: ['#000', 0.4], darkenLess: ['#000', 0.2], lighten: ['#fff', 0.4], lightenLess: ['#fff', 0.2] }[part.fill];
+        const o = { __proto__: null, darken: ['#000', 0.4], darkenLess: ['#000', 0.2], lighten: ['#fff', 0.4], lightenLess: ['#fff', 0.2] }[part.fill];
         if (o) g.appendChild(s('path', { d: part.d, fill: o[0], 'fill-opacity': o[1] * (paint.opacity || 1), stroke: 'none' }));
       }
     }
@@ -259,7 +259,7 @@
         if (!q) continue;
         /* a new line where the text moves down a line, or a new paragraph starts */
         if (!line || line.para !== para || q.top > line.top + line.size * 0.6) {
-          line = { para, top: q.top, size: style.size, runs: [], algn: { center: 'ctr', right: 'r', end: 'r' }[getComputedStyle(pe.closest('.pc') || para).textAlign] || 'l' };
+          line = { para, top: q.top, size: style.size, runs: [], algn: { __proto__: null, center: 'ctr', right: 'r', end: 'r' }[getComputedStyle(pe.closest('.pc') || para).textAlign] || 'l' };
           lines.push(line);
         }
         const last = line.runs[line.runs.length - 1];

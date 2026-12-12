@@ -14,7 +14,7 @@
   const BODY_SIZES = [32, 28, 24, 20, 20, 20, 20, 20, 20];
   const BODY_MARL = [27, 58.5, 90, 126, 162, 198, 234, 270, 306];
   const BODY_INDENT = [-27, -22.5, -18, -18, -18, -18, -18, -18, -18];
-  M.DEFAULT_TX = {
+  M.DEFAULT_TX = L.table({
     title: [{ algn: 'ctr', marL: 0, indent: 0, lnSpc: { pct: 100 }, spcBef: { pct: 0 }, spcAft: { pct: 0 }, bu: { t: 'none' }, rPr: { font: '+mj', sz: 44, color: 'tx2' } }],
     body: BODY_SIZES.map((sz, i) => ({
       algn: 'l', marL: BODY_MARL[i], indent: BODY_INDENT[i], lnSpc: { pct: 100 }, spcBef: { pct: 20 }, spcAft: { pct: 0 },
@@ -23,7 +23,7 @@
     other: Array.from({ length: 9 }, (_, i) => ({
       algn: 'l', marL: i * 36, indent: 0, lnSpc: { pct: 100 }, spcBef: { pct: 0 }, spcAft: { pct: 0 }, bu: { t: 'none' }, rPr: { font: '+mn', sz: 18, color: 'tx1' },
     })),
-  };
+  });
 
   /* ---------- colour schemes ----------
    * 2003 slot names in brackets: bg=lt1 [Background], tx1=dk1 [Text and lines], lt2 [Shadows], dk2 [Title text],
@@ -286,7 +286,7 @@
   };
 
   /* ---------- colour resolution ---------- */
-  const MAP = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
+  const MAP = L.table({ tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' });
   M.resolveColor = function (c, design, fallback) {
     if (c == null || c === '') return fallback == null ? '#000000' : fallback;
     if (c[0] === '#') return c;
@@ -482,7 +482,7 @@
     }
   };
 
-  M.PROMPTS = { title: 'Click to add title', ctrTitle: 'Click to add title', subTitle: 'Click to add subtitle', body: 'Click to add text', obj: 'Click to add text', tbl: 'Double click to add table', chart: 'Double click to add chart', pic: 'Click icon to add picture', dt: '', ftr: '', sldNum: '' };
+  M.PROMPTS = L.table({ title: 'Click to add title', ctrTitle: 'Click to add title', subTitle: 'Click to add subtitle', body: 'Click to add text', obj: 'Click to add text', tbl: 'Double click to add table', chart: 'Double click to add chart', pic: 'Click icon to add picture', dt: '', ftr: '', sldNum: '' });
 
   M.makePlaceholder = function (fr, design, idHint) {
     const isTitle = fr.type === 'title' || fr.type === 'ctrTitle';
@@ -498,7 +498,7 @@
     return sh;
   };
   function phName(type, idx) {
-    return ({ title: 'Title', ctrTitle: 'Title', subTitle: 'Subtitle', body: 'Text Placeholder', obj: 'Content Placeholder', tbl: 'Table Placeholder', chart: 'Chart Placeholder', dt: 'Date Placeholder', ftr: 'Footer Placeholder', sldNum: 'Slide Number Placeholder' }[type] || 'Placeholder') + ' ' + ((idx || 0) + 1);
+    return ({ __proto__: null, title: 'Title', ctrTitle: 'Title', subTitle: 'Subtitle', body: 'Text Placeholder', obj: 'Content Placeholder', tbl: 'Table Placeholder', chart: 'Chart Placeholder', dt: 'Date Placeholder', ftr: 'Footer Placeholder', sldNum: 'Slide Number Placeholder' }[type] || 'Placeholder') + ' ' + ((idx || 0) + 1);
   }
 
   /* ---------- presentation ---------- */
@@ -516,7 +516,7 @@
   ];
 
   /** the size of a new presentation, unless the user chose another (Page Setup): Widescreen, as in PowerPoint */
-  M.DEFAULT_SIZE = { w: 960, h: 540 };
+  M.DEFAULT_SIZE = L.table({ w: 960, h: 540 });
   M.newPresentation = function (opts) {
     opts = opts || {};
     const W = opts.w || M.DEFAULT_SIZE.w, H = opts.h || M.DEFAULT_SIZE.h;
@@ -647,7 +647,7 @@
     const g = L.geom.get(geom);
     if (g.noFill || g.line) sh.fill = { t: 'none' };
     if (g.adj) sh.adj = L.clone(g.adj);
-    if (g.action) sh.link = { action: { home: 'first', back: 'prev', next: 'next', begin: 'first', end: 'last', return: 'lastViewed' }[g.action] || null };
+    if (g.action) sh.link = { action: { __proto__: null, home: 'first', back: 'prev', next: 'next', begin: 'first', end: 'last', return: 'lastViewed' }[g.action] || null };
     if (sh.link && !sh.link.action) delete sh.link;
     void d;
     return sh;

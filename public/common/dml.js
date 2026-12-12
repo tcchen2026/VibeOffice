@@ -82,16 +82,16 @@
   X.relsPath = (p) => { const i = p.lastIndexOf('/'); return p.slice(0, i) + '/_rels/' + p.slice(i + 1) + '.rels'; };
 
   /* ---------- colours ---------- */
-  const SYS = { windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' };
+  const SYS = Object.freeze({ __proto__: null, windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' });
   const COLOR_TAGS = new Set(['srgbClr', 'schemeClr', 'sysClr', 'prstClr', 'scrgbClr', 'hslClr']);
   X.colorEl = (parent) => (parent ? Array.from(parent.children).find((c) => COLOR_TAGS.has(c.localName)) || null : null);
-  const SCHEME_ALIAS = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2', dark1: 'dk1', light1: 'lt1', dark2: 'dk2', light2: 'lt2', text1: 'dk1', background1: 'lt1', text2: 'dk2', background2: 'lt2', hyperlink: 'hlink', followedHyperlink: 'folHlink' };
+  const SCHEME_ALIAS = Object.freeze({ __proto__: null, tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2', dark1: 'dk1', light1: 'lt1', dark2: 'dk2', light2: 'lt2', text1: 'dk1', background1: 'lt1', text2: 'dk2', background2: 'lt2', hyperlink: 'hlink', followedHyperlink: 'folHlink' });
   X.schemeHex = (name, ctx) => {
     const t = (ctx && ctx.theme && ctx.theme.colors) || X.DEFAULT_THEME;
     const k = SCHEME_ALIAS[name] || name;
     return t[k] || X.DEFAULT_THEME[k] || '#000000';
   };
-  X.DEFAULT_THEME = { dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F497D', lt2: '#EEECE1', accent1: '#4F81BD', accent2: '#C0504D', accent3: '#9BBB59', accent4: '#8064A2', accent5: '#4BACC6', accent6: '#F79646', hlink: '#0000FF', folHlink: '#800080' };
+  X.DEFAULT_THEME = Object.freeze({ __proto__: null, dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F497D', lt2: '#EEECE1', accent1: '#4F81BD', accent2: '#C0504D', accent3: '#9BBB59', accent4: '#8064A2', accent5: '#4BACC6', accent6: '#F79646', hlink: '#0000FF', folHlink: '#800080' });
   /** → {c:'#hex', a} */
   X.color = function (el, ctx) {
     if (!el) return null;

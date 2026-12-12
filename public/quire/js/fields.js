@@ -50,8 +50,8 @@
     }
     return res;
   };
-  const ARGSW = { TOC: 'abcdflpst', INDEX: 'bcdefghklps', REF: 'd', SEQ: 'rs', XE: 'frty', TC: 'fl', MERGEFIELD: 'bf', HYPERLINK: 'lot', SYMBOL: 'fs', INCLUDEPICTURE: 'c', FILLIN: 'd', ASK: 'd', NOTEREF: '', PAGEREF: '', STYLEREF: '', DATE: '', TIME: '', PAGE: '', NUMPAGES: '', AUTHOR: '', TITLE: '', FILENAME: '' };
-  const OPTARG = { TOC: 'no' };
+  const ARGSW = L.table({ TOC: 'abcdflpst', INDEX: 'bcdefghklps', REF: 'd', SEQ: 'rs', XE: 'frty', TC: 'fl', MERGEFIELD: 'bf', HYPERLINK: 'lot', SYMBOL: 'fs', INCLUDEPICTURE: 'c', FILLIN: 'd', ASK: 'd', NOTEREF: '', PAGEREF: '', STYLEREF: '', DATE: '', TIME: '', PAGE: '', NUMPAGES: '', AUTHOR: '', TITLE: '', FILENAME: '' });
+  const OPTARG = L.table({ TOC: 'no' });
 
   /* ================= formatting switches ================= */
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -255,7 +255,7 @@
       case 'USERINITIALS': return fmt(f.args[0] || L.store.get('userInitials', '') || O.initials());
       case 'USERADDRESS': return fmt(f.args[0] || L.store.get('userAddress', ''));
       case 'NUMWORDS': case 'NUMCHARS': case 'NUMPARAS': { const st = D.stats(D.allParas(d)); return num(t === 'NUMWORDS' ? st.words : t === 'NUMCHARS' ? st.charsNoSp : st.paras); }
-      case 'DOCPROPERTY': { const k = (f.args[0] || '').toLowerCase(); const map = { title: 'title', subject: 'subject', author: 'creator', keywords: 'keywords', comments: 'description', company: 'company', manager: 'manager', category: 'category', lastsavedby: 'lastModifiedBy' }; if (map[k]) return fmt(docProp(map[k])); const c = d.custom && Object.keys(d.custom).find((x) => x.toLowerCase() === k); if (c) return fmt(String(d.custom[c].v != null ? d.custom[c].v : d.custom[c])); if (k === 'pages') return num(LY.pages.length || 1); if (k === 'words') return num(D.stats(D.allParas(d)).words); return 'Error! Unknown document property name.'; }
+      case 'DOCPROPERTY': { const k = (f.args[0] || '').toLowerCase(); const map = L.table({ title: 'title', subject: 'subject', author: 'creator', keywords: 'keywords', comments: 'description', company: 'company', manager: 'manager', category: 'category', lastsavedby: 'lastModifiedBy' }); if (map[k]) return fmt(docProp(map[k])); const c = d.custom && Object.keys(d.custom).find((x) => x.toLowerCase() === k); if (c) return fmt(String(d.custom[c].v != null ? d.custom[c].v : d.custom[c])); if (k === 'pages') return num(LY.pages.length || 1); if (k === 'words') return num(D.stats(D.allParas(d)).words); return 'Error! Unknown document property name.'; }
       case 'INFO': return F.evaluate((f.args[0] || 'TITLE') + ' ' + (f.args.slice(1).join(' ')), pos);
       case 'QUOTE': return fmt(f.args.join(' '));
       case 'SYMBOL': { const c = f.args[0] || ''; const code = /^0x/i.test(c) ? parseInt(c, 16) : parseInt(c, 10); return isNaN(code) ? '' : L.mapSymbolChar(String.fromCharCode(code), f.sw['\\f'] || 'Symbol') || String.fromCharCode(code); }

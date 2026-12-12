@@ -339,7 +339,7 @@
     const objs = new Array(Math.max(nObjects, 1)).fill(null);
     const add = (o) => { let i = objs.indexOf(null); if (i < 0) { i = objs.length; objs.push(null); } objs[i] = o; };
     const td = (bytes, charset, face) => {
-      let enc = { 128: 'shift_jis', 134: 'gbk', 136: 'big5', 129: 'euc-kr', 161: 'windows-1253', 162: 'windows-1254', 177: 'windows-1255', 178: 'windows-1256', 186: 'windows-1257', 204: 'windows-1251', 222: 'windows-874', 238: 'windows-1250' }[charset] || 'windows-1252';
+      let enc = { __proto__: null, 128: 'shift_jis', 134: 'gbk', 136: 'big5', 129: 'euc-kr', 161: 'windows-1253', 162: 'windows-1254', 177: 'windows-1255', 178: 'windows-1256', 186: 'windows-1257', 204: 'windows-1251', 222: 'windows-874', 238: 'windows-1250' }[charset] || 'windows-1252';
       /* DEFAULT_CHARSET text was written in the author's system code page: infer it from an East Asian font name */
       if ((charset === 0 || charset === 1) && face && bytes.some((b) => b > 127)) {
         if (/YaHei|SimSun|SimHei|KaiTi|FangSong|DengXian|NSimSun|宋体|黑体|微软雅黑/i.test(face)) enc = 'gbk';
@@ -453,11 +453,11 @@
     const g = c.getContext('2d');
     const pl = new Player(g, (x, y) => [((x - fr[0]) * cw) / fw, ((y - fr[1]) * ch) / fh]);
     const objs = new Map();
-    const STOCK = {
+    const STOCK = Object.freeze({ __proto__: null,
       0: { kind: 'brush', style: 0, color: 0xffffff }, 1: { kind: 'brush', style: 0, color: 0xc0c0c0 }, 2: { kind: 'brush', style: 0, color: 0x808080 }, 3: { kind: 'brush', style: 0, color: 0x404040 },
       4: { kind: 'brush', style: 0, color: 0 }, 5: { kind: 'brush', style: 1, color: 0 }, 6: { kind: 'pen', style: 0, w: 1, color: 0xffffff }, 7: { kind: 'pen', style: 0, w: 1, color: 0 },
       8: { kind: 'pen', style: 5, w: 1, color: 0 }, 13: { kind: 'font', h: -16, w: 700, face: 'Arial' }, 17: { kind: 'font', h: -11, w: 400, face: 'Tahoma' }, 18: { kind: 'brush', style: 0, color: 0xffffff }, 19: { kind: 'pen', style: 0, w: 1, color: 0 },
-    };
+    });
     const sel = (ih) => {
       const o = ih & 0x80000000 ? STOCK[ih & 0x7fffffff] : objs.get(ih);
       if (!o) return;

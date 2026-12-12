@@ -10,7 +10,7 @@
   const values = ({ extKeep, baseKeep, ...o }) => clone(o);
   const fragment = (el, sh) => K.fragment(el, { pkg: sh.wb.pkg, part: sh.extra.ooxmlPart });
   const captured = new WeakSet();
-  const types = { conditionalFormattings: 'conditionalFormatting', dataValidations: 'dataValidation', sparklineGroups: 'sparklineGroup' };
+  const types = L.table({ conditionalFormattings: 'conditionalFormatting', dataValidations: 'dataValidation', sparklineGroups: 'sparklineGroup' });
   E.NS = X; E.XM = XM;
   E.copy = o => K.duplicate(o, { guidAttributes: ['uid'], guidFields: ['x14id'] });
   E.keep = function (o, el, sh, group) {

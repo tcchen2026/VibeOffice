@@ -871,11 +871,11 @@
       if (!isNaN(n)) out.push(n);
       return out;
     };
-    const FN = {
+    const FN = L.table({
       SUM: (v) => v.reduce((a, b) => a + b, 0), AVERAGE: (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0), PRODUCT: (v) => v.reduce((a, b) => a * b, 1),
       MIN: (v) => Math.min(...v), MAX: (v) => Math.max(...v), COUNT: (v) => v.length, ABS: (v) => Math.abs(v[0]), INT: (v) => Math.trunc(v[0]), ROUND: (v) => { const k = Math.pow(10, v[1] || 0); return Math.round(v[0] * k) / k; },
       MOD: (v) => v[0] % v[1], SIGN: (v) => Math.sign(v[0]), AND: (v) => (v.every(Boolean) ? 1 : 0), OR: (v) => (v.some(Boolean) ? 1 : 0), NOT: (v) => (v[0] ? 0 : 1), TRUE: () => 1, FALSE: () => 0, IF: (v) => (v[0] ? v[1] : v[2]), DEFINED: (v) => (v.length ? 1 : 0),
-    };
+    });
     /* bookmark values */
     const bm = (name) => { const r = L.fields && L.fields.bookmarkText ? L.fields.bookmarkText(name) : null; return r == null ? NaN : parseNum(r, true); };
     let src = String(expr).replace(/^\s*=\s*/, '').replace(/\\#.*$/, '').replace(/\\\*.*$/, '').trim();
@@ -1031,7 +1031,7 @@
   const BD = (val, sz, color) => ({ val, sz: sz || 0.5, color: color || 'auto' });
   const all = (b) => ({ top: b, left: b, bottom: b, right: b, insideH: b, insideV: b });
   const SH = (fill, val, color) => ({ val: val || 'clear', fill, color: color || 'auto' });
-  T.STYLES = {
+  T.STYLES = L.table({
     'Table Simple 1': { tblPr: { borders: { top: BD('single', 1.5, '008000'), bottom: BD('single', 1.5, '008000') } }, cond: { firstRow: { tcPr: { borders: { bottom: BD('single', 0.75, '008000') } } }, lastRow: { tcPr: { borders: { top: BD('single', 0.75, '008000') } } } } },
     'Table Simple 2': { cond: { firstRow: { rPr: { b: true }, tcPr: { borders: { bottom: BD('single', 1.5, '000000') } } }, lastRow: { rPr: { b: true }, tcPr: { borders: { top: BD('single', 1.5, '000000') } } }, lastCol: { rPr: { b: true }, tcPr: { borders: { left: BD('single', 1.5, '000000') } } }, band1Vert: { tcPr: { borders: { right: BD('single', 0.5) } } } } },
     'Table Simple 3': { tblPr: { borders: { top: BD('single', 1.5), bottom: BD('single', 1.5), left: BD('single', 1.5), right: BD('single', 1.5) } }, cond: { firstRow: { rPr: { b: true, color: 'FFFFFF' }, tcPr: { shd: SH('000000', 'solid', '000000') } } } },
@@ -1075,7 +1075,7 @@
     'Table Web 2': { tblPr: { spacing: 1.5, borders: all(BD('inset', 0.75)) }, cond: {} },
     'Table Web 3': { tblPr: { spacing: 1.5, borders: all(BD('outset', 2.25)) }, cond: {} },
     'Table Grid': null,
-  };
+  });
   T.styleId = (name) => (name === 'Table Grid' ? 'TableGrid' : name.replace(/[^A-Za-z0-9]/g, ''));
   T.ensureStyle = function (idOrName) {
     const d = doc();

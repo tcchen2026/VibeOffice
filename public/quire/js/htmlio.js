@@ -78,7 +78,7 @@
     const sp = pp.sp || {};
     st.push(`margin:${L.round(sp.b || 0, 1)}pt ${L.round((pp.ind && pp.ind.r) || 0, 1)}pt ${L.round(sp.a || 0, 1)}pt ${L.round(inList ? 0 : (pp.ind && pp.ind.l) || 0, 1)}pt`);
     if (pp.ind && pp.ind.fl && !inList) st.push(`text-indent:${L.round(pp.ind.fl, 1)}pt`);
-    if (pp.jc && pp.jc !== 'left') st.push(`text-align:${{ both: 'justify', distribute: 'justify', center: 'center', right: 'right' }[pp.jc] || 'left'}`);
+    if (pp.jc && pp.jc !== 'left') st.push(`text-align:${{ __proto__: null, both: 'justify', distribute: 'justify', center: 'center', right: 'right' }[pp.jc] || 'left'}`);
     if (sp.line && sp.rule === 'auto' && sp.line !== 1) st.push(`line-height:${L.round(sp.line * 1.15, 2)}`);
     else if (sp.line && (sp.rule === 'exact' || sp.rule === 'atLeast')) st.push(`line-height:${L.round(sp.line, 1)}pt`);
     if (pp.shd && pp.shd.fill && pp.shd.fill !== 'auto') st.push(`background:#${pp.shd.fill}`);
@@ -101,7 +101,7 @@
         if (m.hidden) continue;
         const tcPr = m.cell.tcPr || {};
         const cs = R.cellStyle(d, t, sp, ri, m.c0, nR, nC);
-        const st = [`width:${L.round(t.grid.slice(m.c0, m.c0 + m.span).reduce((a, b) => a + b, 0), 1)}pt`, `padding:${L.round(tp.cellMar.t || 0, 1)}pt ${L.round(tp.cellMar.r || 0, 1)}pt ${L.round(tp.cellMar.b || 0, 1)}pt ${L.round(tp.cellMar.l || 0, 1)}pt`, 'vertical-align:' + ({ center: 'middle', bottom: 'bottom' }[tcPr.vAlign || cs.tcPr.vAlign] || 'top')];
+        const st = [`width:${L.round(t.grid.slice(m.c0, m.c0 + m.span).reduce((a, b) => a + b, 0), 1)}pt`, `padding:${L.round(tp.cellMar.t || 0, 1)}pt ${L.round(tp.cellMar.r || 0, 1)}pt ${L.round(tp.cellMar.b || 0, 1)}pt ${L.round(tp.cellMar.l || 0, 1)}pt`, 'vertical-align:' + ({ __proto__: null, center: 'middle', bottom: 'bottom' }[tcPr.vAlign || cs.tcPr.vAlign] || 'top')];
         const tb = tp.borders || {};
         const own = Object.assign({}, cs.borders || {}, tcPr.borders || {});
         const side = (k, outer, inner, isOuter) => own[k] || (isOuter ? tb[outer] : tb[inner]);
@@ -201,7 +201,7 @@
     const n = parseFloat(m[1]);
     switch ((m[2] || 'px').toLowerCase()) { case 'pt': return n; case 'px': return n * 0.75; case 'in': return n * 72; case 'cm': return n * 28.3465; case 'mm': return n * 2.83465; case 'pc': return n * 12; case 'em': case 'rem': return n * (base || 12); case '%': return (n / 100) * (base || 12); default: return n; }
   };
-  const SIZE_KW = { 'xx-small': 7.5, 'x-small': 7.5, small: 10, medium: 12, large: 13.5, 'x-large': 18, 'xx-large': 24, smaller: 10, larger: 14 };
+  const SIZE_KW = L.table({ 'xx-small': 7.5, 'x-small': 7.5, small: 10, medium: 12, large: 13.5, 'x-large': 18, 'xx-large': 24, smaller: 10, larger: 14 });
   const FONT_SIZE_ATTR = [0, 7.5, 10, 12, 13.5, 18, 24, 36];
   function parseColor(c) {
     if (!c) return null;
@@ -214,7 +214,7 @@
     m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+%?))?/.exec(c);
     if (m) { if (m[4] != null && parseFloat(m[4]) === 0) return null; return [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join('').toUpperCase(); }
     if (L.color && L.color.PRESET && L.color.PRESET[c]) return String(L.color.PRESET[c]).replace('#', '').toUpperCase();
-    const named = { black: '000000', white: 'FFFFFF', red: 'FF0000', green: '008000', blue: '0000FF', yellow: 'FFFF00', gray: '808080', grey: '808080', silver: 'C0C0C0', maroon: '800000', navy: '000080', purple: '800080', teal: '008080', olive: '808000', lime: '00FF00', aqua: '00FFFF', fuchsia: 'FF00FF', orange: 'FFA500' };
+    const named = L.table({ black: '000000', white: 'FFFFFF', red: 'FF0000', green: '008000', blue: '0000FF', yellow: 'FFFF00', gray: '808080', grey: '808080', silver: 'C0C0C0', maroon: '800000', navy: '000080', purple: '800080', teal: '008080', olive: '808000', lime: '00FF00', aqua: '00FFFF', fuchsia: 'FF00FF', orange: 'FFA500' });
     return named[c] || null;
   }
   const HL_NEAR = [['yellow', 'FFFF00'], ['green', '00FF00'], ['cyan', '00FFFF'], ['magenta', 'FF00FF'], ['blue', '0000FF'], ['red', 'FF0000'], ['darkBlue', '000080'], ['darkCyan', '008080'], ['darkGreen', '008000'], ['darkMagenta', '800080'], ['darkRed', '800000'], ['darkYellow', '808000'], ['darkGray', '808080'], ['lightGray', 'C0C0C0'], ['black', '000000']];

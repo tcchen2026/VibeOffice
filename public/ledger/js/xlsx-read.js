@@ -149,7 +149,7 @@
     return null;
   }
   R.fill = fill;
-  const SIDES = { left: 'l', right: 'r', top: 't', bottom: 'b', diagonal: 'd', start: 'l', end: 'r', vertical: 'v', horizontal: 'h' };
+  const SIDES = L.table({ left: 'l', right: 'r', top: 't', bottom: 'b', diagonal: 'd', start: 'l', end: 'r', vertical: 'v', horizontal: 'h' });
   function border(el) {
     if (!el) return null;
     const b = {};
@@ -1262,7 +1262,7 @@
       if (mediaMap.has(partName)) return mediaMap.get(partName);
       const ext = partName.split('.').pop().toLowerCase();
       const id = 'img' + (wb.media.size + 1);
-      wb.media.set(id, { part: partName, bytes: bytes2, ext, type: ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml', webp: 'image/webp' })[ext] || 'application/octet-stream', name: partName.split('/').pop() });
+      wb.media.set(id, { part: partName, bytes: bytes2, ext, type: ({ __proto__: null, png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml', webp: 'image/webp' })[ext] || 'application/octet-stream', name: partName.split('/').pop() });
       mediaMap.set(partName, id);
       return id;
     };

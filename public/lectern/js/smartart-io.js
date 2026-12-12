@@ -16,7 +16,7 @@
   const URN = 'urn:vibeoffice.work/diagram/';
   IO.URN = URN;
   IO.NS = { dgm: NS_DGM, dsp: NS_DSP };
-  const X = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const X = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ __proto__: null, '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
   /* stable model ids: the same item gets the same GUID on every save */
   function fnv(s, seed) { let h = seed >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, '0'); }
@@ -25,7 +25,7 @@
     return `{${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-${'89ab'[parseInt(x[16], 16) % 4]}${x.slice(17, 20)}-${x.slice(20, 32)}}`.toUpperCase();
   };
 
-  const CAT = { list: 'list', process: 'process', cycle: 'cycle', hierarchy: 'hierarchy', relationship: 'relationship', pyramid: 'pyramid', matrix: 'matrix' };
+  const CAT = L.table({ list: 'list', process: 'process', cycle: 'cycle', hierarchy: 'hierarchy', relationship: 'relationship', pyramid: 'pyramid', matrix: 'matrix' });
   /* rPr: { attrs, inner } for a node's text (bold, italic, colour) */
   const tBody = (text, rPr) => { const a = (rPr && rPr.attrs) || '', inner = (rPr && rPr.inner) || ''; const pr = (tag) => inner ? `<a:${tag} lang="en-US"${a} dirty="0">${inner}</a:${tag}>` : `<a:${tag} lang="en-US"${a} dirty="0"/>`; return `<dgm:t><a:bodyPr/><a:lstStyle/><a:p>${text ? `<a:r>${pr('rPr')}<a:t>${X(text)}</a:t></a:r>` : pr('endParaRPr')}</a:p></dgm:t>`; };
 
@@ -83,7 +83,7 @@
       }
       else return false;
       const a = isNaN(+v) ? v : +v, b = isNaN(+val) ? val : +val;
-      return { equ: a === b, neq: a !== b, gt: a > b, gte: a >= b, lt: a < b, lte: a <= b }[op] || false;
+      return { __proto__: null, equ: a === b, neq: a !== b, gt: a > b, gte: a >= b, lt: a < b, lte: a <= b }[op] || false;
     };
     const kids = (e, ctx, parent) => { for (const c of el(e)) visit(c, ctx, parent); };
     function visit(e, ctx, parent) {
@@ -148,7 +148,7 @@
   const arrowNode = (styleLbl) => `<dgm:forEach name="arrows" axis="followSib" ptType="sibTrans" cnt="1"><dgm:layoutNode name="arrow" styleLbl="${styleLbl}"><dgm:alg type="conn"><dgm:param type="begPts" val="auto"/><dgm:param type="endPts" val="auto"/></dgm:alg>${shape('conn')}<dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="h" refType="w" fact="0.6"/><dgm:constr type="connDist"/><dgm:constr type="begPad" refType="connDist" fact="0.25"/><dgm:constr type="endPad" refType="connDist" fact="0.22"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach>`;
   const root = (alg, constr, body, vars) => `<dgm:layoutNode name="diagram"><dgm:varLst><dgm:dir/><dgm:resizeHandles val="exact"/>${vars || ''}</dgm:varLst>${alg}${shape('')}<dgm:presOf/><dgm:constrLst>${constr}</dgm:constrLst><dgm:ruleLst/>${body}</dgm:layoutNode>`;
   const nodeSize = (w, hf, sp) => `<dgm:constr type="w" for="ch" forName="node" refType="w"/><dgm:constr type="h" for="ch" forName="node" refType="w" refFor="ch" refForName="node" fact="${hf}"/>${sp != null ? `<dgm:constr type="w" for="ch" forName="space" refType="w" refFor="ch" refForName="node" fact="${sp}"/>` : ''}<dgm:constr type="primFontSz" for="ch" forName="node" op="equ" val="65"/>`;
-  const LAYOUT = {
+  const LAYOUT = L.dict({
     blockList: () => root('<dgm:alg type="snake"><dgm:param type="grDir" val="tL"/><dgm:param type="flowDir" val="row"/><dgm:param type="contDir" val="sameDir"/><dgm:param type="off" val="ctr"/></dgm:alg>',
       nodeSize(1, 0.6) + '<dgm:constr type="sp" refType="w" refFor="ch" refForName="node" fact="0.1"/>',
       `<dgm:forEach name="nodes" axis="ch" ptType="node">${textNode('node', 'node1', 'rect')}</dgm:forEach>`),
@@ -183,7 +183,7 @@
     target: () => root('<dgm:alg type="composite"/>',
       '<dgm:constr type="w" for="ch" forName="node" refType="h"/><dgm:constr type="h" for="ch" forName="node" refType="h"/><dgm:constr type="ctrX" for="ch" forName="node" refType="w" fact="0.5"/><dgm:constr type="ctrY" for="ch" forName="node" refType="h" fact="0.5"/><dgm:constr type="primFontSz" for="ch" forName="node" op="equ" val="65"/>',
       `<dgm:forEach name="nodes" axis="ch" ptType="node">${textNode('node', 'node1', 'ellipse')}</dgm:forEach>`),
-  };
+  });
   /* items in a line (any direction), optionally joined by arrows or overlapping */
   const linear = (geom, dir, o) => () => root(`<dgm:alg type="lin"><dgm:param type="linDir" val="${dir}"/></dgm:alg>`,
     nodeSize(1, (o && o.aspect) || 0.6) + ((o && o.sp) != null ? `<dgm:constr type="sp" refType="w" refFor="ch" refForName="node" fact="${o.sp}"/>` : '') + (o && o.arrows ? '<dgm:constr type="w" for="ch" forName="arrow" refType="w" refFor="ch" refForName="node" fact="0.22"/><dgm:constr type="h" for="ch" forName="arrow" op="equ"/>' : ''),
@@ -205,13 +205,14 @@
     invertedPyramid: () => LAYOUT.pyramid().replace('<dgm:param type="linDir" val="fromT"/>', '<dgm:param type="linDir" val="fromB"/>'),
     matrix: LAYOUT.blockList,
   });
+  Object.freeze(LAYOUT);
   /* trees: top items (no connector) each over their children; every child is a branch with a connector from
      its parent (its parent transition, which PowerPoint visits as the child's preceding sibling) */
-  const TREE_OPTS = {
+  const TREE_OPTS = L.table({
     orgChart: { rout: 'bend', beg: 'bCtr', end: 'tCtr', dir: 'fromL', child: '' },
     hierarchy: { rout: 'stra', beg: 'bCtr', end: 'tCtr', dir: 'fromL', child: '', geom: 'roundRect', adj: [[1, 0.1]] },
     hHierarchy: { rout: 'bend', beg: 'midR', end: 'midL', dir: 'fromT', align: 'lCtrCh', child: '<dgm:param type="linDir" val="fromT"/><dgm:param type="chAlign" val="l"/>', geom: 'roundRect', adj: [[1, 0.1]] },
-  };
+  });
   function tree(o) {
     const line = `<dgm:forEach name="line" axis="precedSib" ptType="parTrans" st="-1" cnt="1"><dgm:layoutNode name="conn" styleLbl="parChTrans1D2"><dgm:alg type="conn"><dgm:param type="dim" val="1D"/><dgm:param type="endSty" val="noArr"/><dgm:param type="connRout" val="${o.rout}"/><dgm:param type="begPts" val="${o.beg}"/><dgm:param type="endPts" val="${o.end}"/>${o.rout === 'bend' ? '<dgm:param type="bendPt" val="end"/>' : ''}</dgm:alg>${shape('conn')}<dgm:presOf axis="self"/><dgm:constrLst><dgm:constr type="begPad"/><dgm:constr type="endPad"/></dgm:constrLst><dgm:ruleLst/></dgm:layoutNode></dgm:forEach>`;
     const rootAlg = `<dgm:alg type="hierRoot"${o.align ? `><dgm:param type="hierAlign" val="${o.align}"/></dgm:alg>` : '/>'}`;
@@ -258,7 +259,7 @@
     const pos = (n, x, y, w, h) => `<dgm:constr type="l" for="ch" forName="${n}" refType="w" fact="${r4(x / W)}"/><dgm:constr type="t" for="ch" forName="${n}" refType="h" fact="${r4(y / H)}"/><dgm:constr type="w" for="ch" forName="${n}" refType="w" fact="${r4(Math.max(w, 0.01) / W)}"/><dgm:constr type="h" for="ch" forName="${n}" refType="h" fact="${r4(Math.max(h, 0.01) / H)}"/>`;
     const adjOf = (s) => (s.adj || []).map((v, i) => `<dgm:adj idx="${i + 1}" val="${r4(v / 100000)}"/>`).join('');
     const sp = (n, geom, s, lbl, rot) => `<dgm:layoutNode name="${n}" styleLbl="${lbl}"><dgm:alg type="sp"/><dgm:shape type="${geom}"${rot ? ` rot="${r4(rot)}"` : ''} xmlns:r="${NS_R}" r:blip=""><dgm:adjLst>${s ? adjOf(s) : ''}</dgm:adjLst></dgm:shape><dgm:presOf/><dgm:constrLst/><dgm:ruleLst/></dgm:layoutNode>`;
-    const ALIGN = { l: ['l', 'r'], r: ['r', 'l'] };
+    const ALIGN = L.table({ l: ['l', 'r'], r: ['r', 'l'] });
     const tx = (n, lbl, axis, bullet, anchor, align) => `<dgm:layoutNode name="${n}" styleLbl="${lbl}"><dgm:varLst><dgm:bulletEnabled val="1"/></dgm:varLst><dgm:alg type="tx"><dgm:param type="txAnchorVert" val="${anchor === 't' ? 't' : anchor === 'b' ? 'b' : 'mid'}"/>${ALIGN[align] ? `<dgm:param type="parTxLTRAlign" val="${ALIGN[align][0]}"/><dgm:param type="parTxRTLAlign" val="${ALIGN[align][1]}"/>` : ''}${bullet ? `<dgm:param type="stBulletLvl" val="${bullet}"/>` : ''}</dgm:alg><dgm:shape type="rect" xmlns:r="${NS_R}" r:blip=""><dgm:adjLst/></dgm:shape><dgm:presOf axis="${axis}" ptType="node"/><dgm:constrLst><dgm:constr type="lMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="rMarg" refType="primFontSz" fact="0.25"/><dgm:constr type="tMarg" refType="primFontSz" fact="0.2"/><dgm:constr type="bMarg" refType="primFontSz" fact="0.2"/></dgm:constrLst><dgm:ruleLst><dgm:rule type="primFontSz" val="5" fact="NaN" max="NaN"/></dgm:ruleLst></dgm:layoutNode>`;
     const bindItem = (i, inner) => (radial
       ? (i === 0 ? `<dgm:forEach name="@" axis="ch" ptType="node" st="1" cnt="1">${inner}</dgm:forEach>` : `<dgm:forEach name="@" axis="ch" ptType="node" st="1" cnt="1"><dgm:forEach name="@" axis="ch" ptType="node" st="${i}" cnt="1">${inner}</dgm:forEach></dgm:forEach>`)
@@ -437,9 +438,9 @@
 
   /* ---------------------------------------------------------------- reading */
   /* Office's layouts that are ours under the same name (by the id in the file; the definitions are not used) */
-  const OFFICE = { default: 'blockList', orgChart1: 'orgChart', hierarchy1: 'hierarchy', hierarchy2: 'hHierarchy', vList2: 'verticalBullet', hList1: 'hBullet',
+  const OFFICE = L.table({ default: 'blockList', orgChart1: 'orgChart', hierarchy1: 'hierarchy', hierarchy2: 'hHierarchy', vList2: 'verticalBullet', hList1: 'hBullet',
     process1: 'process', chevron1: 'chevron', process2: 'vProcess', hProcess11: 'timeline', cycle2: 'cycle', cycle3: 'continuousCycle', radial1: 'radial',
-    venn1: 'venn', venn3: 'linearVenn', target1: 'target', funnel1: 'funnel', matrix3: 'matrix', pyramid1: 'pyramid', pyramid2: 'pyramidList', pyramid3: 'invertedPyramid' };
+    venn1: 'venn', venn3: 'linearVenn', target1: 'target', funnel1: 'funnel', matrix3: 'matrix', pyramid1: 'pyramid', pyramid2: 'pyramidList', pyramid3: 'invertedPyramid' });
   const OFFICE_URN = 'urn:microsoft.com/office/officeart/2005/8/';
   /** a diagram's sa record from its data model: Lectern's own, or an Office layout that is ours by another
       id (sa.office: shown as PowerPoint drew it until edited here); null for any other layout */

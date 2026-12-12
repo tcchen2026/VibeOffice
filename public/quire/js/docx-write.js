@@ -615,7 +615,7 @@
     const out = [];
     for (const b of blocks || []) {
       if (b.t !== 'p') continue;
-      const algn = { center: 'ctr', right: 'r', end: 'r', both: 'just' }[(b.pPr && b.pPr.jc) || ''] || 'l';
+      const algn = { __proto__: null, center: 'ctr', right: 'r', end: 'r', both: 'just' }[(b.pPr && b.pPr.jc) || ''] || 'l';
       let runs = '';
       for (const it of b.runs || []) {
         if (it.t === 'text' && it.text) {

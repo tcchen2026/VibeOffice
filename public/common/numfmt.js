@@ -8,7 +8,7 @@
   const L = root.L || (root.L = {});
   const NF = (L.numfmt = {});
 
-  NF.BUILTIN = {
+  NF.BUILTIN = Object.freeze({ __proto__: null,
     0: 'General', 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00',
     5: '"$"#,##0_);\\("$"#,##0\\)', 6: '"$"#,##0_);[Red]\\("$"#,##0\\)', 7: '"$"#,##0.00_);\\("$"#,##0.00\\)', 8: '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)',
     9: '0%', 10: '0.00%', 11: '0.00E+00', 12: '# ?/?', 13: '# ??/??',
@@ -21,7 +21,7 @@
     27: 'm/d/yyyy', 28: 'm/d/yyyy', 29: 'm/d/yyyy', 30: 'm/d/yy', 31: 'm/d/yyyy', 32: 'h:mm:ss', 33: 'h:mm:ss', 34: 'h:mm:ss', 35: 'h:mm:ss', 36: 'm/d/yyyy',
     50: 'm/d/yyyy', 51: 'm/d/yyyy', 52: 'm/d/yyyy', 53: 'm/d/yyyy', 54: 'm/d/yyyy', 55: 'm/d/yyyy', 56: 'm/d/yyyy', 57: 'm/d/yyyy', 58: 'm/d/yyyy',
     59: 't0', 60: 't0.00', 61: 't#,##0', 62: 't#,##0.00', 67: 't0%', 68: 't0.00%', 69: 't# ?/?', 70: 't# ??/??',
-  };
+  });
   NF.builtinId = (code) => { for (const k in NF.BUILTIN) if (NF.BUILTIN[k] === code && +k < 50) return +k; return -1; };
 
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -31,20 +31,20 @@
      shows it; untagged or in another language, in English as ddd / dddd. By the Windows primary language ID (the
      tag's low 10 bits; calendar and digit bits sit above 16) */
   const ZH = '日一二三四五六'.split(''), JA = '日月火水木金土'.split(''), KO = '일월화수목금토'.split('');
-  const WEEKDAYS = {
+  const WEEKDAYS = Object.freeze({ __proto__: null,
     0x04: [ZH, ZH.map((d) => '星期' + d)],   // Simplified and Traditional Chinese alike
     0x07: [['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag']],
     0x09: [DAYS.map((d) => d.slice(0, 3)), DAYS],
     0x0c: [['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']],
     0x11: [JA, JA.map((d) => d + '曜日')],
     0x12: [KO, KO.map((d) => d + '요일')],
-  };
-  const LANG_IDS = { zh: 0x04, de: 0x07, en: 0x09, fr: 0x0c, ja: 0x11, ko: 0x12 };
+  });
+  const LANG_IDS = Object.freeze({ __proto__: null, zh: 0x04, de: 0x07, en: 0x09, fr: 0x0c, ja: 0x11, ko: 0x12 });
   const weekdayNames = (lcid, full) => {
     const id = /^[0-9A-F]{3,8}$/.test(lcid || '') ? parseInt(lcid, 16) & 0x3ff : LANG_IDS[String(lcid || '').split('-')[0].toLowerCase()];
     return (WEEKDAYS[id] || WEEKDAYS[0x09])[full ? 1 : 0];
   };
-  const COLORS = { black: '#000000', blue: '#0000FF', cyan: '#00FFFF', green: '#00FF00', magenta: '#FF00FF', red: '#FF0000', white: '#FFFFFF', yellow: '#FFFF00' };
+  const COLORS = Object.freeze({ __proto__: null, black: '#000000', blue: '#0000FF', cyan: '#00FFFF', green: '#00FF00', magenta: '#FF00FF', red: '#FF0000', white: '#FFFFFF', yellow: '#FFFF00' });
   /* the 56-colour legacy palette ([ColorN] and indexed colours) */
   NF.PALETTE = ['#000000', '#FFFFFF', '#FF0000', '#00FF00', '#0000FF', '#FFFF00', '#FF00FF', '#00FFFF', '#800000', '#008000', '#000080', '#808000', '#800080', '#008080', '#C0C0C0', '#808080',
     '#9999FF', '#993366', '#FFFFCC', '#CCFFFF', '#660066', '#FF8080', '#0066CC', '#CCCCFF', '#000080', '#FF00FF', '#FFFF00', '#00FFFF', '#800080', '#800000', '#008080', '#0000FF',

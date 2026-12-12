@@ -105,7 +105,7 @@
         if (f.name) css.push(`font-family:${L.cssString(f.name)}`);
         if (f.sz) css.push('font-size:' + f.sz + 'pt');
         if (st.fill && st.fill.pattern === 'solid') css.push('background:' + M.colorHex(sh.wb, st.fill.fg || st.fill.bg, '#FFFFFF'));
-        if (st.align && st.align.h) css.push('text-align:' + ({ general: 'left', centerContinuous: 'center' }[st.align.h] || st.align.h));
+        if (st.align && st.align.h) css.push('text-align:' + ({ __proto__: null, general: 'left', centerContinuous: 'center' }[st.align.h] || st.align.h));
         else if (typeof v === 'number') css.push('text-align:right');
         const b = st.border || {};
         for (const [k, side] of [['t', 'top'], ['b', 'bottom'], ['l', 'left'], ['r', 'right']]) if (b[k]) css.push(`border-${side}:${L.render.borderWidth(b[k])}px ${b[k].style === 'double' ? 'double' : /dash|dot|hair/.test(b[k].style) ? 'dashed' : 'solid'} ${M.colorHex(sh.wb, b[k].color, '#000000')}`);
@@ -244,7 +244,7 @@
           if (opts.op && opts.op !== 'none') {
             /* arithmetic onto existing values */
             const cur = old ? (old.dirty ? C.cellValue(sh, r, c) : old.v) : null;
-            const sym = { add: '+', sub: '-', mul: '*', div: '/' }[opts.op];
+            const sym = { __proto__: null, add: '+', sub: '-', mul: '*', div: '/' }[opts.op];
             if (f != null) { f = old && old.f != null ? '(' + old.f + ')' + sym + '(' + f + ')' : (cur == null ? 0 : typeof cur === 'number' ? cur : JSON.stringify(cur)) + sym + '(' + f + ')'; }
             else if (typeof v === 'number' || v == null) {
               if (old && old.f != null) f = '(' + old.f + ')' + sym + (v || 0);
@@ -409,7 +409,7 @@
     if (m) { let x = m[1]; if (x.length === 3) x = x.split('').map((ch) => ch + ch).join(''); return '#' + x.toUpperCase(); }
     m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(v);
     if (m) return '#' + [m[1], m[2], m[3]].map((x) => (+x).toString(16).padStart(2, '0')).join('').toUpperCase();
-    const named = { black: '#000000', white: '#FFFFFF', red: '#FF0000', green: '#008000', blue: '#0000FF', yellow: '#FFFF00', gray: '#808080', grey: '#808080', silver: '#C0C0C0', navy: '#000080', maroon: '#800000', purple: '#800080', teal: '#008080', olive: '#808000', orange: '#FFA500' };
+    const named = L.table({ black: '#000000', white: '#FFFFFF', red: '#FF0000', green: '#008000', blue: '#0000FF', yellow: '#FFFF00', gray: '#808080', grey: '#808080', silver: '#C0C0C0', navy: '#000080', maroon: '#800000', purple: '#800080', teal: '#008080', olive: '#808000', orange: '#FFA500' });
     return named[v.toLowerCase()] || null;
   }
 

@@ -334,7 +334,7 @@
   O.toggleFont = function (sh, ranges, key, activeStyle) {
     const on = !(activeStyle.font && activeStyle.font[key]);
     const val = key === 'u' ? (on ? 'single' : undefined) : on || undefined;
-    O.format(sh, ranges, (st) => ({ font: { [key]: val } }), { b: 'Bold', i: 'Italic', u: 'Underline', strike: 'Strikethrough' }[key]);
+    O.format(sh, ranges, (st) => ({ font: { [key]: val } }), { __proto__: null, b: 'Bold', i: 'Italic', u: 'Underline', strike: 'Strikethrough' }[key]);
   };
   /**
    * Borders across ranges. spec: {outline, inside, top, bottom, left, right, insideH, insideV, all, none, diagUp, diagDown, line:{style,color}}

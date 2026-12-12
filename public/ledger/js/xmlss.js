@@ -78,9 +78,9 @@
   };
 
   /* ------------------------------------------------------------ reading */
-  const NAMED_FMT = { 'General': 'General', 'General Number': 'General', 'General Date': 'm/d/yyyy h:mm', 'Long Date': 'dddd, mmmm dd, yyyy', 'Medium Date': 'dd-mmm-yy', 'Short Date': 'm/d/yyyy', 'Long Time': 'h:mm:ss AM/PM', 'Medium Time': 'h:mm AM/PM', 'Short Time': 'h:mm', 'Currency': '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)', 'Euro Currency': '[$€-2] #,##0.00', 'Fixed': '0.00', 'Standard': '#,##0.00', 'Percent': '0.00%', 'Scientific': '0.00E+00', 'Yes/No': '"Yes";"Yes";"No"', 'True/False': '"True";"True";"False"', 'On/Off': '"On";"On";"Off"', '@': '@' };
-  const LINE = { Continuous: { 1: 'thin', 2: 'medium', 3: 'thick', 0: 'hair' }, Dash: { 1: 'dashed', 2: 'mediumDashed' }, Dot: { 1: 'dotted' }, DashDot: { 1: 'dashDot', 2: 'mediumDashDot' }, DashDotDot: { 1: 'dashDotDot', 2: 'mediumDashDotDot' }, SlantDashDot: { 2: 'slantDashDot' }, Double: { 3: 'double' } };
-  const PATTERNS = { Solid: 'solid', Gray75: 'darkGray', Gray50: 'mediumGray', Gray25: 'lightGray', Gray125: 'gray125', Gray0625: 'gray0625', HorzStripe: 'darkHorizontal', VertStripe: 'darkVertical', ReverseDiagStripe: 'darkDown', DiagStripe: 'darkUp', DiagCross: 'darkGrid', ThickDiagCross: 'darkTrellis', ThinHorzStripe: 'lightHorizontal', ThinVertStripe: 'lightVertical', ThinReverseDiagStripe: 'lightDown', ThinDiagStripe: 'lightUp', ThinHorzCross: 'lightGrid', ThinDiagCross: 'lightTrellis' };
+  const NAMED_FMT = L.table({ 'General': 'General', 'General Number': 'General', 'General Date': 'm/d/yyyy h:mm', 'Long Date': 'dddd, mmmm dd, yyyy', 'Medium Date': 'dd-mmm-yy', 'Short Date': 'm/d/yyyy', 'Long Time': 'h:mm:ss AM/PM', 'Medium Time': 'h:mm AM/PM', 'Short Time': 'h:mm', 'Currency': '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)', 'Euro Currency': '[$€-2] #,##0.00', 'Fixed': '0.00', 'Standard': '#,##0.00', 'Percent': '0.00%', 'Scientific': '0.00E+00', 'Yes/No': '"Yes";"Yes";"No"', 'True/False': '"True";"True";"False"', 'On/Off': '"On";"On";"Off"', '@': '@' });
+  const LINE = L.table({ Continuous: { 1: 'thin', 2: 'medium', 3: 'thick', 0: 'hair' }, Dash: { 1: 'dashed', 2: 'mediumDashed' }, Dot: { 1: 'dotted' }, DashDot: { 1: 'dashDot', 2: 'mediumDashDot' }, DashDotDot: { 1: 'dashDotDot', 2: 'mediumDashDotDot' }, SlantDashDot: { 2: 'slantDashDot' }, Double: { 3: 'double' } });
+  const PATTERNS = L.table({ Solid: 'solid', Gray75: 'darkGray', Gray50: 'mediumGray', Gray25: 'lightGray', Gray125: 'gray125', Gray0625: 'gray0625', HorzStripe: 'darkHorizontal', VertStripe: 'darkVertical', ReverseDiagStripe: 'darkDown', DiagStripe: 'darkUp', DiagCross: 'darkGrid', ThickDiagCross: 'darkTrellis', ThinHorzStripe: 'lightHorizontal', ThinVertStripe: 'lightVertical', ThinReverseDiagStripe: 'lightDown', ThinDiagStripe: 'lightUp', ThinHorzCross: 'lightGrid', ThinDiagCross: 'lightTrellis' });
   const at = (el, n) => { if (!el || !el.attrs) return null; if (el.attrs['ss:' + n] != null) return el.attrs['ss:' + n]; if (el.attrs[n] != null) return el.attrs[n]; for (const k in el.attrs) if (k.endsWith(':' + n)) return el.attrs[k]; return null; };
   const kids = (el, n) => (el ? el.children.filter((c) => !n || c.localName === n) : []);
   const kid = (el, n) => (el ? el.children.find((c) => c.localName === n) || null : null);
@@ -96,7 +96,7 @@
           if (at(c, 'Bold') === '1') f.b = true;
           if (at(c, 'Italic') === '1') f.i = true;
           if (at(c, 'StrikeThrough') === '1') f.strike = true;
-          const u = at(c, 'Underline'); if (u && u !== 'None') f.u = { Single: 'single', Double: 'double', SingleAccounting: 'singleAccounting', DoubleAccounting: 'doubleAccounting' }[u] || 'single';
+          const u = at(c, 'Underline'); if (u && u !== 'None') f.u = { __proto__: null, Single: 'single', Double: 'double', SingleAccounting: 'singleAccounting', DoubleAccounting: 'doubleAccounting' }[u] || 'single';
           const v = at(c, 'VerticalAlign'); if (v === 'Superscript') f.vert = 'superscript'; else if (v === 'Subscript') f.vert = 'subscript';
           const col = hexColor(at(c, 'Color')); if (col) f.color = col;
           break;
@@ -111,7 +111,7 @@
         case 'Borders': {
           const b = {};
           for (const bd of kids(c, 'Border')) {
-            const pos = { Top: 't', Bottom: 'b', Left: 'l', Right: 'r', DiagonalLeft: 'dd', DiagonalRight: 'du' }[at(bd, 'Position')];
+            const pos = { __proto__: null, Top: 't', Bottom: 'b', Left: 'l', Right: 'r', DiagonalLeft: 'dd', DiagonalRight: 'du' }[at(bd, 'Position')];
             if (!pos) continue;
             const ls = at(bd, 'LineStyle') || 'Continuous';
             if (ls === 'None') continue;
@@ -126,8 +126,8 @@
         }
         case 'Alignment': {
           const a = Object.assign({}, st.align || {});
-          const hh = at(c, 'Horizontal'); if (hh && hh !== 'Automatic') a.h = { Left: 'left', Center: 'center', Right: 'right', Fill: 'fill', Justify: 'justify', CenterAcrossSelection: 'centerContinuous', Distributed: 'distributed' }[hh];
-          const vv = at(c, 'Vertical'); if (vv && vv !== 'Automatic' && vv !== 'Bottom') a.v = { Top: 'top', Center: 'center', Justify: 'justify', Distributed: 'distributed' }[vv];
+          const hh = at(c, 'Horizontal'); if (hh && hh !== 'Automatic') a.h = { __proto__: null, Left: 'left', Center: 'center', Right: 'right', Fill: 'fill', Justify: 'justify', CenterAcrossSelection: 'centerContinuous', Distributed: 'distributed' }[hh];
+          const vv = at(c, 'Vertical'); if (vv && vv !== 'Automatic' && vv !== 'Bottom') a.v = { __proto__: null, Top: 'top', Center: 'center', Justify: 'justify', Distributed: 'distributed' }[vv];
           if (at(c, 'WrapText') === '1') a.wrap = true;
           if (at(c, 'ShrinkToFit') === '1') a.shrink = true;
           if (at(c, 'Indent')) a.indent = +at(c, 'Indent');
@@ -256,11 +256,11 @@
         if (!rng) continue;
         const ranges = rng.textContent.split(',').map((x) => F.parseRange(XS.fromR1C1(x.trim(), 0, 0).replace(/\$/g, ''))).filter(Boolean);
         const type = (kid(dv, 'Type') || {}).textContent || 'Any';
-        const o = { ranges, type: { List: 'list', Whole: 'whole', Decimal: 'decimal', Date: 'date', Time: 'time', TextLength: 'textLength', Custom: 'custom' }[type] || 'none', allowBlank: true, showDrop: true, showInput: true, showError: true };
+        const o = { ranges, type: { __proto__: null, List: 'list', Whole: 'whole', Decimal: 'decimal', Date: 'date', Time: 'time', TextLength: 'textLength', Custom: 'custom' }[type] || 'none', allowBlank: true, showDrop: true, showInput: true, showError: true };
         const val = kid(dv, 'Value'), mn = kid(dv, 'Min'), mx = kid(dv, 'Max');
         const conv = (t) => (t == null ? undefined : XS.fromR1C1(t, ranges[0] ? ranges[0].r1 : 0, ranges[0] ? ranges[0].c1 : 0));
         if (val) o.f1 = conv(val.textContent); if (mn) o.f1 = conv(mn.textContent); if (mx) o.f2 = conv(mx.textContent);
-        const q = kid(dv, 'Qualifier'); if (q) o.op = { Equal: 'equal', NotEqual: 'notEqual', Greater: 'greaterThan', Less: 'lessThan', GreaterOrEqual: 'greaterThanOrEqual', LessOrEqual: 'lessThanOrEqual', NotBetween: 'notBetween' }[q.textContent] || 'between';
+        const q = kid(dv, 'Qualifier'); if (q) o.op = { __proto__: null, Equal: 'equal', NotEqual: 'notEqual', Greater: 'greaterThan', Less: 'lessThan', GreaterOrEqual: 'greaterThanOrEqual', LessOrEqual: 'lessThanOrEqual', NotBetween: 'notBetween' }[q.textContent] || 'between';
         if (kid(dv, 'InputMessage')) o.prompt = kid(dv, 'InputMessage').textContent;
         if (kid(dv, 'ErrorMessage')) o.error = kid(dv, 'ErrorMessage').textContent;
         sh.dv.push(o);
@@ -285,13 +285,13 @@
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
   const escT = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const hex = (wb, c, d) => { const x = M.colorHex(wb, c, d); return x ? x.toUpperCase() : null; };
-  const RLINE = { thin: ['Continuous', 1], medium: ['Continuous', 2], thick: ['Continuous', 3], hair: ['Continuous', 0], dashed: ['Dash', 1], mediumDashed: ['Dash', 2], dotted: ['Dot', 1], dashDot: ['DashDot', 1], mediumDashDot: ['DashDot', 2], dashDotDot: ['DashDotDot', 1], mediumDashDotDot: ['DashDotDot', 2], slantDashDot: ['SlantDashDot', 2], double: ['Double', 3] };
+  const RLINE = L.table({ thin: ['Continuous', 1], medium: ['Continuous', 2], thick: ['Continuous', 3], hair: ['Continuous', 0], dashed: ['Dash', 1], mediumDashed: ['Dash', 2], dotted: ['Dot', 1], dashDot: ['DashDot', 1], mediumDashDot: ['DashDot', 2], dashDotDot: ['DashDotDot', 1], mediumDashDotDot: ['DashDotDot', 2], slantDashDot: ['SlantDashDot', 2], double: ['Double', 3] });
   const RPAT = Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [v, k]));
   function styleXml(wb, st, id) {
     let x = `<Style ss:ID="${id}"${id === 'Default' ? ' ss:Name="Normal"' : ''}>`;
     const a = st.align || {};
-    const H = { left: 'Left', center: 'Center', right: 'Right', fill: 'Fill', justify: 'Justify', centerContinuous: 'CenterAcrossSelection', distributed: 'Distributed' };
-    const V = { top: 'Top', center: 'Center', justify: 'Justify', distributed: 'Distributed' };
+    const H = L.table({ left: 'Left', center: 'Center', right: 'Right', fill: 'Fill', justify: 'Justify', centerContinuous: 'CenterAcrossSelection', distributed: 'Distributed' });
+    const V = L.table({ top: 'Top', center: 'Center', justify: 'Justify', distributed: 'Distributed' });
     x += `<Alignment${a.h ? ` ss:Horizontal="${H[a.h] || 'Left'}"` : ''} ss:Vertical="${V[a.v] || 'Bottom'}"${a.wrap ? ' ss:WrapText="1"' : ''}${a.shrink ? ' ss:ShrinkToFit="1"' : ''}${a.indent ? ` ss:Indent="${a.indent}"` : ''}${a.rot === 255 ? ' ss:VerticalText="1"' : a.rot ? ` ss:Rotate="${a.rot > 90 ? 90 - a.rot : a.rot}"` : ''}/>`;
     const b = st.border;
     if (b) {
@@ -301,7 +301,7 @@
       x += '</Borders>';
     } else x += '<Borders/>';
     const f = st.font || {};
-    x += `<Font ss:FontName="${esc(L.layout ? L.layout.fontName(wb, f) : f.name || 'Arial')}" x:Family="Swiss" ss:Size="${f.sz || 10}"${f.color && !f.color.auto ? ` ss:Color="${hex(wb, f.color, '#000000')}"` : ''}${f.b ? ' ss:Bold="1"' : ''}${f.i ? ' ss:Italic="1"' : ''}${f.strike ? ' ss:StrikeThrough="1"' : ''}${f.u ? ` ss:Underline="${{ single: 'Single', double: 'Double', singleAccounting: 'SingleAccounting', doubleAccounting: 'DoubleAccounting' }[f.u] || 'Single'}"` : ''}${f.vert ? ` ss:VerticalAlign="${f.vert === 'superscript' ? 'Superscript' : 'Subscript'}"` : ''}/>`;
+    x += `<Font ss:FontName="${esc(L.layout ? L.layout.fontName(wb, f) : f.name || 'Arial')}" x:Family="Swiss" ss:Size="${f.sz || 10}"${f.color && !f.color.auto ? ` ss:Color="${hex(wb, f.color, '#000000')}"` : ''}${f.b ? ' ss:Bold="1"' : ''}${f.i ? ' ss:Italic="1"' : ''}${f.strike ? ' ss:StrikeThrough="1"' : ''}${f.u ? ` ss:Underline="${{ __proto__: null, single: 'Single', double: 'Double', singleAccounting: 'SingleAccounting', doubleAccounting: 'DoubleAccounting' }[f.u] || 'Single'}"` : ''}${f.vert ? ` ss:VerticalAlign="${f.vert === 'superscript' ? 'Superscript' : 'Subscript'}"` : ''}/>`;
     const fl = st.fill;
     if (fl && fl.pattern && fl.pattern !== 'none') x += fl.pattern === 'solid' ? `<Interior ss:Color="${hex(wb, fl.fg, '#FFFFFF')}" ss:Pattern="Solid"/>` : `<Interior ss:Color="${hex(wb, fl.bg, '#FFFFFF')}" ss:Pattern="${RPAT[fl.pattern] || 'Solid'}" ss:PatternColor="${hex(wb, fl.fg, '#000000')}"/>`;
     else x += '<Interior/>';
@@ -389,8 +389,8 @@
       for (const d of sh.dv) {
         if (!d.ranges.length || d.type === 'none') continue;
         const a = d.ranges[0];
-        const T = { list: 'List', whole: 'Whole', decimal: 'Decimal', date: 'Date', time: 'Time', textLength: 'TextLength', custom: 'Custom' }[d.type];
-        const Q = { equal: 'Equal', notEqual: 'NotEqual', greaterThan: 'Greater', lessThan: 'Less', greaterThanOrEqual: 'GreaterOrEqual', lessThanOrEqual: 'LessOrEqual', notBetween: 'NotBetween' }[d.op];
+        const T = { __proto__: null, list: 'List', whole: 'Whole', decimal: 'Decimal', date: 'Date', time: 'Time', textLength: 'TextLength', custom: 'Custom' }[d.type];
+        const Q = { __proto__: null, equal: 'Equal', notEqual: 'NotEqual', greaterThan: 'Greater', lessThan: 'Less', greaterThanOrEqual: 'GreaterOrEqual', lessThanOrEqual: 'LessOrEqual', notBetween: 'NotBetween' }[d.op];
         const two = !d.op || d.op === 'between' || d.op === 'notBetween';
         const fx = (f) => escT(XS.toR1C1(f, a.r1, a.c1).replace(/^=/, /^"/.test(f) || !/[A-Za-z(]/.test(f) ? '' : '='));
         out.push(`<DataValidation xmlns="urn:schemas-microsoft-com:office:excel"><Range>${escT(d.ranges.map((g) => XS.toR1C1(F.rangeName(g), 0, 0).slice(1)).join(','))}</Range><Type>${T}</Type>${Q ? `<Qualifier>${Q}</Qualifier>` : ''}${d.f1 != null ? (two && d.type !== 'list' && d.type !== 'custom' ? `<Min>${fx(d.f1)}</Min>` : `<Value>${fx(d.f1)}</Value>`) : ''}${d.f2 != null ? `<Max>${fx(d.f2)}</Max>` : ''}${d.prompt ? `<InputMessage>${escT(d.prompt)}</InputMessage>` : ''}${d.error ? `<ErrorMessage>${escT(d.error)}</ErrorMessage>` : ''}</DataValidation>`);

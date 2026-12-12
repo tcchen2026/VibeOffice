@@ -64,7 +64,7 @@
   const relsPath = (p) => { const i = p.lastIndexOf('/'); return p.slice(0, i) + '/_rels/' + p.slice(i + 1) + '.rels'; };
 
   /* ---------- colours ---------- */
-  const SYS = { windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' };
+  const SYS = L.table({ windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' });
   const COLOR_TAGS = new Set(['srgbClr', 'schemeClr', 'sysClr', 'prstClr', 'scrgbClr', 'hslClr']);
   function colorEl(parent) { return parent ? Array.from(parent.children).find((c) => COLOR_TAGS.has(c.localName)) || null : null; }
   /** → {c, a} where c is '#hex' or a scheme slot name */
@@ -331,7 +331,7 @@
     const ins = (n, d) => (at(bp, n) != null ? L.round(pt(+at(bp, n)), 3) : d);
     const b0 = o.ins || [7.2, 3.6, 7.2, 3.6];
     o.ins = [ins('lIns', b0[0]), ins('tIns', b0[1]), ins('rIns', b0[2]), ins('bIns', b0[3])];
-    if (at(bp, 'anchor')) o.anchor = { t: 't', ctr: 'ctr', b: 'b', just: 'ctr', dist: 'ctr' }[at(bp, 'anchor')] || 't';
+    if (at(bp, 'anchor')) o.anchor = { __proto__: null, t: 't', ctr: 'ctr', b: 'b', just: 'ctr', dist: 'ctr' }[at(bp, 'anchor')] || 't';
     if (at(bp, 'anchorCtr') != null) o.anchorCtr = bool(at(bp, 'anchorCtr'));
     if (at(bp, 'wrap')) o.wrap = at(bp, 'wrap') !== 'none';
     if (at(bp, 'vert') && at(bp, 'vert') !== 'horz') o.vert = at(bp, 'vert') === 'vert270' ? 'vert270' : 'vert'; else if (at(bp, 'vert') === 'horz') delete o.vert;
@@ -800,7 +800,7 @@
           const tip = at(el, 'tooltip') || undefined;
           if (/hlinksldjump/.test(action)) { const r = partRels[id]; return r ? { slidePath: r.target } : null; }
           const jm = /jump=(\w+)/.exec(action);
-          if (jm) return { action: { nextslide: 'next', previousslide: 'prev', firstslide: 'first', lastslide: 'last', lastslideviewed: 'lastViewed', endshow: 'end' }[jm[1]] || 'next' };
+          if (jm) return { action: { __proto__: null, nextslide: 'next', previousslide: 'prev', firstslide: 'first', lastslide: 'last', lastslideviewed: 'lastViewed', endshow: 'end' }[jm[1]] || 'next' };
           if (/hlinkfile|program|macro|ole/.test(action)) return null;
           if (id && partRels[id] && partRels[id].external) return Object.assign({ url: partRels[id].target }, tip ? { tip } : {});
           return null;
@@ -814,7 +814,7 @@
     function ovrDiff(m, design) {
       if (!m) return null;
       const out = {};
-      for (const k in m) if (m[k] !== (design.clrMap && design.clrMap[k] ? design.clrMap[k] : { bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' }[k] || k)) out[k] = m[k];
+      for (const k in m) if (m[k] !== (design.clrMap && design.clrMap[k] ? design.clrMap[k] : { __proto__: null, bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' }[k] || k)) out[k] = m[k];
       return Object.keys(out).length ? out : null;
     }
     /* style refs (p:style) */
@@ -1123,7 +1123,7 @@
     }
 
     /* ---- table styles ---- */
-    const MED2 = { '{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}': 'accent1', '{21E4AEA4-8DFA-4A89-87EB-49C32662AFE8}': 'accent2', '{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}': 'accent3', '{00A15C55-8517-42AA-B614-E9B94910E393}': 'accent4', '{7DF18680-E054-41AD-8BC1-D1AEF772440D}': 'accent5', '{93296810-A885-4BE3-A3E7-6D5BEEA58F35}': 'accent6', '{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}': 'dk1' };
+    const MED2 = L.table({ '{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}': 'accent1', '{21E4AEA4-8DFA-4A89-87EB-49C32662AFE8}': 'accent2', '{F5AB1C69-6EDB-4FF4-983F-18BD219EF322}': 'accent3', '{00A15C55-8517-42AA-B614-E9B94910E393}': 'accent4', '{7DF18680-E054-41AD-8BC1-D1AEF772440D}': 'accent5', '{93296810-A885-4BE3-A3E7-6D5BEEA58F35}': 'accent6', '{073A0DAA-6AF3-43AB-8588-CEC1D06C72B9}': 'dk1' });
     /** a style part → { fill, bd: {left,right,top,bottom,insideH,insideV}, tx: {b,i,color} } */
     function stylePart(el, ctx) {
       if (!el) return null;
@@ -1243,7 +1243,7 @@
           const tx = Object.assign({ anchor: 't', wrap: true, autofit: 'none', ins: [7.2, 3.6, 7.2, 3.6] }, bodyPr(txb ? kid(txb, 'bodyPr') : null, {}));
           if (pr) {
             tx.ins = [pr.hasAttribute('marL') ? pt(num(pr, 'marL', 91440)) : 7.2, pr.hasAttribute('marT') ? pt(num(pr, 'marT', 45720)) : 3.6, pr.hasAttribute('marR') ? pt(num(pr, 'marR', 91440)) : 7.2, pr.hasAttribute('marB') ? pt(num(pr, 'marB', 45720)) : 3.6];
-            if (at(pr, 'anchor')) tx.anchor = { t: 't', ctr: 'ctr', b: 'b' }[at(pr, 'anchor')] || 't';
+            if (at(pr, 'anchor')) tx.anchor = { __proto__: null, t: 't', ctr: 'ctr', b: 'b' }[at(pr, 'anchor')] || 't';
             // Table text direction belongs to tcPr, not the text body's bodyPr.
             if (pr.hasAttribute('vert')) tx.vert = at(pr, 'vert');
           }
@@ -1596,7 +1596,7 @@
     const sldIds = kids(kid(presX, 'sldIdLst'), 'sldId');
     const slideRefs = sldIds.map(el => ({ el, path: presRels[rid(el)]?.target })).filter(s => s.path);
     const pathToId = new Map();
-    const LAYOUT_MAP = { title: 'title', titleOnly: 'titleOnly', tx: 'text', twoColTx: 'twoText', blank: 'blank', objOnly: 'contentOnly', obj: 'content', twoObj: 'twoContent', fourObj: 'fourContent', txAndObj: 'textContent', objAndTx: 'contentText', txAndTwoObj: 'textTwoContent', twoObjAndTx: 'twoContentText', tbl: 'table', chart: 'chart', txOverObj: 'textOverContent', objOverTx: 'contentOverText', vertTx: 'vertText', vertTitleAndTx: 'vertTitleText', objAndTwoObj: 'contentTwoContent', twoObjAndObj: 'twoContentContent', secHead: 'titleOnly', twoTxTwoObj: 'twoContent', objTx: 'textContent', picTx: 'textContent', txAndChart: 'textContent', chartAndTx: 'contentText', txAndClipArt: 'textContent', clipArtAndTx: 'contentText', txAndMedia: 'textContent', mediaAndTx: 'contentText', dgm: 'content', txOverObj2: 'textOverContent' };
+    const LAYOUT_MAP = L.table({ title: 'title', titleOnly: 'titleOnly', tx: 'text', twoColTx: 'twoText', blank: 'blank', objOnly: 'contentOnly', obj: 'content', twoObj: 'twoContent', fourObj: 'fourContent', txAndObj: 'textContent', objAndTx: 'contentText', txAndTwoObj: 'textTwoContent', twoObjAndTx: 'twoContentText', tbl: 'table', chart: 'chart', txOverObj: 'textOverContent', objOverTx: 'contentOverText', vertTx: 'vertText', vertTitleAndTx: 'vertTitleText', objAndTwoObj: 'contentTwoContent', twoObjAndObj: 'twoContentContent', secHead: 'titleOnly', twoTxTwoObj: 'twoContent', objTx: 'textContent', picTx: 'textContent', txAndChart: 'textContent', chartAndTx: 'contentText', txAndClipArt: 'textContent', clipArtAndTx: 'contentText', txAndMedia: 'textContent', mediaAndTx: 'contentText', dgm: 'content', txOverObj2: 'textOverContent' });
     let n = 0;
     for (const sourceSlide of slideRefs) {
       const sp = sourceSlide.path;
@@ -1860,11 +1860,11 @@
         let dur = 0;
         for (const c of descAll(e, 'cTn')) { const d = at(c, 'dur'); if (d && d !== 'indefinite') dur = Math.max(dur, +d + (num(path(c, 'stCondLst', 'cond'), 'delay', 0) || 0)); }
         const a = { id: L.uid('a'), sid, cls, start: node === 'clickEffect' ? 'click' : node === 'afterEffect' ? 'after' : 'with', dur: dur || 500, delay: cond && at(cond, 'delay') !== 'indefinite' ? num(cond, 'delay', 0) : 0, by: 'all' };
-        const ENTR = { 1: 'appear', 2: 'flyIn', 3: 'blinds', 4: 'box', 5: 'checkerboard', 6: 'circle', 8: 'diamond', 9: 'dissolve', 10: 'fade', 12: 'peekIn', 13: 'plus', 14: 'randomBars', 16: 'split', 18: 'strips', 20: 'wedge', 21: 'wheel', 22: 'wipe', 23: 'zoom', 42: 'ascend', 47: 'descend', 55: 'expand', 49: 'spinner' };
+        const ENTR = L.table({ 1: 'appear', 2: 'flyIn', 3: 'blinds', 4: 'box', 5: 'checkerboard', 6: 'circle', 8: 'diamond', 9: 'dissolve', 10: 'fade', 12: 'peekIn', 13: 'plus', 14: 'randomBars', 16: 'split', 18: 'strips', 20: 'wedge', 21: 'wheel', 22: 'wipe', 23: 'zoom', 42: 'ascend', 47: 'descend', 55: 'expand', 49: 'spinner' });
         if (cls === 'entr' || cls === 'exit') {
           let eff = ENTR[pid];
           if (!eff) { const ae = desc(e, 'animEffect'); eff = ae ? L.anim.fromFilter(at(ae, 'filter')).eff : 'fade'; }
-          if (cls === 'exit') eff = { appear: 'disappear', flyIn: 'flyOut', ascend: 'descend', expand: 'fade', spinner: 'zoom' }[eff] || eff;
+          if (cls === 'exit') eff = { __proto__: null, appear: 'disappear', flyIn: 'flyOut', ascend: 'descend', expand: 'fade', spinner: 'zoom' }[eff] || eff;
           a.eff = eff;
           if (eff === 'flyIn' || eff === 'flyOut') a.dir = L.anim.dirFromSubtype('entr', 'flyIn', sub) || 'b';
           else {
@@ -1874,10 +1874,10 @@
           }
           if (a.eff === 'appear' || a.eff === 'disappear') a.dur = 1;
         } else if (cls === 'emph') {
-          a.eff = { 6: 'growShrink', 8: 'spin', 9: 'transparency', 32: 'teeter', 35: 'blink' }[pid] || 'growShrink';
+          a.eff = { __proto__: null, 6: 'growShrink', 8: 'spin', 9: 'transparency', 32: 'teeter', 35: 'blink' }[pid] || 'growShrink';
           const sc = desc(e, 'by');
           if (a.eff === 'growShrink' && sc) a.amount = Math.round(num(sc, 'x', 150000) / 1000);
-          if (!{ 6: 1, 8: 1, 9: 1, 32: 1, 35: 1 }[pid]) a.amount = 110;
+          if (!{ __proto__: null, 6: 1, 8: 1, 9: 1, 32: 1, 35: 1 }[pid]) a.amount = 110;
           const rc = descAll(e, 'cTn').find((c) => at(c, 'repeatCount'));
           if (rc && at(rc, 'repeatCount') !== 'indefinite') a.repeat = Math.max(1, Math.round(+at(rc, 'repeatCount') / 1000));
         } else {

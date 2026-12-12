@@ -10,7 +10,7 @@
   const S = C.special;
 
   /* ------------------------------------------------------------ number bases */
-  const BITS = { 2: 10, 8: 30, 16: 40 };
+  const BITS = L.table({ 2: 10, 8: 30, 16: 40 });
   /** text in base `b` (10 chars max, two's complement) → number */
   function fromBase(s, b) {
     if (typeof s === 'number') s = String(trunc(s));
@@ -281,8 +281,8 @@
     }
     return null;
   }
-  const toK = (v, k) => ({ C: v + 273.15, cel: v + 273.15, F: (v - 32) * 5 / 9 + 273.15, fah: (v - 32) * 5 / 9 + 273.15, K: v, kel: v, Rank: (v * 5) / 9, Reau: v * 1.25 + 273.15 }[k]);
-  const fromK = (v, k) => ({ C: v - 273.15, cel: v - 273.15, F: (v - 273.15) * 9 / 5 + 32, fah: (v - 273.15) * 9 / 5 + 32, K: v, kel: v, Rank: (v * 9) / 5, Reau: (v - 273.15) * 0.8 }[k]);
+  const toK = (v, k) => ({ __proto__: null, C: v + 273.15, cel: v + 273.15, F: (v - 32) * 5 / 9 + 273.15, fah: (v - 32) * 5 / 9 + 273.15, K: v, kel: v, Rank: (v * 5) / 9, Reau: v * 1.25 + 273.15 }[k]);
+  const fromK = (v, k) => ({ __proto__: null, C: v - 273.15, cel: v - 273.15, F: (v - 273.15) * 9 / 5 + 32, fah: (v - 273.15) * 9 / 5 + 32, K: v, kel: v, Rank: (v * 9) / 5, Reau: (v - 273.15) * 0.8 }[k]);
   def('CONVERT', 3, 3, 'nss', (ctx, v, from, to) => {
     const a = unit(from), b = unit(to);
     if (!a || !b || a.u.cat !== b.u.cat) return E.NA;

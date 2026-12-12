@@ -23,7 +23,7 @@
     a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
     s: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
   });
-  K.KNOWN_NS = Object.freeze({
+  K.KNOWN_NS = Object.freeze({ __proto__: null,
     a: NS.a, r: NS.rel, w: NS.w, p: NS.p, mc: NS.mc,
     wp: 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
     wp14: 'http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing',
@@ -37,7 +37,7 @@
   });
   // Main-part types distinguish templates and macro/slideshow variants even when
   // a file was renamed. These are file-format facts, independent of an app UI.
-  K.formats = Object.freeze(Object.fromEntries([
+  K.formats = Object.freeze(Object.assign(Object.create(null), Object.fromEntries([
     ['docx', 'wordprocessingml.document', 'ms-word.document', false, false],
     ['docm', 'wordprocessingml.document', 'ms-word.document', true, false],
     ['dotx', 'wordprocessingml.template', 'ms-word.template', false, true],
@@ -57,7 +57,7 @@
     return [ext, Object.freeze({ ext, macro, template, family: standard.split('.')[0],
       contentType: stem + (macro ? ext === 'dotm' ? '.macroEnabledTemplate.main+xml' : '.macroEnabled.main+xml' : '.main+xml'),
       mime: stem + (macro ? '.macroEnabled.12' : '') })];
-  })));
+  }))));
   K.variant = (pkg, fallback) => Object.values(K.formats).find(f => f.contentType === pkg?.type(pkg.main))?.ext || fallback;
   K.relationshipType = type => {
     if (type === NS.strictRel + '/extendedProperties') return NS.rel + '/extended-properties';
@@ -85,7 +85,7 @@
         else if (dml && !a.prefix) value = percentage(value);
         else if (word && el.localName === 'tab' && a.localName === 'pos') {
           const measure = /^([-+]?(?:\d+(?:\.\d*)?|\.\d+))(mm|cm|in|pt|pc|pi)$/.exec(value);
-          if (measure) value = String(Math.round(+measure[1] * ({ mm: 1440 / 25.4, cm: 1440 / 2.54, in: 1440, pt: 20, pc: 240, pi: 240 })[measure[2]]));
+          if (measure) value = String(Math.round(+measure[1] * ({ __proto__: null, mm: 1440 / 25.4, cm: 1440 / 2.54, in: 1440, pt: 20, pc: 240, pi: 240 })[measure[2]]));
         }
         if (value !== a.value) { const p = pos.attrs.find(p => p.name === a.name); changes.push({ start: p.start, end: p.end, value: esc(value) }); }
       }
@@ -321,7 +321,7 @@
     return { source: pkg.id, part: start, parts: Array.from(names) };
   };
 
-  const SHARED_SPACE = { sldLayoutId: 'sldMasterId' };
+  const SHARED_SPACE = Object.freeze({ __proto__: null, sldLayoutId: 'sldMasterId' });
   class Identities {
     constructor() { this.spaces = new Map(); this.mapping = new Map(); this.copies = new Map(); }
     canonical(id) { return /^[+-]?\d+$/.test(String(id)) && Number.isSafeInteger(+id) ? String(+id) : String(id); }
@@ -583,7 +583,7 @@
     if (!Object.keys(replacements).length) return xml;
     const tree = K.parse(xml), pos = XML.source.get(tree), slots = K.schema?.types[type];
     if (!slots) throw new Error('No schema order for ' + type);
-    const aliases = Object.fromEntries(['w', 'p', 'a', 's', 'rel'].map(k => [NS[k], 'http://purl.oclc.org/ooxml/' + ({ w: 'wordprocessingml/main', p: 'presentationml/main', a: 'drawingml/main', s: 'spreadsheetml/main', rel: 'officeDocument/relationships' })[k]]));
+    const aliases = Object.fromEntries(['w', 'p', 'a', 's', 'rel'].map(k => [NS[k], 'http://purl.oclc.org/ooxml/' + ({ __proto__: null, w: 'wordprocessingml/main', p: 'presentationml/main', a: 'drawingml/main', s: 'spreadsheetml/main', rel: 'officeDocument/relationships' })[k]]));
     const canonical = name => { for (const [transitional, strict] of Object.entries(aliases)) name = name.replace('{' + strict + '}', '{' + transitional + '}'); return name; };
     const expanded = name => canonical(name.startsWith('{') ? name : '{' + K.schema.namespaces[name.split(':')[0]] + '}' + name.split(':')[1]);
     const strict = Object.values(aliases).includes(tree.namespaceURI);

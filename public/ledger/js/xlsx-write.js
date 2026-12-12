@@ -36,7 +36,7 @@
     vml: 'application/vnd.openxmlformats-officedocument.vmlDrawing',
     vba: 'application/vnd.ms-office.vbaProject',
   };
-  const IMG_CT = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', emf: 'image/x-emf', wmf: 'image/x-wmf', svg: 'image/svg+xml', webp: 'image/webp' };
+  const IMG_CT = L.table({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', tif: 'image/tiff', tiff: 'image/tiff', emf: 'image/x-emf', wmf: 'image/x-wmf', svg: 'image/svg+xml', webp: 'image/webp' });
   const EMU = 12700;
 
   const esc = XML.esc;

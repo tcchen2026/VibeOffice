@@ -245,7 +245,7 @@
       const tree = K.parse('<root xmlns:a="' + N.a + '" xmlns:p="' + N.p + '" xmlns:r="' + N.rel + '">' + xml + '</root>'), shape = kids(tree)[0], parent = parentName ? kids(shape).find(e => e.localName === parentName) : shape;
       if (!parent) return;
       const target = kid(parent, tag);
-      const type = { sp: 'CT_Shape', pic: 'CT_Picture', grpSp: 'CT_GroupShape', graphicFrame: 'CT_GraphicalObjectFrame', cxnSp: 'CT_Connector' }[parent.localName];
+      const type = { __proto__: null, sp: 'CT_Shape', pic: 'CT_Picture', grpSp: 'CT_GroupShape', graphicFrame: 'CT_GraphicalObjectFrame', cxnSp: 'CT_Connector' }[parent.localName];
       const changed = target ? replace(raw(parent), kid(K.parse(raw(parent)), tag), text) : type ? K.merge(raw(parent), { ['{' + N.p + '}' + tag]: text }, 'p:' + type) : K.mergeBag(raw(parent), { __append: [text] });
       if (parent === shape) xml = changed;
       else xml = replace(raw(shape), kid(K.parse(raw(shape)), parentName), changed);

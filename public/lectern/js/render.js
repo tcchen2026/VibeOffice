@@ -130,9 +130,9 @@
     }
     return { paint: 'none', opacity: 1 };
   };
-  R.DASH = {
+  R.DASH = L.table({
     solid: null, sysDot: [1, 1], sysDash: [3, 1], dot: [1, 2], dash: [4, 3], dashDot: [4, 3, 1, 3], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3], lgDashDotDot: [8, 3, 1, 3, 1, 3], sysDashDot: [3, 1, 1, 1], sysDashDotDot: [3, 1, 1, 1, 1, 1],
-  };
+  });
   R.dashArray = (dash, w) => { const d = R.DASH[dash]; return d ? d.map((v) => L.round(v * Math.max(w, 0.75), 2)).join(' ') : null; };
   const marker = (defs, end, color, lw, isHead) => L.geom.marker(defs, end, color, lw, isHead);   // common/geometry.js
   R.shadowCSS = (sh, design) => {
@@ -150,7 +150,7 @@
   };
 
   /* ---------- text ---------- */
-  const ALIGN = { l: 'left', ctr: 'center', r: 'right', just: 'justify', dist: 'justify', justLow: 'justify', thaiDist: 'justify' };
+  const ALIGN = L.table({ l: 'left', ctr: 'center', r: 'right', just: 'justify', dist: 'justify', justLow: 'justify', thaiDist: 'justify' });
   R.ALIGN = ALIGN;
   function numberText(scheme, n) {
     switch (scheme) {
@@ -430,7 +430,7 @@
       if (opts.interactive) p.setAttribute('pointer-events', filled && (hasFill || sh.tx) ? 'visiblePainted' : 'stroke');
       g.appendChild(p);
       if (filled && hasFill && part.fill !== 'norm') {
-        const o = { darken: ['#000', 0.4], darkenLess: ['#000', 0.2], lighten: ['#fff', 0.4], lightenLess: ['#fff', 0.2] }[part.fill];
+        const o = { __proto__: null, darken: ['#000', 0.4], darkenLess: ['#000', 0.2], lighten: ['#fff', 0.4], lightenLess: ['#fff', 0.2] }[part.fill];
         if (o) g.appendChild(s('path', { d: part.d, fill: o[0], 'fill-opacity': o[1] * (paint.opacity || 1), stroke: 'none', 'pointer-events': 'none' }));
       }
       if (opts.interactive && part.stroke && (!filled || !hasFill)) {
@@ -594,7 +594,7 @@
 
   /* content-placeholder icon palette (2003) */
   /* what a picture that can't be shown is (pptx-read.js, frames.js), in the UI's language */
-  const MISSING = { Picture: L.N('Picture'), 'Embedded object': L.N('Embedded object'), Ink: L.N('Ink'), '3-D model': L.N('3-D model'), 'New chart': L.N('New chart'), IntelliArt: L.N('IntelliArt'), Diagram: L.N('Diagram') };
+  const MISSING = L.table({ Picture: L.N('Picture'), 'Embedded object': L.N('Embedded object'), Ink: L.N('Ink'), '3-D model': L.N('3-D model'), 'New chart': L.N('New chart'), IntelliArt: L.N('IntelliArt'), Diagram: L.N('Diagram') });
   const missingText = (label) => (/^Linked picture: /.test(label || '') ? L.t('Linked picture: {0}', label.slice(16)) : L.t(MISSING[label] || label || 'Picture'));
   const CONTENT_ICONS = [['table', 'Insert Table'], ['chart', 'Insert Chart'], ['clipart', 'Insert Clip Art'], ['picture', 'Insert Picture'], ['diagram', 'Insert Diagram or Organization Chart'], ['media', 'Insert Media Clip']];
 

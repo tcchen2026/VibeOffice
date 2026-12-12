@@ -263,12 +263,12 @@
     if (f.i) box.style.fontStyle = 'italic';
     if (f.color) box.style.color = f.color;
     if (text != null) {
-      box.style.textAlign = { l: 'left', ctr: 'center', r: 'right', just: 'justify' }[d.align || 'l'] || 'left';
+      box.style.textAlign = { __proto__: null, l: 'left', ctr: 'center', r: 'right', just: 'justify' }[d.align || 'l'] || 'left';
       box.textContent = text;
       return box;
     }
     for (const para of p.paras) {
-      const pe = h('div', { style: 'text-align:' + ({ l: 'left', ctr: 'center', r: 'right', just: 'justify' }[para.algn] || 'left') });
+      const pe = h('div', { style: 'text-align:' + ({ __proto__: null, l: 'left', ctr: 'center', r: 'right', just: 'justify' }[para.algn] || 'left') });
       if (!para.runs.length) pe.appendChild(h('br'));
       for (const r of para.runs) {
         if (r.t === '\n') { pe.appendChild(h('br')); continue; }

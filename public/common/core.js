@@ -14,6 +14,11 @@
   L.APP_NAME = L.APP_NAME || named.appName || 'VibeOffice';
   L.APP = L.APP || L.APP_NAME;
 
+  /* A name in a file can be any string, including constructor and __proto__.
+     Use a dictionary for collected data and a frozen table for fixed lookups. */
+  L.dict = entries => Object.assign(Object.create(null), entries);
+  L.table = entries => Object.freeze(L.dict(entries));
+
   /* ---------- DOM ---------- */
   /* the text h() puts in the UI is shown in the UI's language (common/i18n.js): text, these attributes and string
      children whose whole text has a translation */
@@ -74,12 +79,12 @@
   L.round = (v, d) => { const m = Math.pow(10, d == null ? 2 : d); return Math.round(v * m) / m; };
   L.debounce = (fn, ms) => { let t; return function (...a) { clearTimeout(t); t = setTimeout(() => fn.apply(this, a), ms); }; };
   L.rafThrottle = (fn) => { let q = false, args; return function (...a) { args = a; if (q) return; q = true; requestAnimationFrame(() => { q = false; fn.apply(this, args); }); }; };
-  L.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  L.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ __proto__: null, '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   /* text for XML content or an attribute; tabs and line breaks as character references, which an attribute would
      otherwise turn into spaces (a form field's help text, a picture's alt text) */
   L.xesc = (s) => String(s == null ? '' : s)
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '')
-    .replace(/[&<>"\t\n\r]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\t': '&#9;', '\n': '&#10;', '\r': '&#13;' }[c]));
+    .replace(/[&<>"\t\n\r]/g, (c) => ({ __proto__: null, '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\t': '&#9;', '\n': '&#10;', '\r': '&#13;' }[c]));
   L.isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
   /** iOS or Android (an iPad says it is a Mac, but has a touch screen) */
   L.isMobile = typeof navigator !== 'undefined' && (/Android|iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
@@ -213,12 +218,12 @@
     }
     return C.rgbToHex(r, g, b);
   };
-  C.PRESET = {
+  C.PRESET = L.table({
     black: '#000000', white: '#FFFFFF', red: '#FF0000', green: '#008000', blue: '#0000FF', yellow: '#FFFF00', cyan: '#00FFFF', magenta: '#FF00FF',
     gray: '#808080', grey: '#808080', silver: '#C0C0C0', maroon: '#800000', navy: '#000080', olive: '#808000', purple: '#800080', teal: '#008080', lime: '#00FF00',
     orange: '#FFA500', darkBlue: '#00008B', darkRed: '#8B0000', darkGreen: '#006400', ltGray: '#D3D3D3', dkGray: '#A9A9A9', lightGray: '#D3D3D3', darkGray: '#A9A9A9',
     gold: '#FFD700', pink: '#FFC0CB', brown: '#A52A2A', indigo: '#4B0082', violet: '#EE82EE', tan: '#D2B48C', beige: '#F5F5DC', lavender: '#E6E6FA', coral: '#FF7F50',
-  };
+  });
   /* Office 2003 standard colour grid (the 40-swatch palette) */
   C.STANDARD = [
     '#000000', '#993300', '#333300', '#003300', '#003366', '#000080', '#333399', '#333333',
@@ -474,11 +479,11 @@
   L.readAsText = (blob) => blob.text ? blob.text() : new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(blob); });
   L.blobToDataURL = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
   L.loadImage = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('image load failed')); i.src = src; });
-  L.extToMime = (ext) => ({
+  L.extToMime = (ext) => ({ __proto__: null,
     png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', jpe: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', webp: 'image/webp',
     tif: 'image/tiff', tiff: 'image/tiff', emf: 'image/x-emf', wmf: 'image/x-wmf', ico: 'image/x-icon',
   }[String(ext || '').toLowerCase()] || 'application/octet-stream');
-  L.mimeToExt = (m) => ({ 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/gif': 'gif', 'image/bmp': 'bmp', 'image/svg+xml': 'svg', 'image/webp': 'webp', 'image/tiff': 'tiff', 'image/x-emf': 'emf', 'image/x-wmf': 'wmf' }[m] || 'png');
+  L.mimeToExt = (m) => ({ __proto__: null, 'image/png': 'png', 'image/jpeg': 'jpeg', 'image/gif': 'gif', 'image/bmp': 'bmp', 'image/svg+xml': 'svg', 'image/webp': 'webp', 'image/tiff': 'tiff', 'image/x-emf': 'emf', 'image/x-wmf': 'wmf' }[m] || 'png');
 
   /** pixel size and resolution of a PNG / JPEG / GIF / BMP from its header: {w, h, dpiX, dpiY} or null */
   L.imageSize = function (b) {
@@ -590,7 +595,7 @@
   L.DATE_FORMATS = ['datetime1', 'datetime2', 'datetime3', 'datetime4', 'datetime5', 'datetime6', 'datetime7', 'datetime8', 'datetime9', 'datetime10', 'datetime11', 'datetime12', 'datetime13'];
 
   /* ---------- fonts ---------- */
-  const FONT_FALLBACK = {
+  const FONT_FALLBACK = L.table({
     'arial': '"Arimo","Liberation Sans",Helvetica,sans-serif',
     'arial black': '"Arial Black","Arimo",sans-serif',
     'arial narrow': '"Arial Narrow","Arimo",sans-serif',
@@ -628,11 +633,11 @@
     'franklin gothic medium': '"Libre Franklin",Arial,"Arimo",sans-serif',
     'wingdings': '"Segoe UI Symbol",sans-serif',
     'symbol': '"Segoe UI Symbol",serif',
-  };
+  });
   /* East Asian fonts (docs/i18n.md, Fonts): Office's names in English and as Japanese, Korean and Chinese Office
      write them, and the common open-source Chinese families, each with the fonts a Mac, Windows or Linux computer has
      in their place. None is vendored (several megabytes each, in every offline install). [English name, stack, other names] */
-  const CJK_STACKS = {
+  const CJK_STACKS = L.table({
     jpSerif: '"Yu Mincho","YuMincho","Hiragino Mincho ProN","Hiragino Mincho Pro","Noto Serif CJK JP","Noto Serif JP","IPAexMincho","IPAMincho",serif',
     jpSans: '"Yu Gothic","YuGothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Meiryo","Noto Sans CJK JP","Noto Sans JP","IPAexGothic","IPAGothic",sans-serif',
     krSerif: '"Batang","AppleMyungjo","Noto Serif CJK KR","Noto Serif KR","UnBatang",serif',
@@ -644,7 +649,7 @@
     /* Source Han and Noto CJK are the same designs: each stands in for the other first */
     scOpenSerif: '"Source Han Serif SC","Noto Serif CJK SC","Noto Serif SC","SimSun","Songti SC","STSong","AR PL UMing CN",serif',
     scOpenSans: '"Source Han Sans SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","DengXian","PingFang SC","Hiragino Sans GB","WenQuanYi Micro Hei",sans-serif',
-  };
+  });
   const CJK = [['MS Mincho', 'jpSerif', 'ＭＳ 明朝'], ['MS PMincho', 'jpSerif', 'ＭＳ Ｐ明朝'], ['MS Gothic', 'jpSans', 'ＭＳ ゴシック'], ['MS PGothic', 'jpSans', 'ＭＳ Ｐゴシック'],
     ['MS UI Gothic', 'jpSans'], ['Yu Mincho', 'jpSerif', '游明朝'], ['Yu Gothic', 'jpSans', '游ゴシック'], ['Yu Gothic UI', 'jpSans'], ['Yu Gothic Light', 'jpSans', '游ゴシック Light'],
     ['Meiryo', 'jpSans', 'メイリオ'], ['Meiryo UI', 'jpSans'], ['HG Mincho E', 'jpSerif', 'HG明朝E'], ['HG Gothic E', 'jpSans', 'HGゴシックE'],
@@ -671,14 +676,14 @@
       { alt, family, pitch }, for a font we have no stand-in of our own for */
   L.fontHints = new Map();
   /* Word's stand-in for a missing font of a kind: a serif face for roman, a fixed-pitch one for modern */
-  const BY_FAMILY = { roman: 'times new roman', modern: 'courier new', swiss: 'arial' };
+  const BY_FAMILY = L.table({ roman: 'times new roman', modern: 'courier new', swiss: 'arial' });
   const hinted = (k, depth) => {
     const h = L.fontHints.get(k);
     if (!h || depth > 2) return null;
     const alt = h.alt && L.fontKey(h.alt);
     if (alt && alt !== k && (FONT_FALLBACK[alt] || CJK_BY.has(alt) || L.fontHints.has(alt))) return `"${h.alt}",` + (hinted(alt, depth + 1) || L.fontStack(h.alt).replace(/^"[^"]*",/, ''));
     const fam = h.pitch === 'fixed' ? 'courier new' : BY_FAMILY[h.family];
-    return fam ? `"${{ 'times new roman': 'Times New Roman', 'courier new': 'Courier New', arial: 'Arial' }[fam]}",${FONT_FALLBACK[fam]}` : null;
+    return fam ? `"${{ __proto__: null, 'times new roman': 'Times New Roman', 'courier new': 'Courier New', arial: 'Arial' }[fam]}",${FONT_FALLBACK[fam]}` : null;
   };
   L.fontStack = function (name, ea) {
     if (!name) return ea ? L.fontStack(ea) : 'Arial,"Arimo",sans-serif';
@@ -768,7 +773,7 @@
   const uiLang = typeof document !== 'undefined' ? (document.documentElement.getAttribute('lang') || 'en') : 'en';
   L.FONT_LIST = ['Aptos', 'Aptos Display', 'Aptos Narrow', 'Arial', 'Arial Black', 'Calibri', 'Calibri Light', 'Cambria', 'Century Gothic', 'Comic Sans MS', 'Consolas',
     'Courier New', 'Garamond', 'Georgia', 'Impact', 'Palatino Linotype', 'Segoe UI', 'Symbol', 'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Wingdings']
-    .concat({ ja: ['游明朝', '游ゴシック', 'ＭＳ 明朝', 'ＭＳ ゴシック', 'ＭＳ Ｐ明朝', 'ＭＳ Ｐゴシック', 'メイリオ'], ko: ['맑은 고딕', '바탕', '바탕체', '굴림', '굴림체', '돋움', '돋움체', '궁서'],
+    .concat({ __proto__: null, ja: ['游明朝', '游ゴシック', 'ＭＳ 明朝', 'ＭＳ ゴシック', 'ＭＳ Ｐ明朝', 'ＭＳ Ｐゴシック', 'メイリオ'], ko: ['맑은 고딕', '바탕', '바탕체', '굴림', '굴림체', '돋움', '돋움체', '궁서'],
       'zh-CN': ['宋体', '新宋体', '黑体', '楷体', '仿宋', '等线', '微软雅黑', '文泉驿微米黑', '思源黑体', '思源宋体',
         'Noto Sans CJK SC', 'Noto Sans SC', 'Noto Serif CJK SC', 'Noto Serif SC'], 'zh-Hant': ['新細明體', '細明體', '標楷體', '微軟正黑體'] }[uiLang] || []);
   /** the Font box list in Office's sections: Theme Fonts (the document's heading and body fonts),
@@ -824,11 +829,11 @@
       if (code >= 0x96 && code <= 0x9d) return '●';
       if (code >= 0x9e && code <= 0xa5) return '■';
       if (code >= 0xa6 && code <= 0xad) return '◆';
-      return { 0x50: '✓', 0x4f: '✗', 0x51: '☒', 0x52: '☑', 0xe9: '★', 0xea: '★' }[code] || '•';
+      return { __proto__: null, 0x50: '✓', 0x4f: '✗', 0x51: '☒', 0x52: '☑', 0xe9: '★', 0xea: '★' }[code] || '•';
     }
-    if (/^wingdings\s*3/.test(f)) return { 0x7d: '►', 0x84: '►', 0x75: '►', 0x71: '◄', 0x70: '▲', 0x72: '▼', 0xc6: '➔', 0xc7: '⬅' }[code] || '▸';
+    if (/^wingdings\s*3/.test(f)) return { __proto__: null, 0x7d: '►', 0x84: '►', 0x75: '►', 0x71: '◄', 0x70: '▲', 0x72: '▼', 0xc6: '➔', 0xc7: '⬅' }[code] || '▸';
     if (f.startsWith('wingdings')) {
-      const m = { 'l': '●', 'n': '■', 'q': '❑', 'u': '◆', 'v': '❖', 'Ø': '➢', 'ü': '✓', '§': '▪', 'o': '❍', 'p': '□', 'w': '⬥', 'Ü': '➢', 'à': '➔', 'è': '➜', 'Þ': '➝', 'ð': '⇨', 'ª': '✦', '¨': '◻' };
+      const m = L.table({ 'l': '●', 'n': '■', 'q': '❑', 'u': '◆', 'v': '❖', 'Ø': '➢', 'ü': '✓', '§': '▪', 'o': '❍', 'p': '□', 'w': '⬥', 'Ü': '➢', 'à': '➔', 'è': '➜', 'Þ': '➝', 'ð': '⇨', 'ª': '✦', '¨': '◻' });
       return m[own] || '•';
     }
     if (f === 'symbol') {

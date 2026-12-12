@@ -330,7 +330,7 @@
     const rev = (el, move) => Object.assign({ author: at(el, 'author') || 'Unknown', date: at(el, 'date') || '', id: num(el, 'id', 0) }, move ? { move: true } : {});
 
     /* ---- paragraph properties ---- */
-    const JC = { start: 'left', end: 'right', left: 'left', right: 'right', center: 'center', both: 'both', distribute: 'distribute', justify: 'both', lowKashida: 'both', mediumKashida: 'both', highKashida: 'both', thaiDistribute: 'distribute' };
+    const JC = L.table({ start: 'left', end: 'right', left: 'left', right: 'right', center: 'center', both: 'both', distribute: 'distribute', justify: 'both', lowKashida: 'both', mediumKashida: 'both', highKashida: 'both', thaiDistribute: 'distribute' });
     function pPr(el) {
       const p = {};
       if (!el) return p;
@@ -351,7 +351,7 @@
           }
           case 'pBdr': p.borders = borders(c, ['top', 'left', 'bottom', 'right', 'between', 'bar']); break;
           case 'shd': { const s = shd(c); if (s) p.shd = s; break; }
-          case 'tabs': p.tabs = kids(c, 'tab').map((t) => ({ pos: tw(at(t, 'pos')), al: { start: 'left', end: 'right' }[at(t, 'val')] || at(t, 'val') || 'left', leader: at(t, 'leader') && at(t, 'leader') !== 'none' ? at(t, 'leader') : undefined })); break;
+          case 'tabs': p.tabs = kids(c, 'tab').map((t) => ({ pos: tw(at(t, 'pos')), al: { __proto__: null, start: 'left', end: 'right' }[at(t, 'val')] || at(t, 'val') || 'left', leader: at(t, 'leader') && at(t, 'leader') !== 'none' ? at(t, 'leader') : undefined })); break;
           case 'spacing': {
             const s = {};
             if (at(c, 'before') != null) s.b = tw(at(c, 'before'));
@@ -480,7 +480,7 @@
     }
     /* map defaults to the canonical ids the engine uses */
     const rename = {};
-    const CANON = { paragraph: 'Normal', character: 'DefaultParagraphFont', table: 'TableNormal', numbering: 'NoList' };
+    const CANON = L.table({ paragraph: 'Normal', character: 'DefaultParagraphFont', table: 'TableNormal', numbering: 'NoList' });
     const haveDefault = {};
     /* one default per type (files may mark several): the canonical id wins, otherwise the first one */
     for (const ty in CANON) if (imported[CANON[ty]] && imported[CANON[ty]].type === ty && imported[CANON[ty]].isDefault) haveDefault[ty] = true;
@@ -1143,7 +1143,7 @@
           case 'tblBorders': o.borders = borders(c, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']); break;
           case 'shd': { const s = shd(c); if (s) o.shd = s; break; }
           case 'tblLayout': o.layout = at(c, 'type') || 'autofit'; break;
-          case 'tblCellMar': { const m = {}; for (const k of kids(c)) { const n = { left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.cellMar = m; break; }
+          case 'tblCellMar': { const m = {}; for (const k of kids(c)) { const n = { __proto__: null, left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.cellMar = m; break; }
           case 'tblCellSpacing': o.spacing = tw(at(c, 'w')); break;
           case 'tblLook': {
             const v = at(c, 'val');
@@ -1177,7 +1177,7 @@
           case 'tcBorders': o.borders = borders(c, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV', 'tl2br', 'tr2bl']); break;
           case 'shd': { const s = shd(c); if (s) o.shd = s; break; }
           case 'noWrap': o.noWrap = bool(c); break;
-          case 'tcMar': { const m = {}; for (const k of kids(c)) { const n = { left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.mar = m; break; }
+          case 'tcMar': { const m = {}; for (const k of kids(c)) { const n = { __proto__: null, left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.mar = m; break; }
           case 'textDirection': o.textDir = at(c, 'val'); break;
           case 'vAlign': o.vAlign = at(c, 'val') === 'both' ? 'center' : at(c, 'val'); break;
           case 'hideMark': o.hideMark = true; break;
@@ -1677,7 +1677,7 @@
       const defSz = opts && opts.defSz;
       for (const ap of kids(txb, 'p')) {
         const ppr = kid(ap, 'pPr');
-        const jc = { l: 'left', ctr: 'center', r: 'right', just: 'both' }[at(ppr, 'algn')] || 'center';
+        const jc = { __proto__: null, l: 'left', ctr: 'center', r: 'right', just: 'both' }[at(ppr, 'algn')] || 'center';
         const p = D.para([], { jc, sp: { a: 0, b: 0, line: 0.9, rule: 'auto' } });
         /* the paragraph's indents, spacing (a share of its text size) and bullet, as the drawing has them */
         const lnPct = X.path(ppr, 'lnSpc', 'spcPct');
@@ -1741,8 +1741,8 @@
     }
     /* VML shape types seen so far (a <v:shapetype> is usually defined once and referenced afterwards) */
     const vmlTypes = new Map();
-    const VML_ARROW = { block: 'triangle', classic: 'stealth', open: 'arrow', oval: 'oval', diamond: 'diamond' };
-    const VML_DASH = { solid: 'solid', dot: 'sysDot', dash: 'dash', dashdot: 'dashDot', longdash: 'lgDash', longdashdot: 'lgDashDot', longdashdotdot: 'lgDashDotDot', shortdash: 'sysDash', shortdot: 'sysDot', shortdashdot: 'sysDashDot', shortdashdotdot: 'sysDashDotDot', '1 1': 'sysDot', '3 1': 'sysDash' };
+    const VML_ARROW = L.table({ block: 'triangle', classic: 'stealth', open: 'arrow', oval: 'oval', diamond: 'diamond' });
+    const VML_DASH = L.table({ solid: 'solid', dot: 'sysDot', dash: 'dash', dashdot: 'dashDot', longdash: 'lgDash', longdashdot: 'lgDashDot', longdashdotdot: 'lgDashDotDot', shortdash: 'sysDash', shortdot: 'sysDot', shortdashdot: 'sysDashDot', shortdashdotdot: 'sysDashDotDot', '1 1': 'sysDot', '3 1': 'sysDash' });
     const vBool = (v, d) => (v == null ? d : !/^(f|false|0|off)$/i.test(v));
     function vmlType(s) {
       const t = (at(s, 'type') || '').replace(/^#/, '');
@@ -1750,11 +1750,11 @@
     }
     /** fill of a VML element ({t:'none'} when unfilled) */
     /* VML's Word border types (w10:bordertop type) by their WordprocessingML names */
-    const W10_BORDER = { dot: 'dotted', dash: 'dashed', dashDotDot: 'dotDotDash', hairline: 'single', dashedSmall: 'dashSmallGap',
+    const W10_BORDER = L.table({ dot: 'dotted', dash: 'dashed', dashDotDot: 'dotDotDash', hairline: 'single', dashedSmall: 'dashSmallGap',
       thinThickSmall: 'thinThickSmallGap', thickThinSmall: 'thickThinSmallGap', thickBetweenThinSmall: 'thinThickThinSmallGap',
       thinThick: 'thinThickMediumGap', thickThin: 'thickThinMediumGap', thickBetweenThin: 'thinThickThinMediumGap',
       thinThickLarge: 'thinThickLargeGap', thickThinLarge: 'thickThinLargeGap', thickBetweenThinLarge: 'thinThickThinLargeGap',
-      HTMLOutset: 'outset', HTMLInset: 'inset' };
+      HTMLOutset: 'outset', HTMLInset: 'inset' });
     function vmlFill(s, def) {
       const ty = vmlType(s);
       const filled = vBool(at(s, 'filled'), ty ? vBool(at(ty, 'filled'), def) : def);
@@ -1818,8 +1818,8 @@
         }
         if (Object.keys(sides).length) it.sides = sides;
       } else {
-        let geom = { rect: 'rect', roundrect: 'roundRect', oval: 'ellipse', line: 'line', arc: 'arc' }[s.localName] || 'rect';
-        if (s.localName === 'shape') geom = { 1: 'rect', 2: 'roundRect', 3: 'ellipse', 4: 'diamond', 5: 'triangle', 6: 'rtTriangle', 9: 'hexagon', 10: 'octagon', 13: 'rightArrow', 32: 'straightConnector1', 33: 'bentConnector2', 34: 'bentConnector3', 35: 'bentConnector4', 37: 'curvedConnector2', 38: 'curvedConnector3', 20: 'line', 66: 'leftArrow', 67: 'downArrow', 68: 'upArrow', 183: 'sun', 184: 'moon', 96: 'smileyFace', 74: 'heart', 12: 'star5' }[spt] || 'rect';
+        let geom = { __proto__: null, rect: 'rect', roundrect: 'roundRect', oval: 'ellipse', line: 'line', arc: 'arc' }[s.localName] || 'rect';
+        if (s.localName === 'shape') geom = { __proto__: null, 1: 'rect', 2: 'roundRect', 3: 'ellipse', 4: 'diamond', 5: 'triangle', 6: 'rtTriangle', 9: 'hexagon', 10: 'octagon', 13: 'rightArrow', 32: 'straightConnector1', 33: 'bentConnector2', 34: 'bentConnector3', 35: 'bentConnector4', 37: 'curvedConnector2', 38: 'curvedConnector3', 20: 'line', 66: 'leftArrow', 67: 'downArrow', 68: 'upArrow', 183: 'sun', 184: 'moon', 96: 'smileyFace', 74: 'heart', 12: 'star5' }[spt] || 'rect';
         const isText = spt === '202' || !!tb;
         it = { t: 'shape', w: w || 72, h: h || 36, geom, fill: vmlFill(s, geom !== 'line'), line: vmlLine(s, true) };
         /* a freeform: its own path (or its shape type's), when no preset stands for it */

@@ -551,7 +551,7 @@
       const s = LY.scale(), colLeft = (frame.el.getBoundingClientRect().left - pg.el.getBoundingClientRect().left) / s;
       if (f.hAnchor === 'page') { x0 = -colLeft; aw = pg.W; } else { x0 = pg.bodyLeft - colLeft; aw = pg.bodyW; }
     }
-    const xa = { left: 0, inside: 0, center: (aw - w) / 2, right: aw - w, outside: aw - w };
+    const xa = L.table({ left: 0, inside: 0, center: (aw - w) / 2, right: aw - w, outside: aw - w });
     const left = x0 + (f.xAlign && xa[f.xAlign] != null ? xa[f.xAlign] : px((f.x || 0) - shift));
     /* the text goes beside it on the side with more room */
     const onRight = left + w / 2 > colW / 2;
@@ -579,14 +579,14 @@
     let ax0 = (hr.left - wr.left) / scale, aw = host.clientWidth || (pg ? pg.bodyW : 0);
     if (pr && (fp.hAnchor === 'page' || (!fp.hAnchor && (typeof fp.x === 'number' || fp.xAlign)))) { ax0 = (pr.left - wr.left) / scale; aw = pg.W; }
     else if (pr && fp.hAnchor === 'margin') { ax0 = (pr.left - wr.left) / scale + pg.bodyLeft; aw = pg.bodyW; }
-    const xa = { left: 0, inside: 0, center: (aw - bw) / 2, right: aw - bw, outside: aw - bw };
+    const xa = L.table({ left: 0, inside: 0, center: (aw - bw) / 2, right: aw - bw, outside: aw - bw });
     const x = ax0 + (fp.xAlign && xa[fp.xAlign] != null ? xa[fp.xAlign] : fp.x ? px(fp.x) : 0);
     let y;
     if (pr && frameOnPage(fp)) {
       const s = pg.sect || {};
       let ay0 = (pr.top - wr.top) / scale, ah = pg.H;
       if (fp.vAnchor === 'margin') { const mt = px(Math.abs(s.mt || 0)), mb = px(Math.abs(s.mb || 0)); ay0 += mt; ah = pg.H - mt - mb; }
-      const ya = { top: 0, inside: 0, center: (ah - bh) / 2, bottom: ah - bh, outside: ah - bh };
+      const ya = L.table({ top: 0, inside: 0, center: (ah - bh) / 2, bottom: ah - bh, outside: ah - bh });
       y = ay0 + (fp.yAlign && ya[fp.yAlign] != null ? ya[fp.yAlign] : fp.y ? px(fp.y) : 0);
     } else y = fp.y ? px(fp.y) : 0;
     box.style.left = L.round(x, 2) + 'px';
@@ -1068,7 +1068,7 @@
   LY.dynField = function (ty, fmt, page, instr) {
     if (!page) return '1';
     if (ty === 'STYLEREF') return page.body && page.body.querySelector('.p') ? LY.styleRefOnPage(page, instr || '') : '';
-    const f = { Arabic: 'decimal', ROMAN: 'upperRoman', roman: 'lowerRoman', ALPHABETIC: 'upperLetter', alphabetic: 'lowerLetter', Ordinal: 'ordinal', CardText: 'cardinalText', OrdText: 'ordinalText' }[fmt];
+    const f = { __proto__: null, Arabic: 'decimal', ROMAN: 'upperRoman', roman: 'lowerRoman', ALPHABETIC: 'upperLetter', alphabetic: 'lowerLetter', Ordinal: 'ordinal', CardText: 'cardinalText', OrdText: 'ordinalText' }[fmt];
     if (ty === 'PAGE') return D.fmtNum(page.numVal, f || page.numFmt || 'decimal');
     if (ty === 'NUMPAGES') return D.fmtNum(fieldCounts ? fieldCounts.total : 1, f || 'decimal');
     if (ty === 'SECTIONPAGES') return D.fmtNum(fieldCounts && fieldCounts.sections[page.si] || 1, f || 'decimal');

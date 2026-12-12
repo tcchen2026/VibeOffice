@@ -165,7 +165,7 @@
   };
   P.mutations = Object.freeze({ text: 'keep', geometry: 'update', crop: 'replace crop', shadow: 'replace outerShdw', picture: 'conversion', duplicate: 'remap', delete: 'drop', undo: 'restore' });
   P.anims = slide => JSON.stringify(slide.anims || []);
-  P.mediaType = (pkg, part) => ({ avi: 'video/x-msvideo', mp3: 'audio/mpeg', mp4: 'video/mp4', wav: 'audio/wav', wmv: 'video/x-ms-wmv', wma: 'audio/x-ms-wma', mov: 'video/quicktime' })[part.split('.').pop().toLowerCase()];
+  P.mediaType = (pkg, part) => ({ __proto__: null, avi: 'video/x-msvideo', mp3: 'audio/mpeg', mp4: 'video/mp4', wav: 'audio/wav', wmv: 'video/x-ms-wmv', wma: 'audio/x-ms-wma', mov: 'video/quicktime' })[part.split('.').pop().toLowerCase()];
   P.isMedia = el => all(el).some(e => ['videoFile', 'audioFile', 'wavAudioFile', 'audioCd'].includes(e.localName) || e.localName === 'media' && /powerpoint/.test(e.namespaceURI || ''));
   P.originalShapes = function (pkg, part) {
     const tree = pkg.xml(part), map = new Map();
