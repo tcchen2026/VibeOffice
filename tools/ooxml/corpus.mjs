@@ -34,6 +34,7 @@ export async function corpus(app, argv = process.argv.slice(2)) {
     const start = performance.now();
     page = await openPage(app, { timeout, persistence: false, automated: true, init });
     page.startMs = performance.now() - start;
+    if (deterministic && app === 'lectern') await page.evaluate('corpusTest.fonts()');
     await page.evaluate(helper);
   };
   try {

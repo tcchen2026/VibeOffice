@@ -86,6 +86,12 @@
     const sha = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(sha), x => x.toString(16).padStart(2, '0')).join('');
   }
+  // fonts.ready alone only waits for faces already requested. A canvas can be
+  // the first requester when Lectern fits a diagram to its text during read.
+  async function fonts() {
+    await Promise.all(Array.from(document.fonts, face => face.load()));
+    await document.fonts.ready;
+  }
   if (typeof module !== 'undefined') module.exports = { install, canonical, digest };
-  else root.corpusTest = { install, digest };
+  else root.corpusTest = { install, digest, fonts };
 })(globalThis);

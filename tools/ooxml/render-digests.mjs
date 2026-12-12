@@ -6,6 +6,7 @@ import { ROWS } from '../../tests/lib/lines.mjs';
 import { openPage } from './cdp.mjs';
 
 async function render(app, name, data, rows) {
+  await corpusTest.fonts();
   corpusTest.reset(name + '/render');
   const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
   const digest = corpusTest.digest;
