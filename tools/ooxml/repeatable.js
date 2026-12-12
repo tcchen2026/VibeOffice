@@ -27,10 +27,11 @@
       // scenarios would make the next read lose its preservation baseline.
       seed = 2166136261;
       for (const c of key) seed = Math.imul(seed ^ c.codePointAt(0), 16777619) >>> 0;
-      let id = 0, nid = 1;
+      let id = 0, nid = 1, diagram = 0;
       const L = root.L;
       L.uid = p => (p || 'i') + time.toString(36).slice(-4) + (id++).toString(36) + Math.random().toString(36).slice(2, 6);
       if (L.D?.nid) L.D.nid = () => nid++;
+      if (L.smartart?.newId) L.smartart.newId = () => 'i' + time.toString(36) + (diagram++).toString(36);
       L.media?.clear();
       L.chart?.src?.clear();
     };

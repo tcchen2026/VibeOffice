@@ -28,10 +28,11 @@ test('model digest retains workbook comments, sparse cells, byte arrays, back re
 test('deterministic clock and IDs in a disposable worker are independent of the previous file', () => {
   const r = spawnSync(process.execPath, ['-e', `
     const reset = require('./tools/ooxml/repeatable.js').install();
-    global.L = { D: { nid() {} } };
+    let diagramId = 0;
+    global.L = { D: { nid() {} }, smartart: { newId: () => ++diagramId } };
     const read = key => {
       reset(key);
-      return [Date(), new Date().toJSON(), Date.now(), Math.random(), globalThis.crypto.randomUUID(), L.uid('s'), L.D.nid()];
+      return [Date(), new Date().toJSON(), Date.now(), Math.random(), globalThis.crypto.randomUUID(), L.uid('s'), L.D.nid(), L.smartart.newId()];
     };
     const a = read('a'), b = read('b');
     const assert = require('node:assert/strict');
