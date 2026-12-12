@@ -100,3 +100,11 @@ test('matching results still require every input, every scenario and every expec
   assert.deepEqual(changes(before.rows, check({ ...row, model: sha256, losses: ['lost'] }).rows),
     [{ file: 'text/a.docx', changed: ['model', 'losses'] }]);
 });
+
+test('a repeated shared string larger than the JS serialization limit still contributes to the digest', async () => {
+  const text = 'x'.repeat(1024 * 1024);
+  const cells = Array(525).fill(text);
+  const before = await repeatable.digest(cells);
+  cells[524] = text + '!';
+  assert.notEqual(await repeatable.digest(cells), before);
+});

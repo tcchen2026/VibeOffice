@@ -40,8 +40,10 @@
   // and references back to ancestors (Sheet.wb, Undo.wb). Shared values compare by content.
   function canonical(value) {
     const ancestors = new Map();
+    let characters = 0;
     function visit(v) {
       if (typeof v === 'number' && !Number.isFinite(v)) return ['number', String(v)];
+      if (typeof v === 'string') characters += v.length;
       if (v === undefined) return ['undefined'];
       if (!v || typeof v !== 'object') return v;
       if (ancestors.has(v)) return ['back', ancestors.get(v)];
@@ -65,7 +67,18 @@
       ancestors.delete(v);
       return out;
     }
-    return JSON.stringify(visit(value));
+    const tree = visit(value);
+    // Some sheets reference the same megabyte of text thousands of times. The
+    // expanded JSON exceeds V8's maximum string length. Keep each long string
+    // once, in first-visit order, and retain every reference in the model.
+    if (characters < 256 * 1024 * 1024) return JSON.stringify(tree);
+    const strings = new Map();
+    const body = JSON.stringify(tree, (_, v) => {
+      if (typeof v !== 'string' || v.length < 4096) return v;
+      if (!strings.has(v)) strings.set(v, strings.size);
+      return ['string', strings.get(v)];
+    });
+    return '["shared",' + JSON.stringify([...strings.keys()]) + ',' + body + ']';
   }
   async function digest(model) {
     const bytes = new TextEncoder().encode(canonical(model));
