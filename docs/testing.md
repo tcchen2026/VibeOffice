@@ -73,6 +73,29 @@ Classic must not change when only the theme machinery changes: compare screensho
 
 Tests open the apps in English (`lang=en`), whatever the browser's language (docs/i18n.md). `node --test tests/i18n.test.mjs` checks that the English catalog is current (`node tools/i18n.mjs gather`) and that text which can't be translated only gets less; `node tools/i18n.mjs harvest` opens each app in the pseudo-locale and lists the English still on screen. `node --test tests/fonts.test.mjs` checks the East Asian font table, and `node --test tests/locales.test.mjs` (Chromium) saves a blank file of each app in each language and checks its defaults. Neither reads the translations.
 
+## Running the tests
+
+Run `node tools/test-all.mjs` from the repository root for every Node test file, including
+`DLNAnything/tests/`. It starts the local server and Chromium if needed and runs one file at a time.
+Use `--dry` to list the files. When `node tools/ui-full.mjs` runs separately for its release record,
+`--no-ui` runs the remaining files, some of which also use Chromium. Use separate CDP ports for simultaneous runs.
+
+`node --test tests/static.test.mjs` checks script syntax, page references, the dynamic loaders,
+and Ledger's generated page. Its checks for members of `L` use patterns for the suite's literal
+`L.name` assignments and file-level initializers. Computed members, aliases and nested scopes
+need review when moving code. `python3 tools/ledger/build/make.py --check` compares the generated
+page in memory without writing to `public/`.
+
+`node --test tests/commands.test.mjs` dispatches every registered command in the three apps.
+It prepares selections for commands that need them, closes dialogs with their title-bar buttons
+and reports commands still disabled. File pickers, downloads, clipboard access and window actions
+are stubbed in the disposable tabs. Set `V=1` to print each command. Use the real-input tests below
+for keyboard, pointer and focus behaviour.
+
+`node --test tests/hostile/names.test.mjs` compares document names such as `constructor` with
+a harmless control, then checks XML attribute values through an edited save and reopen. Each
+known failure has its own todo mark. Remove the matching mark when fixing a case.
+
 ## Mouse, selection, drag and focus: tests/ui/
 
 Two sizes. After each change, `node tools/quick.mjs` (the uncommitted changes, or the last commit; `node tools/quick.mjs
@@ -142,6 +165,13 @@ arguments>]` extracts `public/` as it was at REV into `tmp/older/<commit>/`, ser
 today's tests against it (`BASE`); REV is `HEAD` while `public/` has uncommitted changes, else `HEAD~1`. For example
 `node tools/older.mjs 1035247~1 -- tests/ui/painter.test.mjs` (the Format Painter before its fix: all three fail), or
 `node tools/older.mjs -- --test-name-pattern '^Q1 ' tests/ui/quire.test.mjs` for a fix not committed yet.
+
+For a corpus driver or another command, use `--exec`. The old server is available as `BASE`.
+`VO_TEST_PUBLIC` names the extracted directory, and Node processes inherit a preload that resolves
+imports and `require` calls there. A test that reads script source directly can use
+`tools/test-public.cjs` to resolve the file. Tests and drivers come from the working tree.
+
+    node tools/older.mjs HEAD --exec node tests/ledger/corpus.js /work/corpora/excel tmp/old.jsonl --limit 10
 
 ## SmartArt
 
@@ -252,6 +282,49 @@ The compatibility numbers in each app's doc come from public test corpora (Libre
 The local corpus root is `/work/corpora`. The test and tool defaults use it; existing overrides
 (`VO_CORPORA`, `CORPORA`, `EXCEL_CORPUS`, `LEDGER_FEATURES`, `QUIRE_WORD_REF` and command-line paths)
 still take precedence.
+
+## Comparing a refactor with a revision
+
+Run from the repository root with Node 24, Python 3 and Chromium. The comparison uses
+`word/`, `excel/` and `powerpoint/` under `VO_CORPORA` (default `/work/corpora`).
+The revision defaults follow `older.mjs`. Pass the starting commit explicitly when the changes
+span multiple commits.
+
+    node tools/unchanged.mjs 9b3a6bf quire --every 10
+    node tools/unchanged.mjs 9b3a6bf --edit
+    node tools/unchanged.mjs HEAD ledger --render --jobs 2
+    node tools/ooxml/same-saves.mjs OLD_SAVED NEW_SAVED
+
+The default scenarios save and reopen, then repeat the save. `--edit` adds the app's editing
+scenarios, including saves after undo and redo. `--every N` takes the first file in each group
+of N sorted names. `--jobs` sets the number of workers per app. Use the same machine, browser
+build, fonts and settings for both runs.
+
+The drivers' `--deterministic` option fixes the clock before the app loads and seeds IDs by
+file and scenario. Every successful read gets a SHA-256 digest of the model before editing.
+The comparison checks the input hash, outcome, model, changes, slide counts, loss records and
+every saved package. ZIP part names, order and uncompressed bytes must match. The independent
+Python ZIP reader ignores compression and timestamps. Missing rows, missing expected saves,
+driver timeouts and empty trees cannot pass. A file the application already fails to read
+can have the same failure on both sides. Consult the outcome counts alongside the differences.
+
+`--render` also runs the unedited inputs in fresh tabs, separately from saving. It hashes
+Quire's page rows from `tests/lib/lines.mjs`, Lectern's serialized slides with media references
+identified by content, and the canvas lines from Ledger's workbook print path.
+A sampled check gives coverage only for the files and scenarios it ran.
+
+The command prints the path to `report.json` in a fresh `results/refactor-work-*` directory.
+A finished report has `complete: true`. Its paths lead to the driver rows and saved files.
+Baselines under `results/refactor-<commit>/` are checked against the inputs, scenario mode,
+drivers and environment before reuse. Keep these local. Whole-corpus edits create many files.
+
+For timing, the report includes application or worker startup and read and save times for
+the largest successfully saved file. The following commands also measure browser startup
+and a generated workbook whose worksheet XML is exactly 30 MiB. Compare the input hashes
+before comparing timings.
+
+    node tools/older.mjs 9b3a6bf --exec node tools/ooxml/benchmark.mjs tmp/before.json
+    node tools/ooxml/benchmark.mjs tmp/after.json
 
 ## Lossless same-format save: reproducible baseline
 

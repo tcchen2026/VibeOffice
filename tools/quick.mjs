@@ -35,8 +35,19 @@ const SECONDS = { 'tests/ui/smoke.test.mjs': 20, 'tests/ui/quire.test.mjs': 175,
   'tests/ui/focus.test.mjs': 265, 'tests/ui/focus.test.mjs :: classic': 90, 'tests/ui/drag.test.mjs': 45, 'tests/ui/gestures.test.mjs': 480, 'tests/ui/painter.test.mjs': 40, 'tests/ui/textmap.test.mjs': 165,
   'tests/ledger/*.test.js': 5, 'tests/quire/*.test.js': 1, 'tests/quire/lines.test.mjs': 5, 'tests/from-issues/*/*.test.mjs': 1, 'tests/scout.test.mjs': 190, 'tests/desktop/host.test.mjs': 32, 'tests/sw.test.mjs': 10,
   'tests/ribbon.test.mjs': 5, 'tests/search.test.mjs': 4, 'tests/ooxml/check.test.mjs': 3, 'tests/i18n.test.mjs': 1, 'tests/fonts.test.mjs': 1, 'tests/locales.test.mjs': 15,
+  'tests/legacy/*.test.mjs': 20, 'tests/quire/*.test.mjs': 60, 'tests/lectern/*.test.mjs': 50,
+  'tests/static.test.mjs': 4, 'tests/hostile/names.test.mjs': 40, 'tests/commands.test.mjs': 180,
   'tests/hostile/export-html.test.mjs': 6, 'tests/hostile/helpers.test.mjs': 7, 'tests/csp.test.mjs': 1 };
 const RULES = [
+  [/^public\/.*\.(js|html)$|^tools\/(scripts\.mjs|ledger\/build\/)/, ['tests/static.test.mjs']],
+  [/^public\/common\/(legacy\/|crypto\.js|zip\.js|xml\.js|opc\.js)|^tools\/legacy\//, ['tests/legacy/*.test.mjs']],
+  [/^public\/quire\//, ['tests/quire/*.test.mjs']],
+  [/^public\/lectern\//, ['tests/lectern/*.test.mjs', 'tests/ooxml/lectern-picture-choice.test.mjs']],
+  [/^public\/common\/(core|pdf|pdftext)\.js$/, ['tests/pdf*.test.mjs', 'tests/lectern/pdf.test.mjs', 'tests/quire/pdf.test.mjs', 'tests/font-stand-ins.test.mjs']],
+  [/^public\/(common\/(geometry|dml|metafile|presets|charts?|chart-.*)|\w+\/js\/(drawing|render|xchart))\.js$/, ['tests/shapes.test.mjs', 'tests/text-warps.test.mjs', 'tests/charts-from-files.test.mjs', 'tests/picture-adjustments.test.mjs']],
+  [/^public\/(common\/(xml|opc|geometry|core|dml)|\w+\/js\/((docx|xlsx|pptx)-(read|write)|preserve|model|dmodel))\.js$|^tests\/hostile\/name-fixtures/, ['tests/hostile/names.test.mjs']],
+  [/^public\/(common\/(ui|dialogs)|\w+\/js\/(commands|dialogs\d*|dlg-.*|app))\.js$/, ['tests/commands.test.mjs']],
+  [/^tools\/(unchanged\.mjs|ooxml\/(same-saves|saved-parts|repeatable|run-saves|render-digests|corpus|scenarios)\.)|^tests\/ledger\/corpus\.js$/, ['tests/ooxml/unchanged.test.mjs']],
   [/^tools\/win_test_server\/|^tests\/win_test_server\//, ['tests/win-test-server.test.mjs']],
   [/^public\/(quire|ledger|lectern|common)\/|^public\/[^/]+\.(html|js|css)$/, ['tests/ui/smoke.test.mjs', 'tests/licenses.test.mjs', 'tests/from-issues/*/*.test.mjs', 'tests/i18n.test.mjs']],   // and the reported issues' tests, the English catalog
   [/^public\/ledger\/|^tools\/ledger\//, ['tests/ledger/*.test.js', 'tests/ui/ledger.test.mjs']],
@@ -75,7 +86,7 @@ const RULES = [
 ];
 const picked = new Set();
 for (const f of changed) for (const [re, t] of RULES) if (re.test(f)) for (const x of typeof t === 'function' ? t(f) : t) picked.add(x);
-const isUI = (t) => t.startsWith('tests/ui/');
+const isUI = (t) => t.startsWith('tests/ui/') || t === 'tests/commands.test.mjs';
 /** 'file :: pattern' runs only the tests whose names match pattern */
 const split = (t) => { const [file, pattern] = t.split(' :: '); return pattern ? [[file], ['--test-name-pattern', pattern]] : [[file], []]; };
 const order = [...picked].sort((a, b) => isUI(a) - isUI(b) || (SECONDS[a] || 1) - (SECONDS[b] || 1));
@@ -90,7 +101,7 @@ if (dry) process.exit(0);
 const results = [];
 const run = (label, files, extra = []) => {
   const started = Date.now();
-  const r = spawnSync(process.execPath, ['--test', ...extra, ...files], { cwd: root, encoding: 'utf8', shell: false });
+  const r = spawnSync(process.execPath, ['--test', ...extra, ...files], { cwd: root, encoding: 'utf8', shell: false, maxBuffer: 16 * 1024 * 1024 });
   const out = r.stdout + r.stderr, n = (k) => +((out.match(new RegExp(`^ℹ ${k} (\\d+)`, 'm')) || [])[1] || 0);
   results.push({ label, ok: r.status === 0, pass: n('pass'), fail: n('fail'), todo: n('todo'), s: Math.round((Date.now() - started) / 1000) });
   const last = results[results.length - 1];
