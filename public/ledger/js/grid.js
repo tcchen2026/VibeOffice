@@ -412,7 +412,7 @@
     if (drag || e.pointerType === 'touch') return;
     if (e.target !== canvas && e.target !== wrap && e.target !== layer) { setCursor(null); return; }
     const z = zone(pt(e));
-    const map = { colres: 'cur-colres', rowres: 'cur-rowres', colhdr: 'cur-down', rowhdr: 'cur-right', fill: 'cur-fill', border: 'cur-move', corner: 'cur-arrow', none: 'cur-arrow' };
+    const map = L.table({ colres: 'cur-colres', rowres: 'cur-rowres', colhdr: 'cur-down', rowhdr: 'cur-right', fill: 'cur-fill', border: 'cur-move', corner: 'cur-arrow', none: 'cur-arrow' });
     let cls = map[z.kind] || 'cur-cell';
     if (z.kind === 'pbreak') cls = z.axis === 'r' ? 'cur-rowres' : 'cur-colres';
     if (z.kind === 'cell') {
@@ -893,7 +893,7 @@
       case 'ArrowDown': if (alt) { e.preventDefault(); L.app.pickList(); return; } nav(1, 0); return;
       case 'ArrowLeft': nav(0, -1); return;
       case 'ArrowRight': nav(0, 1); return;
-      case 'Enter': e.preventDefault(); if (s.ranges.length === 1 && s.ranges[0].r1 === s.ranges[0].r2 && s.ranges[0].c1 === s.ranges[0].c2 && !L.app.opts.moveAfterEnter) return; { const d = L.app.opts.enterDir || 'down'; const m = { down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d]; G.moveInSelection(shift ? -m[0] : m[0], shift ? -m[1] : m[1]); } return;
+      case 'Enter': e.preventDefault(); if (s.ranges.length === 1 && s.ranges[0].r1 === s.ranges[0].r2 && s.ranges[0].c1 === s.ranges[0].c2 && !L.app.opts.moveAfterEnter) return; { const d = L.app.opts.enterDir || 'down'; const m = { __proto__: null, down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d]; G.moveInSelection(shift ? -m[0] : m[0], shift ? -m[1] : m[1]); } return;
       case 'Tab': e.preventDefault(); G.moveInSelection(0, shift ? -1 : 1); return;
       case 'Home': {
         e.preventDefault();

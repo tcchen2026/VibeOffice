@@ -11,8 +11,8 @@
   const nid = (p) => (p || 'd') + ++uid;
 
   /* ================= shared controls ================= */
-  const UNIT_LABEL = { in: '"', cm: ' cm', mm: ' mm', pt: ' pt', pi: ' pi' };
-  const UNIT_PT = { in: 72, cm: 28.3465, mm: 2.83465, pt: 1, pi: 12 };
+  const UNIT_LABEL = L.table({ in: '"', cm: ' cm', mm: ' mm', pt: ' pt', pi: ' pi' });
+  const UNIT_PT = L.table({ in: 72, cm: 28.3465, mm: 2.83465, pt: 1, pi: 12 });
   /** length spinner showing the user's unit, value in points */
   G.len = function (pt, o) {
     o = o || {};
@@ -216,7 +216,7 @@
       const k = 0.35;
       const sh = (len, dark, extra) => { const el = h(dark ? 'b' : 'i', { style: `width:${len}%;${extra || ''}` }); return el; };
       for (let i = 0; i < 3; i++) pv.appendChild(sh(100 - (i === 2 ? 30 : 0)));
-      const box = h('div', { style: `display:flex;flex-direction:column;align-items:${{ center: 'center', right: 'flex-end' }[st.jc] || 'stretch'};margin:${Math.max(2, st.b * k)}px ${Math.max(0, st.r * k)}px ${Math.max(2, st.a * k)}px ${Math.max(0, st.l * k)}px;gap:${st.rule === 'auto' ? Math.max(1, (st.line - 1) * 5 + 2) : 2}px` });
+      const box = h('div', { style: `display:flex;flex-direction:column;align-items:${{ __proto__: null, center: 'center', right: 'flex-end' }[st.jc] || 'stretch'};margin:${Math.max(2, st.b * k)}px ${Math.max(0, st.r * k)}px ${Math.max(2, st.a * k)}px ${Math.max(0, st.l * k)}px;gap:${st.rule === 'auto' ? Math.max(1, (st.line - 1) * 5 + 2) : 2}px` });
       for (let i = 0; i < 5; i++) box.appendChild(sh(i === 4 ? 55 : 100, true, i === 0 ? `margin-left:${st.fl * k}px;width:calc(${st.jc === 'both' ? '100%' : '92%'} - ${Math.max(0, st.fl * k)}px)` : ''));
       pv.appendChild(box);
       for (let i = 0; i < 3; i++) pv.appendChild(sh(100));
@@ -308,9 +308,9 @@
     const text = h('div', { class: 'bd-text' }, h('i'), h('i'), h('i'), h('i'), h('i'));
     pvBox.append(inner, text);
     const sideBtn = {};
-    const pos = { top: 'left:2px;top:30px', bottom: 'left:2px;bottom:30px', left: 'left:30px;bottom:2px', right: 'right:30px;bottom:2px', between: 'left:2px;top:64px', insideH: 'left:2px;top:64px', insideV: 'left:64px;bottom:2px' };
-    const ico = { top: 'bordersTop', bottom: 'bordersBottom', left: 'bordersLeft', right: 'bordersRight', between: 'bordersInH', insideH: 'bordersInH', insideV: 'bordersInV' };
-    const tip = { top: L.N('Top Border'), bottom: L.N('Bottom Border'), left: L.N('Left Border'), right: L.N('Right Border'), between: L.N('Inside Horizontal Border'), insideH: L.N('Inside Horizontal Border'), insideV: L.N('Inside Vertical Border') };
+    const pos = L.table({ top: 'left:2px;top:30px', bottom: 'left:2px;bottom:30px', left: 'left:30px;bottom:2px', right: 'right:30px;bottom:2px', between: 'left:2px;top:64px', insideH: 'left:2px;top:64px', insideV: 'left:64px;bottom:2px' });
+    const ico = L.table({ top: 'bordersTop', bottom: 'bordersBottom', left: 'bordersLeft', right: 'bordersRight', between: 'bordersInH', insideH: 'bordersInH', insideV: 'bordersInV' });
+    const tip = L.table({ top: L.N('Top Border'), bottom: L.N('Bottom Border'), left: L.N('Left Border'), right: L.N('Right Border'), between: L.N('Inside Horizontal Border'), insideH: L.N('Inside Horizontal Border'), insideV: L.N('Inside Vertical Border') });
     for (const s of sides) {
       const b = h('button', { type: 'button', class: 'bd-btn', style: pos[s], 'aria-label': tip[s], 'data-tip': tip[s], html: L.icons.get(ico[s]) });
       b.addEventListener('click', () => { if (bd[s]) delete bd[s]; else bd[s] = Object.assign({}, pen, { space: s === 'left' || s === 'right' ? 4 : 1 }); setting.set('custom'); draw(); });
@@ -647,7 +647,7 @@
 
   /* ================= Page Setup ================= */
   /* the names of the paper sizes (D.PAPER) as the Paper size box shows them */
-  const PAPER_NAMES = { Letter: L.N('Letter'), Legal: L.N('Legal'), Executive: L.N('Executive'), 'B5 (JIS)': L.N('B5 (JIS)'), Tabloid: L.N('Tabloid'), Statement: L.N('Statement'), 'Envelope #10': L.N('Envelope #10'), 'Envelope DL': L.N('Envelope DL'), 'Envelope C5': L.N('Envelope C5'), 'Envelope Monarch': L.N('Envelope Monarch') };
+  const PAPER_NAMES = L.table({ Letter: L.N('Letter'), Legal: L.N('Legal'), Executive: L.N('Executive'), 'B5 (JIS)': L.N('B5 (JIS)'), Tabloid: L.N('Tabloid'), Statement: L.N('Statement'), 'Envelope #10': L.N('Envelope #10'), 'Envelope DL': L.N('Envelope DL'), 'Envelope C5': L.N('Envelope C5'), 'Envelope Monarch': L.N('Envelope Monarch') });
   G.pageSetup = function (tab) {
     const d = doc();
     const s = A().curSect();
@@ -900,11 +900,11 @@
       L.clear(pv);
       const r = eff();
       const pp = st.type === 'paragraph' ? D.mergePPr(st.basedOn ? D.styleProps(d, st.basedOn).pPr : {}, st.pPr) : {};
-      pv.append(h('div', { style: 'height:3px;background:#ccc' }), h('div', { text: 'Sample Text Sample Text Sample Text Sample Text', style: R.runCSS(Object.assign({}, r, { sz: Math.min(r.sz || 12, 24) }), 1) + `;text-align:${{ center: 'center', right: 'right', both: 'justify' }[pp.jc] || 'left'};white-space:nowrap;overflow:hidden` }), h('div', { style: 'height:3px;background:#ccc' }));
+      pv.append(h('div', { style: 'height:3px;background:#ccc' }), h('div', { text: 'Sample Text Sample Text Sample Text Sample Text', style: R.runCSS(Object.assign({}, r, { sz: Math.min(r.sz || 12, 24) }), 1) + `;text-align:${{ __proto__: null, center: 'center', right: 'right', both: 'justify' }[pp.jc] || 'left'};white-space:nowrap;overflow:hidden` }), h('div', { style: 'height:3px;background:#ccc' }));
       const parts = [];
       if (st.basedOn) parts.push((d.styles[st.basedOn] ? D.styleDisplayName(d.styles[st.basedOn]) : st.basedOn) + ' +');
       for (const [k, v] of Object.entries(st.rPr)) if (v !== undefined) parts.push(k === 'font' ? L.t('Font: {0}', v) : k === 'sz' ? v + ' pt' : k === 'color' ? L.t('Font color: #{0}', v) : k === 'b' ? L.t(v ? 'Bold' : 'Not Bold') : k === 'i' ? L.t(v ? 'Italic' : 'Not Italic') : k === 'u' ? L.t('Underline: {0}', L.t((UNDERLINES.find((x) => x[0] === v) || [v, v])[1])) : k);
-      if (pp.jc) parts.push(L.t({ left: 'Left', center: 'Centered', right: 'Right', both: 'Justified' }[pp.jc]));
+      if (pp.jc) parts.push(L.t({ __proto__: null, left: 'Left', center: 'Centered', right: 'Right', both: 'Justified' }[pp.jc]));
       desc.textContent = parts.join(', ');
     }
     drawPv();

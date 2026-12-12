@@ -386,7 +386,7 @@
     LY.fitSizer();
     L.ui.refresh();
   };
-  const TYPE_LABEL = { ins: L.N('Inserted'), del: L.N('Deleted'), chg: L.N('Formatted'), pchg: L.N('Formatted'), mins: L.N('Inserted'), mdel: L.N('Deleted') };
+  const TYPE_LABEL = L.table({ ins: L.N('Inserted'), del: L.N('Deleted'), chg: L.N('Formatted'), pchg: L.N('Formatted'), mins: L.N('Inserted'), mdel: L.N('Deleted') });
   /* the document's own text (authors, dates, changed and comment text), shown as it is */
   const data = (cls, s, style) => { const el = h('div', { class: cls, style, translate: 'no' }); el.textContent = s; return el; };
   RV.renderPane = function () {
@@ -426,9 +426,9 @@
     const now = (D.itemAfter(r.p, r.a) || {}).rPr || {};
     const out = [];
     const keys = ['b', 'i', 'u', 'strike', 'font', 'sz', 'color', 'hl', 'caps', 'smallCaps', 'vert'];
-    const name = { b: L.N('Bold'), i: L.N('Italic'), u: L.N('Underline'), strike: L.N('Strikethrough'), font: L.N('Font'), sz: L.N('Font size'), color: L.N('Font color'), hl: L.N('Highlight'), caps: L.N('All caps'), smallCaps: L.N('Small caps'), vert: L.N('Position') };
+    const name = L.table({ b: L.N('Bold'), i: L.N('Italic'), u: L.N('Underline'), strike: L.N('Strikethrough'), font: L.N('Font'), sz: L.N('Font size'), color: L.N('Font color'), hl: L.N('Highlight'), caps: L.N('All caps'), smallCaps: L.N('Small caps'), vert: L.N('Position') });
     /* a property with a value: its name and the value as the document has it */
-    const value = { u: L.N('Underline: {0}'), font: L.N('Font: {0}'), sz: L.N('Font size: {0} pt'), color: L.N('Font color: {0}'), hl: L.N('Highlight: {0}'), vert: L.N('Position: {0}') };
+    const value = L.table({ u: L.N('Underline: {0}'), font: L.N('Font: {0}'), sz: L.N('Font size: {0} pt'), color: L.N('Font color: {0}'), hl: L.N('Highlight: {0}'), vert: L.N('Position: {0}') });
     for (const k of keys) if (JSON.stringify(old[k]) !== JSON.stringify(now[k])) { const v = now[k]; out.push(v === true ? L.t(name[k]) : v === false || v == null || v === 'none' ? L.t('Not {0}', L.t(name[k])) : value[k] ? L.t(value[k], v) : L.t(name[k])); }
     return L.t('Formatted: {0}', out.join(', ') || L.t('Font'));
   }

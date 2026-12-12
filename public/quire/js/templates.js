@@ -44,7 +44,7 @@
   ];
   T.list = () => LIST;
   T.categories = () => ['General', 'Letters & Faxes', 'Memos', 'Reports', 'Other Documents'];
-  const B = {
+  const B = L.table({
     letter(d) {
       d.sect.mt = 72; d.sect.ml = d.sect.mr = 90;
       style(d, 'CompanyName', 'Company Name', { pPr: { sp: { a: 24 }, borders: { bottom: { val: 'single', sz: 0.75, color: '808080', space: 4 } } }, rPr: { font: 'Arial Black', sz: 16, spacing: -0.5 } });
@@ -242,7 +242,7 @@
         head('Notes'), P(ph('Variations, what to serve it with, how long it keeps'), { style: 'RecipeText' }),
       ];
     },
-  };
+  });
   T.build = function (id) {
     const loc = L.locale?.get(), d = D.applyLocale(D.newDoc(), loc);
     const prev = D.doc;

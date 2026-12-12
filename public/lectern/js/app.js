@@ -24,7 +24,7 @@
   /* colour menus offer the design's theme colours first */
   ui.currentDesign = () => (L.ed && L.ed.slide && L.pres ? M.design(L.pres, L.ed.slide()) : null);
   ui.schemeColors = (design) => M.schemeRow(design).map((sc) => {
-    const slot = M.SCHEME_SLOTS.find((x) => x[0] === ({ bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' }[sc.ref] || sc.ref));
+    const slot = M.SCHEME_SLOTS.find((x) => x[0] === ({ __proto__: null, bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' }[sc.ref] || sc.ref));
     return { ref: sc.ref, hex: sc.hex, tip: slot ? slot[1] : sc.ref };
   });
   /* PowerPoint's Font Size list (Grow / Shrink Font step through it) */
@@ -106,7 +106,7 @@
     ui.openMenu([
       { label: '&Lines', icon: 'line', sub: ['drawLine', 'drawArrow', 'drawDblArrow', 'drawCurve', 'drawFreeform', 'drawScribble'] },
       { label: 'Co&nnectors', icon: 'elbow', sub: [{ label: 'Straight Connector', icon: 'line', run: () => E.setTool({ kind: 'line', geom: 'straightConnector1' }) }, 'drawElbow', 'drawCurvedConn', { label: 'Elbow Arrow Connector', icon: 'elbow', run: () => E.setTool({ kind: 'line', geom: 'bentConnector3', arrows: 'end' }) }] },
-      ...[['Basic Shapes', '&Basic Shapes'], ['Block Arrows', '&Block Arrows'], ['Flowchart', '&Flowchart'], ['Stars and Banners', '&Stars and Banners'], ['Callouts', '&Callouts'], ['Action Buttons', '&Action Buttons']].map(([g, label]) => ({ label, icon: { 'Basic Shapes': 'autoshapes', 'Block Arrows': 'arrowStyle', Flowchart: 'diagram', 'Stars and Banners': 'animation', Callouts: 'comment', 'Action Buttons': 'actionSettings' }[g], sub: [{ custom: (close) => shapeGrid(L.geom.MENU[g], close) }] })),
+      ...[['Basic Shapes', '&Basic Shapes'], ['Block Arrows', '&Block Arrows'], ['Flowchart', '&Flowchart'], ['Stars and Banners', '&Stars and Banners'], ['Callouts', '&Callouts'], ['Action Buttons', '&Action Buttons']].map(([g, label]) => ({ label, icon: { __proto__: null, 'Basic Shapes': 'autoshapes', 'Block Arrows': 'arrowStyle', Flowchart: 'diagram', 'Stars and Banners': 'animation', Callouts: 'comment', 'Action Buttons': 'actionSettings' }[g], sub: [{ custom: (close) => shapeGrid(L.geom.MENU[g], close) }] })),
       '-', { label: '&More AutoShapes...', icon: 'clipart', run: () => L.panes.task.show('clipart') },
     ], { left: r.left, bottom: r.bottom }, { selectFirst: !at });
   }
@@ -574,7 +574,7 @@
       if (link?.slide != null) return destinations.get(String(link.slide));
       if (slide && link?.action) {
         const current = navigationSlides.indexOf(slide), last = navigationSlides.length - 1;
-        const index = { first: 0, last, next: Math.min(last, current + 1), prev: Math.max(0, current - 1) }[link.action];
+        const index = { __proto__: null, first: 0, last, next: Math.min(last, current + 1), prev: Math.max(0, current - 1) }[link.action];
         // PowerPoint and LibreOffice omit last-viewed/end-show actions from PDFs.
         if (index !== undefined) return destinations.get(String(navigationSlides[index]?.id));
       }
@@ -660,7 +660,7 @@
   };
   A.previewPDF = async function () {
     ui.busy(true, 'Creating PDF...');
-    try { const blob = await A.buildPDF('preview'); ui.busy(false); await L.saveFile(`${A.fileName} (${{ slides: 'Slides', handouts: 'Handouts', notes: 'Notes', outline: 'Outline' }[A.printOpts.what] || 'Print'}).pdf`, blob); }
+    try { const blob = await A.buildPDF('preview'); ui.busy(false); await L.saveFile(`${A.fileName} (${{ __proto__: null, slides: 'Slides', handouts: 'Handouts', notes: 'Notes', outline: 'Outline' }[A.printOpts.what] || 'Print'}).pdf`, blob); }
     catch (e) { ui.busy(false); console.error(e); ui.msg(L.t('The PDF could not be created: {0}', e.message || e), { icon: 'error' }); }
   };
   A.buildWebPage = async function () {
@@ -1290,7 +1290,7 @@ addEventListener('resize',fit);fit();show(0);`;
     const st = L.fmt.state();
     if (!st) return;
     const on = key === 'strike' ? !(st.r.strike && st.r.strike !== 'noStrike') : !st[key];
-    const label = { b: L.N('Bold'), i: L.N('Italic'), u: L.N('Underline'), shd: L.N('Shadow'), strike: L.N('Strikethrough') }[key];
+    const label = { __proto__: null, b: L.N('Bold'), i: L.N('Italic'), u: L.N('Underline'), shd: L.N('Shadow'), strike: L.N('Strikethrough') }[key];
     L.fmt.run((r) => { const n = Object.assign({}, r); if (key === 'u') { if (on) n.u = 'sng'; else n.u = 'none'; } else if (key === 'strike') n.strike = on ? 'sngStrike' : 'noStrike'; else n[key] = on ? true : false; return n; }, label, (wa) => { if (key === 'b' || key === 'i') wa[key] = on; if (key === 'shd') wa.shadow = on ? { c: '#000000', a: 0.4, dx: 3, dy: 3, blur: 0 } : null; });
   };
   A.toggleBaseline = function (v) {
@@ -1672,14 +1672,14 @@ addEventListener('resize',fit);fit();show(0);`;
 
   /* ================= AutoContent wizard ================= */
   /* presentation type (shown in the UI's language) → its slides, [title, bullets] (content: English, as the templates') */
-  const AUTOCONTENT = {
+  const AUTOCONTENT = L.table({
     [L.N('Recommending a Strategy')]: [['Recommending a Strategy', ['Your name', 'Date']], ['Vision Statement', ['Where we want to be in three years', 'What success looks like for customers']], ['Goals', ['Goal and its measure', 'Goal and its measure', 'Goal and its measure']], ['Today\'s Situation', ['Strengths we build on', 'Gaps we need to close', 'What competitors are doing']], ['Options', ['Option A — cost, benefit, risk', 'Option B — cost, benefit, risk', 'Option C — cost, benefit, risk']], ['Recommendation', ['The option we propose and why', 'What it will cost', 'How we will know it is working']], ['Next Steps', ['Decision needed today', 'Owners and dates', 'When we report back']]],
     [L.N('Project Overview')]: [['Project Overview', ['Project lead', 'Date']], ['Objectives', ['What the project will deliver', 'Who benefits']], ['Scope', ['In scope', 'Out of scope']], ['Timeline', ['Milestone and date', 'Milestone and date', 'Milestone and date']], ['Team and Roles', ['Sponsor', 'Lead', 'Contributors']], ['Risks', ['Risk — likelihood — mitigation', 'Risk — likelihood — mitigation']], ['Status Reporting', ['How often we report', 'Where to find updates']]],
     [L.N('Status Report')]: [['Status Report', ['Team or project', 'Reporting period']], ['Summary', ['Overall status: on track / at risk / off track', 'Highlights since last report']], ['Progress', ['Completed', 'In progress', 'Not started']], ['Issues', ['Issue — impact — help needed']], ['Next Period', ['Planned work', 'Decisions needed']]],
     [L.N('Brainstorming Session')]: [['Brainstorming Session', ['Facilitator', 'Date']], ['Ground Rules', ['Every idea counts', 'Build on others\' ideas', 'Quantity first, judgment later']], ['The Question', ['State the problem in one sentence']], ['Ideas', ['', '', '']], ['Grouping the Ideas', ['Theme', 'Theme', 'Theme']], ['Next Steps', ['Ideas to explore', 'Owners and dates']]],
     [L.N('Training')]: [['Training', ['Instructor', 'Date']], ['Learning Objectives', ['After this session you will be able to...', '...', '...']], ['Agenda', ['Topic one', 'Topic two', 'Practice', 'Review']], ['Topic One', ['Key concept', 'Example', 'Try it']], ['Topic Two', ['Key concept', 'Example', 'Try it']], ['Review', ['What we covered', 'Where to learn more', 'Questions']]],
     [L.N('Selling a Product or Service')]: [['Product Name', ['Presenter', 'Date']], ['The Problem', ['What customers struggle with today']], ['Our Solution', ['What it does', 'How it is different']], ['Benefits', ['Saves time', 'Saves money', 'Reduces risk']], ['Pricing', ['Plans and options']], ['Getting Started', ['How to buy', 'Who to contact']]],
-  };
+  });
   A.autoContent = function () {
     const types = Object.keys(AUTOCONTENT);
     const list = h('select', { id: 'ac-type', size: types.length, style: 'width:240px' }, ...types.map((t) => h('option', { value: t, text: t })));
@@ -1923,7 +1923,7 @@ addEventListener('resize',fit);fit();show(0);`;
       const n = L.pres.slides.length;
       if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); A.deleteSlides(); return; }
       if (k === 'Enter') { e.preventDefault(); A.newSlideCmd(); return; }
-      const step = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[e.key];
+      const step = { __proto__: null, ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1, PageUp: -1, PageDown: 1 }[e.key];
       if (step && !e.ctrlKey) {
         e.preventDefault();
         const cols = A.view === 'sorter' ? Math.max(1, Math.round(L.panes.sorter.el.clientWidth / ((L.$('.so-it') && L.$('.so-it').offsetWidth + 24) || 200))) : 1;
@@ -1943,7 +1943,7 @@ addEventListener('resize',fit);fit();show(0);`;
     if (k === 'Delete' || k === 'Backspace') { if (sel.length) { e.preventDefault(); A.deleteSel(); } return; }
     if (k === 'PageDown' || k === 'PageUp') { e.preventDefault(); if (A.view === 'normal') E.goto(E.idx + (k === 'PageDown' ? 1 : -1)); return; }
     if (k === 'Home' || k === 'End') { if (!sel.length && A.view === 'normal') { e.preventDefault(); E.goto(k === 'Home' ? 0 : L.pres.slides.length - 1); } return; }
-    const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    const arrows = L.table({ ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] });
     if (arrows[e.key] && !e.altKey) {
       e.preventDefault();
       if (sel.length) A.nudge(arrows[e.key][0], arrows[e.key][1], e.ctrlKey);

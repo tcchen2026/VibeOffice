@@ -237,7 +237,7 @@
       const n = Math.max(1, ...data.map((r) => r.length));
       const tbl = h('table', { class: 'tiw-table' });
       const hr = h('tr');
-      for (let c = 0; c < n; c++) { const th = h('th', { class: c === selCol ? 'on' : '', text: { general: L.N('General'), text: 'Text', skip: L.N('Skip') }[st.formats[c] || 'general'] || st.formats[c] }); th.addEventListener('click', () => { selCol = c; drawPrev(); fmtSync(); }); hr.appendChild(th); }
+      for (let c = 0; c < n; c++) { const th = h('th', { class: c === selCol ? 'on' : '', text: { __proto__: null, general: L.N('General'), text: 'Text', skip: L.N('Skip') }[st.formats[c] || 'general'] || st.formats[c] }); th.addEventListener('click', () => { selCol = c; drawPrev(); fmtSync(); }); hr.appendChild(th); }
       tbl.appendChild(hr);
       for (const r of data) { const tr = h('tr'); for (let c = 0; c < n; c++) tr.appendChild(h('td', { class: c === selCol ? 'on' : '', translate: 'no', text: r[c] == null ? '' : r[c] })); tbl.appendChild(tr); }
       preview.appendChild(tbl);
@@ -484,7 +484,7 @@
 
   /* ================================================================ AutoFormat */
   const DARK = M.rgb('#000080'), MID = M.rgb('#C0C0C0'), PALE = M.rgb('#FFFFCC');
-  const AUTOFMT = {
+  const AUTOFMT = L.table({
     [L.N('Simple')]: { head: { font: { b: true }, border: { t: { style: 'thin' }, b: { style: 'thin' } } }, total: { font: { b: true }, border: { t: { style: 'thin' }, b: { style: 'thin' } } }, body: {} },
     [L.N('Classic 1')]: { head: { font: { i: true }, border: { b: { style: 'thin' } } }, total: { border: { t: { style: 'thin' }, b: { style: 'double' } } }, first: { font: { b: true } }, body: {} },
     [L.N('Classic 2')]: { head: { font: { b: true, color: M.rgb('#FFFFFF') }, fill: { pattern: 'solid', fg: M.rgb('#800080') } }, first: { fill: { pattern: 'solid', fg: MID }, font: { b: true } }, total: { font: { b: true }, border: { t: { style: 'thin' } } }, body: {} },
@@ -502,7 +502,7 @@
     [L.N('3D Effects 1')]: { head: { font: { b: true }, fill: { pattern: 'solid', fg: MID }, border: { t: { style: 'thin', color: M.rgb('#FFFFFF') }, l: { style: 'thin', color: M.rgb('#FFFFFF') }, b: { style: 'thin', color: M.rgb('#808080') }, r: { style: 'thin', color: M.rgb('#808080') } } }, body: { fill: { pattern: 'solid', fg: MID }, border: { t: { style: 'thin', color: M.rgb('#FFFFFF') }, l: { style: 'thin', color: M.rgb('#FFFFFF') }, b: { style: 'thin', color: M.rgb('#808080') }, r: { style: 'thin', color: M.rgb('#808080') } } }, total: { font: { b: true }, fill: { pattern: 'solid', fg: MID } } },
     [L.N('3D Effects 2')]: { head: { font: { b: true }, fill: { pattern: 'solid', fg: MID }, border: { t: { style: 'thin', color: M.rgb('#808080') }, l: { style: 'thin', color: M.rgb('#808080') }, b: { style: 'thin', color: M.rgb('#FFFFFF') }, r: { style: 'thin', color: M.rgb('#FFFFFF') } } }, body: { fill: { pattern: 'solid', fg: MID }, border: { t: { style: 'thin', color: M.rgb('#808080') }, l: { style: 'thin', color: M.rgb('#808080') }, b: { style: 'thin', color: M.rgb('#FFFFFF') }, r: { style: 'thin', color: M.rgb('#FFFFFF') } } }, total: { font: { b: true }, fill: { pattern: 'solid', fg: MID } } },
     [L.N('None')]: null,
-  };
+  });
   D.autoFormat = function () {
     const s = sh(), w = wb();
     const rg = listRange();
@@ -545,8 +545,8 @@
 
   /* ================================================================ Style */
   /* the horizontal alignments, as Format Cells names them */
-  const ALIGN_NAMES = { general: L.N('General'), left: 'Left (Indent)', center: L.N('Center'), right: 'Right (Indent)', fill: L.N('Fill'), justify: L.N('Justify'), centerContinuous: 'Center Across Selection', distributed: 'Distributed (Indent)' };
-  const BUILTIN_STYLES = { Normal: 0, Comma: 3, 'Comma [0]': 6, Currency: 4, 'Currency [0]': 7, Percent: 5, Hyperlink: 8, 'Followed Hyperlink': 9 };
+  const ALIGN_NAMES = L.table({ general: L.N('General'), left: 'Left (Indent)', center: L.N('Center'), right: 'Right (Indent)', fill: L.N('Fill'), justify: L.N('Justify'), centerContinuous: 'Center Across Selection', distributed: 'Distributed (Indent)' });
+  const BUILTIN_STYLES = L.table({ Normal: 0, Comma: 3, 'Comma [0]': 6, Currency: 4, 'Currency [0]': 7, Percent: 5, Hyperlink: 8, 'Followed Hyperlink': 9 });
   D.builtinStyle = function (w, name) {
     const base = w.styles.get(0);
     switch (name) {

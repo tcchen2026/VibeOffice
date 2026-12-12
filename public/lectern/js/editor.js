@@ -267,7 +267,7 @@
 
   /* ---------- overlay (selection handles) ---------- */
   const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-  const HPOS = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
+  const HPOS = L.table({ nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] });
   E.drawOverlay = function () {
     if (!E.overlay) return;
     L.clear(E.overlay);
@@ -427,7 +427,7 @@
     if (act && e.button === 0) {
       e.preventDefault();
       const sid = act.closest('.shp').dataset.sid;
-      const map = { table: 'insertTable', chart: 'insertChart', clipart: 'insertClipArt', picture: 'insertPicture', diagram: 'insertDiagram', media: 'insertMedia' };
+      const map = L.table({ table: 'insertTable', chart: 'insertChart', clipart: 'insertClipArt', picture: 'insertPicture', diagram: 'insertDiagram', media: 'insertMedia' });
       E.select([sid]);
       L.ui.exec(map[act.dataset.contentAct], { ph: sid });
       return;

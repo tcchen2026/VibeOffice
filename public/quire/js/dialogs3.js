@@ -14,8 +14,8 @@
 
   /* ================= Format Object ================= */
   /* the line dashes (drawing.js DASH) and fills as shown */
-  const DASH_NAMES = { solid: L.N('Solid'), sysDot: L.N('Round Dot'), sysDash: L.N('Square Dot'), dot: L.N('Dot'), dash: L.N('Dash'), dashDot: L.N('Dash Dot'), lgDash: L.N('Long Dash'), lgDashDot: L.N('Long Dash Dot'), lgDashDotDot: L.N('Long Dash Dot Dot'), sysDashDot: L.N('Short Dash Dot'), sysDashDotDot: L.N('Short Dash Dot Dot') };
-  const FILL_NAMES = { none: L.N('No Fill'), grad: L.N('Gradient'), patt: L.N('Pattern'), img: L.N('Picture'), solid: L.N('Color') };
+  const DASH_NAMES = L.table({ solid: L.N('Solid'), sysDot: L.N('Round Dot'), sysDash: L.N('Square Dot'), dot: L.N('Dot'), dash: L.N('Dash'), dashDot: L.N('Dash Dot'), lgDash: L.N('Long Dash'), lgDashDot: L.N('Long Dash Dot'), lgDashDotDot: L.N('Long Dash Dot Dot'), sysDashDot: L.N('Short Dash Dot'), sysDashDotDot: L.N('Short Dash Dot Dot') });
+  const FILL_NAMES = L.table({ none: L.N('No Fill'), grad: L.N('Gradient'), patt: L.N('Pattern'), img: L.N('Picture'), solid: L.N('Color') });
   G.formatObject = function (tab) {
     const it0 = L.drawing.selectedItem();
     if (!it0) return;
@@ -46,7 +46,7 @@
     /* Layout */
     let wrap = it.float ? it.float.wrap || 'none' : 'inline';
     const wrapBox = h('div', { class: 'preset-grid' });
-    const wrapSvg = { inline: '<svg width="40" height="36"><path d="M2 6h36M2 12h8M30 12h8M2 18h36M2 24h36M2 30h36" stroke="#999"/><rect x="12" y="8" width="16" height="10" fill="#9cf" stroke="#333"/></svg>', square: '<svg width="40" height="36"><path d="M2 6h36M2 12h10M28 12h10M2 18h10M28 18h10M2 24h10M28 24h10M2 30h36" stroke="#999"/><rect x="13" y="10" width="14" height="16" fill="#9cf" stroke="#333"/></svg>', tight: '<svg width="40" height="36"><path d="M2 6h36M2 12h12M26 12h12M2 18h9M29 18h9M2 24h12M26 24h12M2 30h36" stroke="#999"/><circle cx="20" cy="18" r="8" fill="#9cf" stroke="#333"/></svg>', behind: '<svg width="40" height="36"><rect x="10" y="8" width="20" height="20" fill="#9cf" stroke="#333"/><path d="M2 6h36M2 12h36M2 18h36M2 24h36M2 30h36" stroke="#555"/></svg>', none: '<svg width="40" height="36"><path d="M2 6h36M2 12h36M2 18h36M2 24h36M2 30h36" stroke="#999"/><rect x="10" y="8" width="20" height="20" fill="#9cf" stroke="#333"/></svg>' };
+    const wrapSvg = L.table({ inline: '<svg width="40" height="36"><path d="M2 6h36M2 12h8M30 12h8M2 18h36M2 24h36M2 30h36" stroke="#999"/><rect x="12" y="8" width="16" height="10" fill="#9cf" stroke="#333"/></svg>', square: '<svg width="40" height="36"><path d="M2 6h36M2 12h10M28 12h10M2 18h10M28 18h10M2 24h10M28 24h10M2 30h36" stroke="#999"/><rect x="13" y="10" width="14" height="16" fill="#9cf" stroke="#333"/></svg>', tight: '<svg width="40" height="36"><path d="M2 6h36M2 12h12M26 12h12M2 18h9M29 18h9M2 24h12M26 24h12M2 30h36" stroke="#999"/><circle cx="20" cy="18" r="8" fill="#9cf" stroke="#333"/></svg>', behind: '<svg width="40" height="36"><rect x="10" y="8" width="20" height="20" fill="#9cf" stroke="#333"/><path d="M2 6h36M2 12h36M2 18h36M2 24h36M2 30h36" stroke="#555"/></svg>', none: '<svg width="40" height="36"><path d="M2 6h36M2 12h36M2 18h36M2 24h36M2 30h36" stroke="#999"/><rect x="10" y="8" width="20" height="20" fill="#9cf" stroke="#333"/></svg>' });
     for (const [k, l] of [['inline', L.N('In l&ine with text')], ['square', L.N('&Square')], ['tight', L.N('&Tight')], ['behind', L.N('&Behind text')], ['none', L.N('I&n front of text')]]) {
       const b = h('button', { type: 'button', class: wrap === k ? 'on' : '' }, h('span', { html: wrapSvg[k] }), h('span', { html: ui.ampHTML(l) }));
       b.addEventListener('click', () => { wrap = k; L.$$('button', wrapBox).forEach((x) => x.classList.toggle('on', x === b)); });
@@ -143,7 +143,7 @@
       const c1 = G.color(cur.t === 'grad' && cur.stops ? String(cur.stops[0].c).replace('#', '') : '3366FF', { id: 'fe-c1', automatic: false });
       const c2 = G.color(cur.t === 'grad' && cur.stops ? String(cur.stops[cur.stops.length - 1].c).replace('#', '') : 'FFFFFF', { id: 'fe-c2', automatic: false });
       const colors = G.radios('fe-cols', [['one', 'O&ne color'], ['two', '&Two colors'], ['preset', 'Pr&eset']], 'two');
-      const PRESETS = { 'Early Sunset': ['#000082', '#66008F', '#BA0066', '#FF0000', '#FF8200'], Horizon: ['#DCEBF5', '#83A7C3', '#768FB9', '#83A7C3', '#FFFFFF'], Ocean: ['#03D4A8', '#21D6E0', '#0087E6', '#005CBF'], Fire: ['#FFF200', '#FF7A00', '#FF0300', '#4D0808'], Silver: ['#FFFFFF', '#E6E6E6', '#7D8496', '#E6E6E6'], Gold: ['#E6DCAC', '#E6D78A', '#C7AC4C', '#E6D78A', '#E6DCAC'], Rainbow: ['#A603AB', '#0819FB', '#1A8D48', '#FFFF00', '#EE3F17', '#E81766'] };
+      const PRESETS = L.table({ 'Early Sunset': ['#000082', '#66008F', '#BA0066', '#FF0000', '#FF8200'], Horizon: ['#DCEBF5', '#83A7C3', '#768FB9', '#83A7C3', '#FFFFFF'], Ocean: ['#03D4A8', '#21D6E0', '#0087E6', '#005CBF'], Fire: ['#FFF200', '#FF7A00', '#FF0300', '#4D0808'], Silver: ['#FFFFFF', '#E6E6E6', '#7D8496', '#E6E6E6'], Gold: ['#E6DCAC', '#E6D78A', '#C7AC4C', '#E6D78A', '#E6DCAC'], Rainbow: ['#A603AB', '#0819FB', '#1A8D48', '#FFFF00', '#EE3F17', '#E81766'] });
       const preset = ui.select([L.N('Early Sunset'), L.N('Horizon'), L.N('Ocean'), L.N('Fire'), L.N('Silver'), L.N('Gold'), L.N('Rainbow')].map((n) => [n, n]), 'Early Sunset', null, { id: 'fe-pre' });   // PRESETS' names
       const style = G.radios('fe-st', [['h', 'Hori&zontal'], ['v', '&Vertical'], ['du', 'Diagonal &up'], ['dd', 'Dia&gonal down'], ['corner', '&From corner'], ['center', 'From ce&nter']], 'h');
       const pattGrid = h('div', { class: 'shape-grid', style: 'grid-template-columns:repeat(8,26px)' });
@@ -162,7 +162,7 @@
       ], which);
       ui.dialog({ title: 'Fill Effects', width: 420, body: tabs, buttons: [{ label: 'OK', primary: true, onClick: () => {
         if (which === 0) {
-          const ang = { h: 90, v: 0, du: 45, dd: 135, corner: 45, center: 0 }[style.get()];
+          const ang = { __proto__: null, h: 90, v: 0, du: 45, dd: 135, corner: 45, center: 0 }[style.get()];
           let stops;
           if (colors.get() === 'preset') { const cs = PRESETS[preset.value]; stops = cs.map((c, i) => ({ p: i / (cs.length - 1), c, a: 1 })); }
           else if (colors.get() === 'one') stops = [{ p: 0, c: '#' + c1.get(), a: 1 }, { p: 1, c: '#FFFFFF', a: 1 }];
@@ -222,7 +222,7 @@
           textReplace(p, /'/g, (m, t) => { const pr = t[m.index - 1]; return !pr || /[\s([{—–\-“]/.test(pr) ? '‘' : '’'; });
         }
         if (cfg.dashes) { textReplace(p, /(\S) ?-- ?(\S)/g, (m) => m[1] + '—' + m[2]); textReplace(p, /(\w) - (\w)/g, (m) => m[1] + ' – ' + m[2]); }
-        if (cfg.fractions) textReplace(p, /\b(1\/2|1\/4|3\/4)\b/g, (m) => ({ '1/2': '½', '1/4': '¼', '3/4': '¾' })[m[1]]);
+        if (cfg.fractions) textReplace(p, /\b(1\/2|1\/4|3\/4)\b/g, (m) => ({ __proto__: null, '1/2': '½', '1/4': '¼', '3/4': '¾' })[m[1]]);
         if (cfg.ordinals) {
           const t = D.ptext(p);
           const re = /\b(\d+)(st|nd|rd|th)\b/g;
@@ -418,7 +418,7 @@
     ui.dialog({ title: 'Envelopes and Labels', width: 420, body: tabs, buttons: [{ label: '&Add to Document', primary: true, onClick: () => { if (cur === 0) addEnvelope(); else newLabels(); } }, { label: cur === 0 ? '&Print (PDF)...' : 'New &Document', onClick: () => { if (cur === 0) { addEnvelope(); setTimeout(() => A().printPDF(), 100); } else newLabels(); } }, { label: 'Cancel' }] });
     function addEnvelope() {
       L.store.set('userAddress', ret.value);
-      const sz = { 10: [684, 297], DL: [623.6, 311.8], C5: [649.15, 459.2], Monarch: [540, 279] }[size.value];
+      const sz = { __proto__: null, 10: [684, 297], DL: [623.6, 311.8], C5: [649.15, 459.2], Monarch: [540, 279] }[size.value];
       E.edit('Add Envelope', () => {
         const cont = D.touchList(d.main);
         const addressStyle = D.useStyle(d, 'EnvelopeAddress'), returnStyle = D.useStyle(d, 'EnvelopeReturn');
@@ -583,7 +583,7 @@
       { label: 'Track Changes', body: h('div', { class: 'col' }, ui.group('Markup', G.f('&Insertions color:', insColor, 'wide')), ui.group('Balloons', G.f('Use &Balloons (Print and Web Layout):', balloons, 'wide'))) },
       { label: 'User Information', body: h('div', { class: 'col' }, G.f('&Name:', uname, 'wide'), G.f('&Initials:', uinit, 'wide'), h('label', { for: 'op-ua', text: 'Mailing address:' }), uaddr) },
       { label: 'Compatibility', body: h('div', { class: 'col' }, G.f('&Lay out this document as if created in:', compat, 'wide'), h('div', { class: 'tp-note', text: 'Word 2003 layout positions tables by their cell margins and keeps legacy spacing rules; later versions align tables with the text.' })) },
-    ], { view: 0, general: 1, edit: 2, print: 3, save: 4, security: 5, spelling: 6, track: 7, user: 8, compat: 9 }[tab] || 0);
+    ], { __proto__: null, view: 0, general: 1, edit: 2, print: 3, save: 4, security: 5, spelling: 6, track: 7, user: 8, compat: 9 }[tab] || 0);
     tabs.classList.add('options-tabs');
     ui.dialog({ title: 'Options', width: 560, body: tabs, buttons: [{ label: 'OK', primary: true, onClick: () => {
       const newPw = pwInp.value;
@@ -623,7 +623,7 @@
     const fmt = (x) => (x ? new Date(x).toLocaleString() : '');
     D.reindex(d);
     const heads = d.main.paras.map((q) => [D.headingLevel(d, q), q]).filter(([lv]) => lv).map(([lv, q]) => '  '.repeat(lv - 1) + D.plainText(q).trim());
-    const TYPE_OF = { text: 'text', date: 'date', number: 'number', bool: 'bool' };
+    const TYPE_OF = L.table({ text: 'text', date: 'date', number: 'number', bool: 'bool' });
     ui.propertiesDialog({
       name: A().fileName, icon: 'new',
       general: [['Type:', L.t('Microsoft Word Document')], ['Created:', fmt(p.created)], ['Modified:', fmt(p.modified)], ['Last printed:', fmt(p.printed || p.lastPrinted)]],
@@ -634,7 +634,7 @@
       contents: [[L.t('Headings'), heads]],
       custom: Object.entries(d.custom || {}).map(([name, v]) => (v && typeof v === 'object' ? { name, type: TYPE_OF[v.type] || 'text', value: v.v, kept: true } : { name, type: 'text', value: v == null ? '' : String(v), kept: true })),
       apply: ({ fields, custom }) => {
-        const KEY = { author: 'creator', comments: 'description' };
+        const KEY = L.table({ author: 'creator', comments: 'description' });
         E.edit('Properties', () => {
           D.touchKey(d, 'props');
           for (const [k, v] of Object.entries(fields)) d.props[KEY[k] || k] = v;
@@ -655,7 +655,7 @@
   /* ================= Zoom ================= */
   G.zoom = function () {
     const cur = Math.round(LY.zoom * 100);
-    const r = G.radios('zm', [['200', '&200%'], ['100', '&100%'], ['75', '&75%'], ['pw', '&Page width'], ['tw', '&Text width'], ['wp', '&Whole page'], ['many', '&Many pages']], [200, 100, 75].includes(cur) ? String(cur) : 'pct', (v) => { const n = { 200: 200, 100: 100, 75: 75 }[v]; if (n) pct.set(n); });
+    const r = G.radios('zm', [['200', '&200%'], ['100', '&100%'], ['75', '&75%'], ['pw', '&Page width'], ['tw', '&Text width'], ['wp', '&Whole page'], ['many', '&Many pages']], [200, 100, 75].includes(cur) ? String(cur) : 'pct', (v) => { const n = { __proto__: null, 200: 200, 100: 100, 75: 75 }[v]; if (n) pct.set(n); });
     const pct = ui.spin({ value: cur, min: 10, max: 500, step: 10, dec: 0, unit: '%', id: 'zm-pct' });
     const pv = h('div', { class: 'preview-box', style: 'width:150px;height:110px', translate: 'no' }, document.createTextNode('AaBbCcDdEeXxYyZz'));
     ui.dialog({ title: 'Zoom', width: 360, body: G.row(ui.group('Zoom to', r), h('div', { class: 'col' }, G.f('Percen&t:', pct), h('div', { class: 'cd-cap', text: 'Preview' }), pv)), buttons: [{ label: 'OK', primary: true, onClick: () => { const v = r.get(); if (v === 'pw') A().zoomTo('Page Width'); else if (v === 'tw') A().zoomTo('Text Width'); else if (v === 'wp') A().zoomTo('Whole Page'); else if (v === 'many') A().zoomTo('Two Pages'); else A().zoomTo(pct.get() + '%'); } }, { label: 'Cancel' }] });
@@ -713,7 +713,7 @@
       }
     }
     /* the printed lists in the UI's language: style kinds and revision kinds as shown */
-    const KINDS = { paragraph: L.N('Paragraph'), character: L.N('Character'), table: L.N('Table'), numbering: L.N('List'), ins: L.N('Inserted'), del: L.N('Deleted'), chg: L.N('Formatted'), pchg: L.N('Formatted'), mins: L.N('Inserted'), mdel: L.N('Deleted') };
+    const KINDS = L.table({ paragraph: L.N('Paragraph'), character: L.N('Character'), table: L.N('Table'), numbering: L.N('List'), ins: L.N('Inserted'), del: L.N('Deleted'), chg: L.N('Formatted'), pchg: L.N('Formatted'), mins: L.N('Inserted'), mdel: L.N('Deleted') });
     function printList(kind) {
       const d = doc();
       const lines = [];

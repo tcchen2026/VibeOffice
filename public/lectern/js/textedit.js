@@ -589,7 +589,7 @@
     }
   });
 
-  const SMART = { '"': ['“', '”'], "'": ['‘', '’'] };
+  const SMART = L.table({ '"': ['“', '”'], "'": ['‘', '’'] });
   function onBeforeInput(e) {
     const st = TE.state;
     if (!st) return;

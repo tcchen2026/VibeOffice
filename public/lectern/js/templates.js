@@ -36,7 +36,7 @@
   /** a SmartArt diagram in place of the slide's body placeholder (js/diagram.js) */
   const diagram = (pres, s, layout, lines, opts) => L.diagram.make(pres, s, s.shapes.find((x) => x.ph && x.ph.type === 'body'), layout, lines, opts);
 
-  const B = {
+  const B = L.table({
     status(add, pres) {
       add('title', 'Project Name', ['Status report · Reporting period', 'Presented by your name']);
       add('text', 'Summary', ['Overall status: On track / At risk / Off track', 'One sentence on progress since the last report', 'One sentence on what needs attention']);
@@ -70,7 +70,7 @@
       add('text', 'Getting There', ['Address', 'Public transport and parking', 'Accessibility']);
       add('title', 'See You There', ['RSVP by date · contact']);
     },
-  };
+  });
 
   /** a new presentation from the template; size: { w, h } (default M.DEFAULT_SIZE, 16:9) */
   TL.build = function (id, size) {

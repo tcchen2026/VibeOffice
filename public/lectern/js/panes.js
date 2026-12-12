@@ -486,7 +486,7 @@
       footer(p, pn);
     } else {
       const per = o.per;
-      const layouts = { 1: [[0.5, 0.5, 0.8]], 2: [[0.5, 0.28, 0.6], [0.5, 0.72, 0.6]], 3: [[0.3, 0.2, 0.42], [0.3, 0.5, 0.42], [0.3, 0.8, 0.42]], 4: [[0.28, 0.3, 0.42], [0.72, 0.3, 0.42], [0.28, 0.7, 0.42], [0.72, 0.7, 0.42]], 6: [[0.28, 0.2, 0.4], [0.72, 0.2, 0.4], [0.28, 0.5, 0.4], [0.72, 0.5, 0.4], [0.28, 0.8, 0.4], [0.72, 0.8, 0.4]], 9: [[0.2, 0.2, 0.28], [0.5, 0.2, 0.28], [0.8, 0.2, 0.28], [0.2, 0.5, 0.28], [0.5, 0.5, 0.28], [0.8, 0.5, 0.28], [0.2, 0.8, 0.28], [0.5, 0.8, 0.28], [0.8, 0.8, 0.28]] }[per];
+      const layouts = { __proto__: null, 1: [[0.5, 0.5, 0.8]], 2: [[0.5, 0.28, 0.6], [0.5, 0.72, 0.6]], 3: [[0.3, 0.2, 0.42], [0.3, 0.5, 0.42], [0.3, 0.8, 0.42]], 4: [[0.28, 0.3, 0.42], [0.72, 0.3, 0.42], [0.28, 0.7, 0.42], [0.72, 0.7, 0.42]], 6: [[0.28, 0.2, 0.4], [0.72, 0.2, 0.4], [0.28, 0.5, 0.4], [0.72, 0.5, 0.4], [0.28, 0.8, 0.4], [0.72, 0.8, 0.4]], 9: [[0.2, 0.2, 0.28], [0.5, 0.2, 0.28], [0.8, 0.2, 0.28], [0.2, 0.5, 0.28], [0.5, 0.5, 0.28], [0.8, 0.5, 0.28], [0.2, 0.8, 0.28], [0.5, 0.8, 0.28], [0.8, 0.8, 0.28]] }[per];
       for (let k = 0, pn = 1; k < slides.length; k += per, pn++) {
         const p = page();
         layouts.forEach(([cx, cy, wf], j) => {
@@ -650,7 +650,7 @@
   }
   P.layoutSVG = layoutSVG;
   /* the headings of M.LAYOUTS' groups */
-  const LAYOUT_GROUPS = { 'Text Layouts': L.N('Text Layouts:'), 'Content Layouts': L.N('Content Layouts:'), 'Text and Content Layouts': L.N('Text and Content Layouts:'), 'Other Layouts': L.N('Other Layouts:') };
+  const LAYOUT_GROUPS = L.table({ 'Text Layouts': L.N('Text Layouts:'), 'Content Layouts': L.N('Content Layouts:'), 'Text and Content Layouts': L.N('Text and Content Layouts:'), 'Other Layouts': L.N('Other Layouts:') });
   TP.register({
     id: 'layout', title: 'Slide Layout',
     render(b) {
@@ -820,7 +820,7 @@
       const sh = M.shapeById(slide, a.sid);
       if (a.start === 'click' || i === 0) step += a.start === 'click' ? 1 : 0;
       const label = (sh ? sh.name : '?') + (sh && sh.tx ? ': ' + L.txt.plain(sh.tx).slice(0, 24) : '');
-      const col = { entr: '#2f9a3a', emph: '#c9a100', exit: '#d33a2c', path: '#555' }[a.cls];
+      const col = { __proto__: null, entr: '#2f9a3a', emph: '#c9a100', exit: '#d33a2c', path: '#555' }[a.cls];
       const li = h('div', { class: 'li' + (a.id === CA.selId ? ' on' : ''), 'data-tip': `${L.t(L.anim.name(a))} — ${label}` },
         h('span', { class: 'li-num', text: a.start === 'click' ? String(step) : '' }),
         h('span', { class: 'li-ico', html: a.start === 'click' ? '<svg width="10" height="14" viewBox="0 0 10 14"><rect x="1" y="1" width="8" height="12" rx="4" fill="#fff" stroke="#555"/><path d="M5 1v5" stroke="#555"/></svg>' : a.start === 'after' ? '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#fff" stroke="#555"/><path d="M6 3v3l2 1" stroke="#555" fill="none"/></svg>' : '' }),

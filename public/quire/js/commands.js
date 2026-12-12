@@ -264,7 +264,7 @@
   C('viewReading', { label: 'R&eading Layout', icon: 'read', tip: 'Read', radio: true, checked: () => A.view === 'reading', run: () => A.setView(A.view === 'reading' ? A.prevView || 'print' : 'reading') });
   C('viewOutline', { label: '&Outline', icon: 'outlineView', key: 'Ctrl+Alt+O', radio: true, checked: () => A.view === 'outline', run: () => A.setView('outline') });
   C('taskPane', { label: 'Tas&k Pane', icon: 'taskpane', key: 'Ctrl+F1', checked: () => A.taskOpen(), run: () => A.toggleTask() });
-  const TBNAMES = { standard: L.N('Standard'), formatting: L.N('Formatting'), drawing: L.N('Drawing'), tables: 'Tables and Borders', reviewing: L.N('Reviewing'), picture: L.N('Picture'), outlining: L.N('Outlining'), headerFooter: 'Header and Footer', mailMerge: 'Mail Merge', wordart: L.N('LettersArt') };
+  const TBNAMES = L.table({ standard: L.N('Standard'), formatting: L.N('Formatting'), drawing: L.N('Drawing'), tables: 'Tables and Borders', reviewing: L.N('Reviewing'), picture: L.N('Picture'), outlining: L.N('Outlining'), headerFooter: 'Header and Footer', mailMerge: 'Mail Merge', wordart: L.N('LettersArt') });
   for (const k in TBNAMES) C('tb_' + k, { label: TBNAMES[k], tip: TBNAMES[k], checked: () => A.tbShown(k), run: () => A.toggleToolbar(k) });
   C('ruler', { label: '&Ruler', icon: 'ruler', checked: () => !!A.opts.ruler, run: () => { A.opts.ruler = !A.opts.ruler; A.saveOpts(); A.updateRulers(); } });
   C('docMap', { label: '&Document Map', icon: 'docMap', checked: () => !!A.opts.docMap, run: () => A.toggleDocMap() });
@@ -467,7 +467,7 @@
   C('about', { label: '&About Quire', run: dlg('about') });
 
   /* ================= Reviewing ================= */
-  const MK = { markupFinalMarkup: ['Final Showing Markup', 'markup'], markupFinal: [L.N('Final'), 'final'], markupOriginalMarkup: ['Original Showing Markup', 'origMarkup'], markupOriginal: [L.N('Original'), 'original'] };
+  const MK = L.table({ markupFinalMarkup: ['Final Showing Markup', 'markup'], markupFinal: [L.N('Final'), 'final'], markupOriginalMarkup: ['Original Showing Markup', 'origMarkup'], markupOriginal: [L.N('Original'), 'original'] });
   for (const k in MK) C(k, { label: MK[k][0], radio: true, checked: () => LY.opts.markup === MK[k][1], run: () => { LY.opts.markup = MK[k][1]; LY.render(); E.restoreDom(true); } });
   C('showComments', { label: '&Comments', checked: () => LY.opts.showComments !== false, run: () => { LY.opts.showComments = !LY.opts.showComments; LY.render(); E.restoreDom(true); } });
   C('showInsDel', { label: '&Insertions and Deletions', checked: () => LY.opts.markup !== 'final', run: () => { LY.opts.markup = LY.opts.markup === 'final' ? 'markup' : 'final'; LY.render(); E.restoreDom(true); } });

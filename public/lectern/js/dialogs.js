@@ -19,7 +19,7 @@
     const sc = ui.schemeColors ? ui.schemeColors(design()).find((x) => x.ref === c) : null;
     return sc ? L.t(sc.tip) : c;
   };
-  const FILL_KIND = { grad: L.N('Gradient'), patt: L.N('Pattern'), img: L.N('Picture') };
+  const FILL_KIND = L.table({ grad: L.N('Gradient'), patt: L.N('Pattern'), img: L.N('Picture') });
   /** a button that edits a Fill (mode 'fill') or a line's colour (mode 'line'); returns the element with .get(), .set() */
   function fillPicker(fill, mode, onChange) {
     const line = mode === 'line';
@@ -188,7 +188,7 @@
     ui.dialog({ title: 'Change Case', body, width: 240, buttons: [{ label: 'OK', primary: true, onClick: () => D.applyCase(mode) }, { label: 'Cancel' }] });
   };
   D.applyCase = function (mode) {
-    const fn = { sentence: L.sentenceCase, lower: (s) => s.toLowerCase(), upper: (s) => s.toUpperCase(), title: L.titleCase, toggle: L.toggleCase }[mode];
+    const fn = { __proto__: null, sentence: L.sentenceCase, lower: (s) => s.toLowerCase(), upper: (s) => s.toUpperCase(), title: L.titleCase, toggle: L.toggleCase }[mode];
     L.fmt.run((r) => (r.fld || typeof r.t !== 'string' ? r : Object.assign({}, r, { t: fn(r.t) })), 'Change Case', (wa) => { wa.text = fn(wa.text); });
   };
 
@@ -250,7 +250,7 @@
     let seed = name.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const noise = (base, amt, scale) => { const img = g.getImageData(0, 0, S, S); const [r, gg, b] = L.color.hexToRgb(base); for (let i = 0; i < S * S; i++) { const n = (rnd() - 0.5) * amt * (scale || 1); img.data[i * 4] = r + n; img.data[i * 4 + 1] = gg + n; img.data[i * 4 + 2] = b + n; img.data[i * 4 + 3] = 255; } g.putImageData(img, 0, 0); };
-    const P = {
+    const P = L.table({
       'Canvas': () => { noise('#E9E1CC', 30); g.globalAlpha = 0.15; for (let i = 0; i < S; i += 2) { g.fillStyle = i % 4 ? '#fff' : '#a08a60'; g.fillRect(0, i, S, 1); g.fillRect(i, 0, 1, S); } },
       'Denim': () => { noise('#3E5F8A', 40); g.globalAlpha = 0.25; g.strokeStyle = '#cfe0f5'; for (let i = -S; i < S; i += 3) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke(); } },
       'Paper bag': () => { noise('#B8915F', 26); g.globalAlpha = 0.2; for (let i = 0; i < 40; i++) { g.fillStyle = rnd() > 0.5 ? '#8a6a3e' : '#d6b88a'; g.fillRect(rnd() * S, rnd() * S, rnd() * 20, 1); } },
@@ -269,7 +269,7 @@
       'Woven mat': () => { g.fillStyle = '#D8C08E'; g.fillRect(0, 0, S, S); for (let y = 0; y < S; y += 16) for (let x = 0; x < S; x += 16) { g.fillStyle = (x + y) % 32 ? '#c2a46b' : '#e8d3a5'; g.fillRect(x, y, 16, 8); g.fillStyle = (x + y) % 32 ? '#e8d3a5' : '#c2a46b'; g.fillRect(x, y + 8, 16, 8); } g.globalAlpha = 0.1; noise('#8a6a3e', 50); },
       'Stationery': () => { g.fillStyle = '#FFFFF4'; g.fillRect(0, 0, S, S); g.strokeStyle = '#B9D3EE'; for (let y = 8; y < S; y += 16) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(S, y + 0.5); g.stroke(); } },
       'Fabric': () => { noise('#B04A5A', 30); g.globalAlpha = 0.2; for (let i = 0; i < S; i += 4) { g.fillStyle = '#fff'; g.fillRect(i, 0, 1, S); g.fillRect(0, i, S, 1); } },
-    };
+    });
     (P[name] || P.Canvas)();
     g.globalAlpha = 1;
     texCache[name] = c.toDataURL('image/png');
@@ -302,7 +302,7 @@
         else stops = [{ p: 0, c: cc1, a: 1 - tr1 }, { p: 1, c: cc2, a: 1 - tr2 }];
         if (v === 1 || v === 3) stops = stops.map((s) => ({ p: 1 - s.p, c: s.c, a: s.a })).reverse();
         if (v >= 2) stops = stops.map((s) => ({ p: s.p / 2, c: s.c, a: s.a })).concat(stops.slice(0, -1).reverse().map((s) => ({ p: 1 - s.p / 2, c: s.c, a: s.a })));
-        const ang = { horz: 90, vert: 0, dup: 315, ddn: 45, corner: 0, center: 0 }[style];
+        const ang = { __proto__: null, horz: 90, vert: 0, dup: 315, ddn: 45, corner: 0, center: 0 }[style];
         return { t: 'grad', stops, ang, path: style === 'center' ? 'circle' : style === 'corner' ? 'rect' : 'lin' };
       };
       const refreshVariants = () => {

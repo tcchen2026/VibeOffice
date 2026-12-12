@@ -53,12 +53,12 @@ const H = new Set(['h', 'L.h']);
 /* properties whose text is not shown (the assistant's descriptions of his own moves, ids, styles) */
 const HIDDEN = new Set(['desc', 'id', 'cmd', 'icon', 'key', 'class', 'style', 'type', 'font', 'family', 'tag', 'xml', 'rel', 'ct']);
 /* the templates' own content stays English this round (docs/i18n.md): only their names and categories */
-const TEMPLATES = { 'quire/js/templates.js': null, 'lectern/js/templates.js': null, 'ledger/js/panes.js': /^  const TPL = \{$[\s\S]*?^  \};$/m };
+const TEMPLATES = { 'quire/js/templates.js': null, 'lectern/js/templates.js': null, 'ledger/js/panes.js': /^  const TPL = (?:L\.table\()?\{$[\s\S]*?^  \}\)?;$/m };
 /* content put into documents (AutoContent's slides, the sample deck and workbook, the rows of a scenario summary,
    a PivotTable or subtotals): English this round, like the templates' content, so only what is marked (L.N, L.t)
    or passed to a call that shows it (an undo step's name) counts */
 const CONTENT = {
-  'lectern/js/app.js': [/^  const AUTOCONTENT = \{$[\s\S]*?^  \};$/m, /^  function buildSample\(\) \{$[\s\S]*?^  \}$/m],
+  'lectern/js/app.js': [/^  const AUTOCONTENT = (?:L\.table\()?\{$[\s\S]*?^  \}\)?;$/m, /^  function buildSample\(\) \{$[\s\S]*?^  \}$/m],
   'ledger/js/app.js': [/^  A\.sampleWorkbook = function \(\) \{$[\s\S]*?^  \};$/m],
   'ledger/js/dialogs2.js': [/^    const summary = \(\) => \{$[\s\S]*?^    \};$/m, /^  D\.buildPivot = function [\s\S]*?^  \};$/m, /^ *s\.put\(gt, st\.at, .*$/m],
 };

@@ -196,7 +196,7 @@
   const MONEY = { nf: '_("$"* #,##0.00_);_("$"* \\(#,##0.00\\);_("$"* "-"??_);_(@_)' };
   const BOX = { border: { l: { style: 'thin', color: M.rgb('#808080') }, r: { style: 'thin', color: M.rgb('#808080') }, t: { style: 'thin', color: M.rgb('#808080') }, b: { style: 'thin', color: M.rgb('#808080') } } };
   const INPUT = { fill: { pattern: 'solid', fg: M.rgb('#FFFFCC') }, prot: { locked: false } };
-  const TPL = {
+  const TPL = L.table({
     loan: {
       name: 'Loan Amortization',
       spec: () => {
@@ -361,7 +361,7 @@
         return { sheets: [{ name: 'Schedule', cells, cols: { A: 10, B: 15, C: 15, D: 15, E: 15, F: 15, G: 15, H: 15 }, freeze: [5, 1], print: { orientation: 'landscape' }, sel: 'C6' }] };
       },
     },
-  };
+  });
   P.TEMPLATES = TPL;
   P.buildTemplate = (k) => build(TPL[k].spec());
   P.newFromTemplate = function (k) {

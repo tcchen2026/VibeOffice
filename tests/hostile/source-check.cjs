@@ -25,19 +25,28 @@ function tables(ast, text, file) {
     if (n.type === 'MemberExpression' && n.computed && n.property.type !== 'Literal' && !(p.type === 'AssignmentExpression' && p.left === n))
       reads.push({ n, scope });
   });
-  // Mutable records indexed only by internal keys, not document lookup tables.
+  // Internal records indexed by the application's own field and control names.
   const records = {
     'common/core.js': ['SHOWN', 'SAYS'],
-    'common/geometry.js': ['v'],
+    'lectern/js/app.js': ['A.toolbarsEl', 'edge'],
+    'lectern/js/dialogs.js': ['props'],
     'lectern/js/preserve.js': ['add'],
     'lectern/js/properties.js': ['out.bd'],
+    'ledger/js/dialogs.js': ['edges', 'd', 'st', 'allow'],
+    'ledger/js/dialogs2.js': ['inc', 'st'],
+    'ledger/js/dialogs3.js': ['areas', 'secs'],
     'ledger/js/drawing.js': ['st'],
     'ledger/js/preserve.js': ['values'],
     'ledger/js/print.js': ['out'],
     'ledger/js/slicers.js': ['taken'],
     'ledger/js/render.js': ['LOOKED', 'DEF'],
     'ledger/js/xchart.js': ['st'],
+    'quire/js/app.js': ['A.toolbarsEl'],
+    'quire/js/dialogs.js': ['st'],
+    'quire/js/dialogs2.js': ['cm', 'mar0'],
+    'quire/js/dialogs3.js': ['opts'],
     'quire/js/docx-read.js': ['s.refs', 'used'],
+    'quire/js/find.js': ['state'],
     'quire/js/fields.js': ['used'],
     'quire/js/htmlio.js': ['bds'],
     'quire/js/ops.js': ['bodies'],
@@ -59,9 +68,9 @@ function tables(ast, text, file) {
 
 const problems = [];
 for (const file of fs.globSync(['common/*.js', '*/js/*.js'], { cwd: site() }).sort()) {
-  // File readers, writers, model and layout engines. UI registries have their own command tests.
-  if (/^common\/(?:cast|dialogs|i18n|icons|lang|locales|pdftext|ribbon|search|suite|ui)\.js$/.test(file) ||
-      /\/js\/(?:app|commands|dialogs\d*|panes|templates|autocorrect|spell|find|ribbon|editor|grid|rulers|review|textedit|fninfo)\.js$/.test(file)) continue;
+  // Include the app controllers and dialogs. A style name, for example, is
+  // still a file key when the user opens the Style dialog and edits it.
+  if (/^common\/(?:dialogs|i18n|icons|locales|pdftext|search|suite|ui)\.js$/.test(file)) continue;
   const code = fs.readFileSync(site(file), 'utf8');
   const ast = parse(code, { ecmaVersion: 'latest', locations: true });
   const text = n => code.slice(n.start, n.end);

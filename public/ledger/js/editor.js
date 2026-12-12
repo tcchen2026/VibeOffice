@@ -375,7 +375,7 @@
         if (alt) { E.insertText('\n'); E.mode = 'edit'; return; }
         if (ctrl && shift) { E.commit({ array: true }); return; }
         if (ctrl) { E.commit({ fill: true }); return; }
-        { const d = L.app.opts.moveAfterEnter === false ? null : L.app.opts.enterDir || 'down'; const m = d ? { down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d] : [0, 0]; moveAfter(shift ? -m[0] : m[0], shift ? -m[1] : m[1]); }
+        { const d = L.app.opts.moveAfterEnter === false ? null : L.app.opts.enterDir || 'down'; const m = d ? { __proto__: null, down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d] : [0, 0]; moveAfter(shift ? -m[0] : m[0], shift ? -m[1] : m[1]); }
         return;
       case 'Tab': e.preventDefault(); moveAfter(0, shift ? -1 : 1); return;
       case 'Escape': e.preventDefault(); E.cancel(); return;
@@ -383,7 +383,7 @@
       case 'F4': if (/^=/.test(surface.value)) { e.preventDefault(); toggleAbs(); } return;
       case 'F3': e.preventDefault(); L.ui.exec('pasteName'); return;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': {
-        const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
+        const d = { __proto__: null, ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[k];
         if (E.mode === 'point') { e.preventDefault(); pointKey(d[0], d[1], shift, ctrl); return; }
         if (E.mode === 'enter' && surface === cell) { e.preventDefault(); moveAfter(d[0], d[1]); return; }
         return; /* edit mode: caret moves */

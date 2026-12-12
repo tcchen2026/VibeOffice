@@ -83,9 +83,9 @@
       if (!/^\s+$/.test(t.slice(ws[i].b, v.a))) continue;
       const lv = v.w.toLowerCase();
       let fix = null;
-      if (/^i$/i.test(s) && /^(is|are|has)$/.test(lv)) fix = { is: 'am', are: 'am', has: 'have' }[lv];
-      else if (PLURAL_SUBJ.test(s) && /^(is|was|has|does|doesn't)$/.test(lv) && !(s.toLowerCase() === 'you' && lv === 'was')) fix = { is: 'are', was: 'were', has: 'have', does: 'do', "doesn't": "don't" }[lv];
-      else if (SING_SUBJ.test(s) && /^(are|have|do|don't)$/.test(lv)) fix = { are: 'is', have: 'has', do: 'does', "don't": "doesn't" }[lv];
+      if (/^i$/i.test(s) && /^(is|are|has)$/.test(lv)) fix = { __proto__: null, is: 'am', are: 'am', has: 'have' }[lv];
+      else if (PLURAL_SUBJ.test(s) && /^(is|was|has|does|doesn't)$/.test(lv) && !(s.toLowerCase() === 'you' && lv === 'was')) fix = { __proto__: null, is: 'are', was: 'were', has: 'have', does: 'do', "doesn't": "don't" }[lv];
+      else if (SING_SUBJ.test(s) && /^(are|have|do|don't)$/.test(lv)) fix = { __proto__: null, are: 'is', have: 'has', do: 'does', "don't": "doesn't" }[lv];
       if (fix) {
         /* questions ("Do they", "Have we") and "it do" in odd constructions are left alone */
         const before = t.slice(Math.max(0, ws[i].a - 30), ws[i].a);
@@ -296,8 +296,8 @@
 
   /* ================= the Spelling and Grammar dialog ================= */
   /* the grammar rules (grammarIssues) as the dialog names them above the sentence */
-  const RULE_CAP = { 'Commonly Confused Words': N('Commonly Confused Words:'), 'Possessives and Plurals': N('Possessives and Plurals:'), 'Use of "a" or "an"': N('Use of "a" or "an":'),
-    'Subject-Verb Agreement': N('Subject-Verb Agreement:'), Capitalization: N('Capitalization:'), Spacing: N('Spacing:'), Punctuation: N('Punctuation:') };
+  const RULE_CAP = L.table({ 'Commonly Confused Words': N('Commonly Confused Words:'), 'Possessives and Plurals': N('Possessives and Plurals:'), 'Use of "a" or "an"': N('Use of "a" or "an":'),
+    'Subject-Verb Agreement': N('Subject-Verb Agreement:'), Capitalization: N('Capitalization:'), Spacing: N('Spacing:'), Punctuation: N('Punctuation:') });
   SP.check = async function () {
     const d = doc();
     if (!E.sel) return;

@@ -92,7 +92,7 @@
       /* ordinals 1st → 1ˢᵗ */
       if (opt('ordinals')) { const om = /^(\d+)(st|nd|rd|th)$/.exec(D.ptext(p, w0, end)); if (om && D.fmtNum(+om[1], 'ordinal').endsWith(om[2])) superscript(p, w0 + om[1].length, end); }
       /* fractions */
-      if (opt('fractions')) { const fr = { '1/2': '½', '1/4': '¼', '3/4': '¾' }[D.ptext(p, w0, end)]; if (fr) replace(p, w0, end, fr, 'AutoFormat'); }
+      if (opt('fractions')) { const fr = { __proto__: null, '1/2': '½', '1/4': '¼', '3/4': '¾' }[D.ptext(p, w0, end)]; if (fr) replace(p, w0, end, fr, 'AutoFormat'); }
       /* internet and network paths → hyperlinks */
       if (opt('autoUrl')) {
         const tok = D.ptext(p, w0, end).replace(/[.,;:!?]+$/, '');
@@ -192,7 +192,7 @@
         const bm = /^(-{3,}|_{3,}|={3,}|\*{3,}|~{3,}|#{3,})$/.exec(t.trim());
         if (bm && !prev.runs.some((it) => it.t !== 'text')) {
           const kind = bm[1][0];
-          const border = { '-': { val: 'single', sz: 0.75 }, _: { val: 'single', sz: 1.5 }, '=': { val: 'double', sz: 0.75 }, '*': { val: 'dotted', sz: 2.25 }, '~': { val: 'wave', sz: 0.75 }, '#': { val: 'thinThickSmallGap', sz: 2.25 } }[kind];
+          const border = { __proto__: null, '-': { val: 'single', sz: 0.75 }, _: { val: 'single', sz: 1.5 }, '=': { val: 'double', sz: 0.75 }, '*': { val: 'dotted', sz: 2.25 }, '~': { val: 'wave', sz: 0.75 }, '#': { val: 'thinThickSmallGap', sz: 2.25 } }[kind];
           E.edit('AutoFormat', () => { D.touch(prev); prev.runs = []; prev.pPr.borders = { bottom: Object.assign({ color: 'auto', space: 1 }, border) }; return E.sel; });
           return;
         }
@@ -295,7 +295,7 @@
   /* ---------- AutoText ---------- */
   const userName = () => L.store.get('userName', 'Quire User');
   const userInitials = () => L.store.get('userInitials', '') || O.initials();
-  AC.AUTOTEXT = {
+  AC.AUTOTEXT = L.table({
     'Attention Line': ['ATTENTION:', 'Attention:'],
     Closing: ['Best regards,', 'Best wishes,', 'Cordially,', 'Love,', 'Regards,', 'Respectfully yours,', 'Respectfully,', 'Sincerely yours,', 'Sincerely,', 'Take care,', 'Thank you,', 'Thanks,', 'Yours truly,'],
     'Header/Footer': [{ name: L.N('- PAGE -'), fields: ['- ', { f: 'PAGE' }, ' -'] }, { name: L.N('Author, Page #, Date'), fields: [{ f: 'AUTHOR' }, ', Page ', { f: 'PAGE' }, ', ', { f: 'DATE \\@ "M/d/yyyy"' }] }, { name: L.N('Confidential, Page #, Date'), fields: ['Confidential, Page ', { f: 'PAGE' }, ', ', { f: 'DATE \\@ "M/d/yyyy"' }] }, { name: L.N('Created by'), fields: ['Created by ', { f: 'AUTHOR' }] }, { name: L.N('Created on'), fields: ['Created on ', { f: 'CREATEDATE \\@ "M/d/yyyy h:mm:ss am/pm"' }] }, { name: L.N('Filename'), fields: [{ f: 'FILENAME' }] }, { name: L.N('Filename and path'), fields: [{ f: 'FILENAME \\p' }] }, { name: L.N('Last printed'), fields: ['Last printed ', { f: 'PRINTDATE \\@ "M/d/yyyy h:mm:ss am/pm"' }] }, { name: L.N('Last saved by'), fields: ['Last saved by ', { f: 'LASTSAVEDBY' }] }, { name: L.N('Page X of Y'), fields: ['Page ', { f: 'PAGE' }, ' of ', { f: 'NUMPAGES' }] }],
@@ -305,10 +305,10 @@
     Salutation: ['Dear Mother and Father,', 'Dear Sir or Madam:', 'Ladies and Gentlemen:', 'To Whom It May Concern:'],
     Signature: [() => userName()],
     'Subject Line': ['Subject:'],
-  };
+  });
   /* the categories as the AutoText menu shows them */
-  const CAT_LABEL = { 'Attention Line': L.N('&Attention Line'), Closing: L.N('&Closing'), 'Header/Footer': L.N('&Header/Footer'), 'Mailing Instructions': L.N('&Mailing Instructions'), 'Reference Initials': L.N('&Reference Initials'),
-    'Reference Line': L.N('&Reference Line'), Salutation: L.N('&Salutation'), Signature: L.N('&Signature'), 'Subject Line': L.N('&Subject Line') };
+  const CAT_LABEL = L.table({ 'Attention Line': L.N('&Attention Line'), Closing: L.N('&Closing'), 'Header/Footer': L.N('&Header/Footer'), 'Mailing Instructions': L.N('&Mailing Instructions'), 'Reference Initials': L.N('&Reference Initials'),
+    'Reference Line': L.N('&Reference Line'), Salutation: L.N('&Salutation'), Signature: L.N('&Signature'), 'Subject Line': L.N('&Subject Line') });
   AC.autoTextEntries = function () {
     const out = [];
     for (const cat in AC.AUTOTEXT) for (const e of AC.AUTOTEXT[cat]) { if (typeof e === 'string') out.push({ cat, text: e, name: e }); else if (typeof e === 'function') out.push({ cat, text: e(), name: e() }); }

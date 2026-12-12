@@ -59,7 +59,7 @@
 
   /* ---------- pattern compilation ---------- */
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&');
-  const SPECIAL = { p: '\\r', t: '\\t', l: '\\n', m: '\\f', n: '\\v', '?': '[^\\r]', '#': '\\d', $: '\\p{L}', w: '[ \\t\\u00a0]+', s: '\\u00a0', '~': '\\u2011', '-': '\\u00ad', '+': '\\u2014', '=': '\\u2013', '^': '\\^', g: '\\uFFFC', f: '\\uFFFC', e: '\\uFFFC', a: '(?:)', d: '(?:)', b: '\\r', '%': '§', v: '¶', '&': '' };
+  const SPECIAL = L.table({ p: '\\r', t: '\\t', l: '\\n', m: '\\f', n: '\\v', '?': '[^\\r]', '#': '\\d', $: '\\p{L}', w: '[ \\t\\u00a0]+', s: '\\u00a0', '~': '\\u2011', '-': '\\u00ad', '+': '\\u2014', '=': '\\u2013', '^': '\\^', g: '\\uFFFC', f: '\\uFFFC', e: '\\uFFFC', a: '(?:)', d: '(?:)', b: '\\r', '%': '§', v: '¶', '&': '' });
   function specials(src, wildcards) {
     let out = '';
     for (let i = 0; i < src.length; i++) {
@@ -104,7 +104,7 @@
     return out;
   }
   const FORMS = ['s', 'es', 'ed', 'd', 'ing', 'er', 'ers', 'ly', "'s"];
-  function soundex(w) { const a = w.toUpperCase().replace(/[^A-Z]/g, ''); if (!a) return ''; const map = { B: 1, F: 1, P: 1, V: 1, C: 2, G: 2, J: 2, K: 2, Q: 2, S: 2, X: 2, Z: 2, D: 3, T: 3, L: 4, M: 5, N: 5, R: 6 }; let out = a[0], last = map[a[0]] || 0; for (const ch of a.slice(1)) { const c = map[ch] || 0; if (c && c !== last) out += c; if (ch !== 'H' && ch !== 'W') last = c; } return (out + '000').slice(0, 4); }
+  function soundex(w) { const a = w.toUpperCase().replace(/[^A-Z]/g, ''); if (!a) return ''; const map = L.table({ B: 1, F: 1, P: 1, V: 1, C: 2, G: 2, J: 2, K: 2, Q: 2, S: 2, X: 2, Z: 2, D: 3, T: 3, L: 4, M: 5, N: 5, R: 6 }); let out = a[0], last = map[a[0]] || 0; for (const ch of a.slice(1)) { const c = map[ch] || 0; if (c && c !== last) out += c; if (ch !== 'H' && ch !== 'W') last = c; } return (out + '000').slice(0, 4); }
   /** compile options into a matcher: returns RegExp (global, unicode) and a post-filter */
   FD.compile = function (o) {
     let src;
@@ -201,7 +201,7 @@
         i++;
         if (n === '&') { out += hit.m[0]; continue; }
         if (n === 'c' || n === 'C') { out += E.clip ? E.clip.text : ''; continue; }
-        const map = { p: '\n', t: '\t', l: '\u000b', m: '\f', n: '\u000c', s: ' ', '~': '‑', '-': '­', '+': '—', '=': '–', '^': '^' };
+        const map = L.table({ p: '\n', t: '\t', l: '\u000b', m: '\f', n: '\u000c', s: ' ', '~': '‑', '-': '­', '+': '—', '=': '–', '^': '^' });
         if (map[n] != null) { out += map[n]; continue; }
         out += '^' + n;
         continue;
@@ -321,7 +321,7 @@
       return false;
     }
     if (kind === 'bookmark') { if (val) return A().gotoBookmark(val); return false; }
-    const map = { section: 'section', comment: 'comment', footnote: 'footnote', endnote: 'endnote', field: 'field', table: 'table', graphic: 'graphic', heading: 'heading', equation: 'field' };
+    const map = L.table({ section: 'section', comment: 'comment', footnote: 'footnote', endnote: 'endnote', field: 'field', table: 'table', graphic: 'graphic', heading: 'heading', equation: 'field' });
     if (val && !rel && n > 0 && kind !== 'section') {
       /* nth item */
       E.setSel(D.pos(D.firstPara(d.main.blocks), 0));

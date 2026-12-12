@@ -209,8 +209,8 @@
     let line = { style: 'thin' };
     const LINES = ['hair', 'dotted', 'dashDotDot', 'dashDot', 'dashed', 'thin', 'mediumDashDotDot', 'slantDashDot', 'mediumDashDot', 'mediumDashed', 'medium', 'thick', 'double'];
     const lineBox = h('div', { class: 'fc-lines' });
-    const lineSvg = (k) => { const w2 = 52, y = 7; const dash = { hair: '1 1', dotted: '2 2', dashDotDot: '6 2 2 2 2 2', dashDot: '6 2 2 2', dashed: '4 2', mediumDashDotDot: '6 2 2 2 2 2', slantDashDot: '8 2 3 2', mediumDashDot: '6 2 2 2', mediumDashed: '6 3' }[k] || ''; const sw = /medium|slant/.test(k) ? 2 : k === 'thick' ? 3 : 1; return k === 'double' ? `<svg width="${w2}" height="14"><line x1="2" y1="5" x2="${w2 - 2}" y2="5" stroke="#000"/><line x1="2" y1="9" x2="${w2 - 2}" y2="9" stroke="#000"/></svg>` : `<svg width="${w2}" height="14"><line x1="2" y1="${y}" x2="${w2 - 2}" y2="${y}" stroke="#000" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''}/></svg>`; };
-    const LINE_NAMES = { none: L.N('None'), hair: L.N('Hairline'), dotted: L.N('Dotted'), dashDotDot: 'Dash dot dot', dashDot: 'Dash dot', dashed: L.N('Dashed'), thin: L.N('Thin'), mediumDashDotDot: 'Medium dash dot dot', slantDashDot: 'Slanted dash dot', mediumDashDot: 'Medium dash dot', mediumDashed: 'Medium dashed', medium: L.N('Medium'), thick: L.N('Thick'), double: L.N('Double') };
+    const lineSvg = (k) => { const w2 = 52, y = 7; const dash = { __proto__: null, hair: '1 1', dotted: '2 2', dashDotDot: '6 2 2 2 2 2', dashDot: '6 2 2 2', dashed: '4 2', mediumDashDotDot: '6 2 2 2 2 2', slantDashDot: '8 2 3 2', mediumDashDot: '6 2 2 2', mediumDashed: '6 3' }[k] || ''; const sw = /medium|slant/.test(k) ? 2 : k === 'thick' ? 3 : 1; return k === 'double' ? `<svg width="${w2}" height="14"><line x1="2" y1="5" x2="${w2 - 2}" y2="5" stroke="#000"/><line x1="2" y1="9" x2="${w2 - 2}" y2="9" stroke="#000"/></svg>` : `<svg width="${w2}" height="14"><line x1="2" y1="${y}" x2="${w2 - 2}" y2="${y}" stroke="#000" stroke-width="${sw}" ${dash ? `stroke-dasharray="${dash}"` : ''}/></svg>`; };
+    const LINE_NAMES = L.table({ none: L.N('None'), hair: L.N('Hairline'), dotted: L.N('Dotted'), dashDotDot: 'Dash dot dot', dashDot: 'Dash dot', dashed: L.N('Dashed'), thin: L.N('Thin'), mediumDashDotDot: 'Medium dash dot dot', slantDashDot: 'Slanted dash dot', mediumDashDot: 'Medium dash dot', mediumDashed: 'Medium dashed', medium: L.N('Medium'), thick: L.N('Thick'), double: L.N('Double') });
     for (const k of ['none'].concat(LINES)) { const b = h('button', { type: 'button', class: 'fc-line' + (k === 'thin' ? ' on' : ''), html: k === 'none' ? `<span style="font-size:10px">${L.esc(L.t('None'))}</span>` : lineSvg(k), 'aria-label': LINE_NAMES[k] }); b.addEventListener('click', () => { L.$$('.fc-line', lineBox).forEach((x) => x.classList.remove('on')); b.classList.add('on'); line = k === 'none' ? null : Object.assign({}, line || {}, { style: k }); }); lineBox.appendChild(b); }
     let lineColor = null;
     const lcol = ui.colorButton('auto', { mode: 'font', grid: true, onChange: (c) => { lineColor = c === 'auto' ? null : M.rgb(c); } });
@@ -260,8 +260,8 @@
     pal.appendChild(grid);
     const PATTERNS = ['solid', 'darkGray', 'mediumGray', 'lightGray', 'gray125', 'gray0625', 'darkHorizontal', 'darkVertical', 'darkDown', 'darkUp', 'darkGrid', 'darkTrellis', 'lightHorizontal', 'lightVertical', 'lightDown', 'lightUp', 'lightGrid', 'lightTrellis'];
     /* each pattern's name, as Excel's tips name them */
-    const PAT_NAMES = { solid: L.N('Solid|pattern'), darkGray: L.N('75% Gray'), mediumGray: L.N('50% Gray'), lightGray: L.N('25% Gray'), gray125: L.N('12.5% Gray'), gray0625: L.N('6.25% Gray'), darkHorizontal: 'Horizontal Stripe', darkVertical: 'Vertical Stripe', darkDown: 'Reverse Diagonal Stripe', darkUp: 'Diagonal Stripe', darkGrid: 'Diagonal Crosshatch', darkTrellis: 'Thick Diagonal Crosshatch',
-      lightHorizontal: 'Thin Horizontal Stripe', lightVertical: 'Thin Vertical Stripe', lightDown: 'Thin Reverse Diagonal Stripe', lightUp: 'Thin Diagonal Stripe', lightGrid: 'Thin Horizontal Crosshatch', lightTrellis: 'Thin Diagonal Crosshatch' };
+    const PAT_NAMES = L.table({ solid: L.N('Solid|pattern'), darkGray: L.N('75% Gray'), mediumGray: L.N('50% Gray'), lightGray: L.N('25% Gray'), gray125: L.N('12.5% Gray'), gray0625: L.N('6.25% Gray'), darkHorizontal: 'Horizontal Stripe', darkVertical: 'Vertical Stripe', darkDown: 'Reverse Diagonal Stripe', darkUp: 'Diagonal Stripe', darkGrid: 'Diagonal Crosshatch', darkTrellis: 'Thick Diagonal Crosshatch',
+      lightHorizontal: 'Thin Horizontal Stripe', lightVertical: 'Thin Vertical Stripe', lightDown: 'Thin Reverse Diagonal Stripe', lightUp: 'Thin Diagonal Stripe', lightGrid: 'Thin Horizontal Crosshatch', lightTrellis: 'Thin Diagonal Crosshatch' });
     const patBtn = h('button', { type: 'button', class: 'swatch-btn wide', text: 'Pattern' }, h('span', { class: 'dd-arrow' }));
     patBtn.addEventListener('click', () => {
       const r = patBtn.getBoundingClientRect();
@@ -671,7 +671,7 @@
     };
     return ui.dialog({ title: 'Save As', width: 460, body: h('div', { class: 'col' }, ui.field('File &name:', name), ui.field('Save as &type:', ui.select(types, type, (v) => { type = v; })), h('div', { class: 'tp-note', text: 'Your browser asks where to save the file, or saves it to the Downloads folder.' })),
       buttons: [{ label: 'Too&ls', onClick: (close, button) => { tools(button); return false; } }, { label: '&Save', primary: true, onClick: () => {
-        const ext = { xmlss: 'xml', html: 'htm' }[type] || type;
+        const ext = { __proto__: null, xmlss: 'xml', html: 'htm' }[type] || type;
         const n = (name.value.trim() || base).replace(/\.(xlsx|xlsm|xltx|xltm|xml|csv|txt|htm|html|pdf)$/i, '') + '.' + ext;
         b.password = pw.open || undefined;
         saving = A().saveAs(type, n);
@@ -685,7 +685,7 @@
     const fmt = (x) => (x ? new Date(x).toLocaleString() : '');
     let cells = 0, formulas = 0;
     for (const s of w.sheets) s.rows.forEach((row) => { if (row) row.cells.forEach((cl) => { if (cl && (cl.v != null || cl.f != null)) cells++; if (cl && cl.f != null) formulas++; }); });
-    const VT = { lpwstr: 'text', bstr: 'text', i4: 'number', i8: 'number', int: 'number', r4: 'number', r8: 'number', decimal: 'number', bool: 'bool', filetime: 'date', date: 'date' };
+    const VT = L.table({ lpwstr: 'text', bstr: 'text', i4: 'number', i8: 'number', int: 'number', r4: 'number', r8: 'number', decimal: 'number', bool: 'bool', filetime: 'date', date: 'date' });
     const toVt = (c) => (c.type === 'number' ? (Number.isInteger(c.value) ? 'i4' : 'r8') : c.type === 'bool' ? 'bool' : c.type === 'date' ? 'filetime' : 'lpwstr');
     const toValue = (c) => (c.type === 'bool' ? (c.value ? 'true' : 'false') : c.type === 'date' ? new Date(c.value).toISOString().replace(/\.\d{3}Z$/, 'Z') : String(c.value));
     ui.propertiesDialog({
@@ -696,7 +696,7 @@
       contents: [[L.t('Worksheets'), w.sheets.map((s) => (s.state !== 'visible' ? L.t('{0} (hidden)', s.name) : s.name))], [L.t('Named Ranges'), w.names.filter((n) => !n.hidden).map((n) => n.name)]],
       custom: (p.custom || []).map((c) => { const type = VT[c.type] || 'text'; return { name: c.name, type, value: type === 'number' ? Number(c.value) : type === 'bool' ? /^(1|true)$/i.test(c.value) : type === 'date' ? String(c.value).slice(0, 10) : c.value, was: c }; }),
       apply: ({ fields, custom }) => {
-        const KEY = { author: 'creator', comments: 'description' };
+        const KEY = L.table({ author: 'creator', comments: 'description' });
         const old = Object.assign({}, p), now = Object.assign({}, p);
         for (const [k, v] of Object.entries(fields)) now[KEY[k] || k] = v;
         /* an unchanged custom property stays as it was read */
@@ -843,7 +843,7 @@
     if (!attrs) return true;
     if (attrs.password) return D.legacyHash(pw) === String(attrs.password).toUpperCase();
     if (attrs.hashValue && attrs.algorithmName) {
-      const alg = { 'SHA-512': 'SHA-512', 'SHA-256': 'SHA-256', 'SHA-384': 'SHA-384', 'SHA-1': 'SHA-1' }[attrs.algorithmName];
+      const alg = { __proto__: null, 'SHA-512': 'SHA-512', 'SHA-256': 'SHA-256', 'SHA-384': 'SHA-384', 'SHA-1': 'SHA-1' }[attrs.algorithmName];
       if (!alg) return false;
       const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
       const salt = b64(attrs.saltValue || '');
@@ -874,7 +874,7 @@
       return;
     }
     const allow = { selectLockedCells: true, selectUnlockedCells: true, formatCells: false, formatColumns: false, formatRows: false, insertColumns: false, insertRows: false, insertHyperlinks: false, deleteColumns: false, deleteRows: false, sort: false, autoFilter: false, pivotTables: false, objects: false, scenarios: false };
-    const labels = { selectLockedCells: 'Select locked cells', selectUnlockedCells: 'Select unlocked cells', formatCells: 'Format cells', formatColumns: 'Format columns', formatRows: 'Format rows', insertColumns: 'Insert columns', insertRows: 'Insert rows', insertHyperlinks: 'Insert hyperlinks', deleteColumns: 'Delete columns', deleteRows: 'Delete rows', sort: L.N('Sort'), autoFilter: 'Use AutoFilter', pivotTables: 'Use PivotTable reports', objects: 'Edit objects', scenarios: 'Edit scenarios' };
+    const labels = L.table({ selectLockedCells: 'Select locked cells', selectUnlockedCells: 'Select unlocked cells', formatCells: 'Format cells', formatColumns: 'Format columns', formatRows: 'Format rows', insertColumns: 'Insert columns', insertRows: 'Insert rows', insertHyperlinks: 'Insert hyperlinks', deleteColumns: 'Delete columns', deleteRows: 'Delete rows', sort: L.N('Sort'), autoFilter: 'Use AutoFilter', pivotTables: 'Use PivotTable reports', objects: 'Edit objects', scenarios: 'Edit scenarios' });
     const pw = h('input', { type: 'password', autocomplete: 'new-password', style: 'width:100%' });
     const box = h('div', { class: 'lbox checks' }, ...Object.keys(allow).map((k) => ui.check(labels[k], allow[k], (x) => { allow[k] = x; })));
     ui.dialog({ title: 'Protect Sheet', width: 340, body: h('div', { class: 'col' }, ui.check('&Protect worksheet and contents of locked cells', true, null), ui.field('Password to unprotect sheet:', pw), h('label', { text: 'Allow all users of this worksheet to:' }), box),
