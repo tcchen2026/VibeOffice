@@ -223,7 +223,7 @@
     const d = doc();
     E.edit('Delete All Comments', () => {
       D.touchKey(d, 'comments');
-      d.comments = {};
+      d.comments = L.dict();
       D.walk(d.main, (b) => { if (b.t === 'p' && b.runs.some((it) => it.t === 'cs' || it.t === 'ce')) { D.touch(b); b.runs = b.runs.filter((it) => it.t !== 'cs' && it.t !== 'ce'); } });
       d._idxDirty = true;
       return E.sel && D.storyOf(d, E.sel.f.p).kind === 'cmt' ? D.pos(D.firstPara(d.main.blocks), 0) : E.sel;

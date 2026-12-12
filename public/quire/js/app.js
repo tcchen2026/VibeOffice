@@ -693,7 +693,7 @@
     if (opts.newWindow || A.cur < 0) { stash(); A.docs.push(null); A.cur = A.docs.length - 1; }
     if (LY.hfEdit) { LY.hfEdit = null; LY.root.classList.remove('hfmode'); }
     E.clearObjSel();
-    D.doc = d;
+    D.doc = D.revive(d);
     D.resetHistory();
     d.dirty = false;
     A.fileName = name || 'Document' + A.untitled;

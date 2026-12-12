@@ -13,7 +13,6 @@ const pending = new Set();
 function todo(app, names, values = keys.slice(1)) {
   for (const name of names) for (const value of values) pending.add(app + ' / ' + name + ' / ' + value);
 }
-todo('quire', ['paragraph style id', 'character style id', 'table style id', 'footnote id', 'comment id', 'numbering ids'], ['__proto__']);
 todo('quire', ['u', 'highlight', 'effect', 'em'], ['quote', 'markup']);
 todo('lectern', ['dash'], ['quote', 'markup']);
 todo('ledger', ['rgb'], ['quote', 'markup']);

@@ -567,7 +567,7 @@
     if (deckLang) pres.lang = at(path(presX, 'defaultTextStyle', 'lvl1pPr', 'defRPr'), 'lang');   // new text's language (pptx-write.js)
     if (pkg) L.opc.attach(pres, pkg);
     if (packageError) L.opc.loss(pres, { id: 'package:unreadable', what: L.N('Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.'), detail: String(packageError), where: presPath, action: 'drop', notify: true });
-    pres.designs = {};
+    pres.designs = L.dict();
     pres.firstNum = num(presX, 'firstSlideNum', 1);
 
     /* document properties */
@@ -710,7 +710,7 @@
       const themeRel = Object.values(mr).find((r) => r.type === 'theme');
       const theme = await loadTheme(themeRel ? themeRel.target : '');
       const design = L.model.buildDesign('default', W, H);
-      design.keep = { source: pkg?.id, part: p, theme: themeRel?.target, layouts: {}, layoutParts: [] };
+      design.keep = { source: pkg?.id, part: p, theme: themeRel?.target, layouts: L.dict(), layoutParts: [] };
       if (pkg?.has(p)) design.keep.master = K.fragment(pkg.xml(p), { pkg, part: p });
       design.name = theme.name || 'Imported Design';
       design.key = 'imported';
@@ -772,11 +772,11 @@
       const d = master.design;
       {
         const key = p.split('/').pop().replace('.xml', '');
-        d.layoutDecos = d.layoutDecos || {};
-        d.layoutBgs = d.layoutBgs || {};
-        d.layoutNames = d.layoutNames || {};
+        d.layoutDecos = d.layoutDecos || L.dict();
+        d.layoutBgs = d.layoutBgs || L.dict();
+        d.layoutNames = d.layoutNames || L.dict();
         d.layoutDecos[key] = deco;
-        (d.layoutShowMaster ||= {})[key] = showMaster;
+        (d.layoutShowMaster ||= L.dict())[key] = showMaster;
         if (bg) d.layoutBgs[key] = bg;
         d.layoutNames[key] = name;
         info.lkey = key;

@@ -219,7 +219,7 @@
     ];
     for (let i = 1; i <= 9; i++) st.push(S('TOC' + i, 'toc ' + i, 'paragraph', { next: 'Normal', pPr: { ind: i > 1 ? { l: (i - 1) * 12 } : {} } }));
     for (let i = 1; i <= 3; i++) st.push(S('Index' + i, 'index ' + i, 'paragraph', { next: 'Normal', pPr: { ind: { l: i * 12, fl: -12 } } }));
-    const o = {};
+    const o = L.dict();
     for (const s of st) o[s.id] = s;
     return o;
   };
@@ -324,8 +324,8 @@
       sect: D.defaultSect(),
       styles: D.builtinStyles(),
       defaults: { rPr: { font: 'Times New Roman', sz: 12, lang: 'en-US' }, pPr: {} },
-      numbering: { abs: {}, nums: {} },
-      hf: {}, fn: {}, en: {}, comments: {},
+      numbering: { abs: L.dict(), nums: L.dict() },
+      hf: L.dict(), fn: L.dict(), en: L.dict(), comments: L.dict(),
       settings: { defTab: 36, evenOdd: false, track: false, protect: null, fnPr: { fmt: 'decimal', pos: 'pageBottom', start: 1, restart: 'continuous' }, enPr: { fmt: 'lowerRoman', pos: 'docEnd', start: 1 }, mirror: false, fieldShade: 'selected', autoHyphen: false },
       props: { title: '', subject: '', creator: L.store.get('userName', 'Quire User'), keywords: '', description: '', lastModifiedBy: '', category: '', company: '', manager: '', created: new Date().toISOString(), modified: new Date().toISOString(), revision: 1 },
       custom: L.dict(),
@@ -420,7 +420,7 @@
   D.defaultStyleId = function (doc, type) {
     /* hot path (called per paragraph / table cell): cache per styles object + style version */
     let c = defIdCache.get(doc.styles);
-    if (!c || c.ver !== D.styleVer) { c = { ver: D.styleVer }; defIdCache.set(doc.styles, c); }
+    if (!c || c.ver !== D.styleVer) { c = { __proto__: null, ver: D.styleVer }; defIdCache.set(doc.styles, c); }
     if (type in c) return c[type];
     let id = null;
     for (const k in doc.styles) { const s = doc.styles[k]; if (s.type === type && s.isDefault) { id = s.id; break; } }
@@ -449,7 +449,7 @@
   D.tableStyleProps = function (doc, id) {
     const key = 't:' + id;
     if (styleCache.has(key)) return styleCache.get(key);
-    let tblPr = {}, pPr = {}, rPr = {}, tcPr = {}, cond = {};
+    let tblPr = {}, pPr = {}, rPr = {}, tcPr = {}, cond = L.dict();
     const sid = doc.styles[id] ? id : D.defaultStyleId(doc, 'table');
     for (const s of D.styleChain(doc, sid)) {
       tblPr = Object.assign({}, tblPr, s.tblPr || {});
@@ -944,8 +944,13 @@
     t.global = true;
   };
   const DOC_KEYS = ['main', 'sect', 'styles', 'defaults', 'numbering', 'hf', 'fn', 'en', 'comments', 'settings', 'props', 'custom', 'theme', 'bg', 'watermark', 'keep', 'losses', 'ooxmlFormat'];
-  D.snapshot = (doc) => { const o = {}; for (const k of DOC_KEYS) o[k] = doc[k]; return L.clone(o); };
-  D.restoreSnapshot = (doc, s) => { const c = L.clone(s); for (const k of DOC_KEYS) doc[k] = c[k]; doc._idxDirty = true; D.stylesChanged(); };
+  D.revive = doc => {
+    L.dict.revive(doc.styles, doc.numbering?.abs, doc.numbering?.nums, doc.hf, doc.fn, doc.en,
+      doc.comments, doc.custom, doc.theme?.colors, doc.keep?.catalogue, doc.keep?.media, doc.keep?.stores);
+    return doc;
+  };
+  D.snapshot = (doc) => { const o = {}; for (const k of DOC_KEYS) o[k] = doc[k]; return D.revive(L.clone(o)); };
+  D.restoreSnapshot = (doc, s) => { const c = D.revive(L.clone(s)); for (const k of DOC_KEYS) doc[k] = c[k]; doc._idxDirty = true; D.stylesChanged(); };
 
   D.tx = function (label, fn, opts) {
     opts = opts || {};
@@ -1002,6 +1007,7 @@
     for (const [o, e] of t.objs) if (e.k === 'tbl') restoreTbl(o, e.before);
     for (const [o, e] of t.objs) if (e.k === 'p') restoreP(o, e.before);
     for (const [o, m] of t.keys) for (const [k, v] of m) o[k] = L.clone(v);
+    if (t.keys.size) D.revive(D.doc);
   }
   function redoEntry(t, snap) {
     if (t.full) { D.restoreSnapshot(D.doc, snap.fullAfter); return; }
@@ -1009,6 +1015,7 @@
     for (const [o, e] of t.objs) if (e.k === 'tbl') restoreTbl(o, snap.after.get(o));
     for (const [o, e] of t.objs) if (e.k === 'p') restoreP(o, snap.after.get(o));
     for (const [o, m] of snap.keysAfter) for (const [k, v] of m) o[k] = L.clone(v);
+    if (t.keys.size) D.revive(D.doc);
   }
   D.canUndo = () => H.undo.length > 0;
   D.canRedo = () => H.redo.length > 0;

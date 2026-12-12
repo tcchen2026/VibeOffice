@@ -344,7 +344,7 @@
   /* ================= presentation lifecycle ================= */
   A.loadPres = function (pres, name, opts) {
     if (TE.active()) TE.detach(true);
-    L.pres = pres;
+    L.pres = M.revive(pres);
     L.hist.clear();
     E.idx = 0; E.sel = []; E.tool = null; E.view = 'normal'; E.masterSlide = null;
     A.slideSel = new Set([0]);
@@ -803,11 +803,11 @@ addEventListener('resize',fit);fit();show(0);`;
     L.hist.push('Color Scheme');
     const targets = all ? L.pres.slides : A.selectedSlides();
     const ids = new Set(targets.map((s) => s.design));
-    if (all) for (const id of ids) L.pres.designs[id].colors = Object.assign({}, L.pres.designs[id].colors, L.clone(cs));
+    if (all) for (const id of ids) L.pres.designs[id].colors = Object.assign(L.dict(L.pres.designs[id].colors), L.clone(cs));
     else for (const id of ids) {
       const users = L.pres.slides.filter((s) => s.design === id);
-      if (users.every((s) => targets.includes(s))) { L.pres.designs[id].colors = Object.assign({}, L.pres.designs[id].colors, L.clone(cs)); continue; }
-      const d = L.opc.duplicate(L.pres.designs[id]); d.id = L.uid('dsn'); d.colors = Object.assign({}, d.colors, L.clone(cs)); L.pres.designs[d.id] = d;
+      if (users.every((s) => targets.includes(s))) { L.pres.designs[id].colors = Object.assign(L.dict(L.pres.designs[id].colors), L.clone(cs)); continue; }
+      const d = L.opc.duplicate(L.pres.designs[id]); d.id = L.uid('dsn'); d.colors = Object.assign(L.dict(d.colors), L.clone(cs)); L.pres.designs[d.id] = M.reviveDesign(d);
       for (const s of targets) if (s.design === id) s.design = d.id;
     }
     if (A.view === 'master') E.buildMaster();
@@ -836,7 +836,7 @@ addEventListener('resize',fit);fit();show(0);`;
       d.id = L.uid('dsn');
       d.name = files[0].name.replace(/\.\w+$/, '');
       L.hist.push('Apply Design Template');
-      L.pres.designs[d.id] = d;
+      L.pres.designs[d.id] = M.reviveDesign(d);
       for (const s of L.pres.slides) A.moveToDesign(s, d);
       M.gcDesigns(L.pres);
       E.render();
@@ -1056,11 +1056,11 @@ addEventListener('resize',fit);fit();show(0);`;
     const target = cur ? L.pres.designs[cur.design] : Object.values(L.pres.designs)[0];
     const at = E.idx + 1;
     const added = [];
-    const designMap = {};
+    const designMap = L.dict();
     for (const i of idxs) {
       const s = M.dupSlide(src.slides[i]);
       if (keep) {
-        if (!designMap[s.design]) { const d = L.clone(src.designs[s.design]); d.id = L.uid('dsn'); L.pres.designs[d.id] = d; designMap[s.design] = d.id; }
+        if (!designMap[s.design]) { const d = L.clone(src.designs[s.design]); d.id = L.uid('dsn'); L.pres.designs[d.id] = M.reviveDesign(d); designMap[s.design] = d.id; }
         s.design = designMap[s.design];
       } else {
         L.pres.designs[s.design] = src.designs[s.design];
@@ -1730,7 +1730,7 @@ addEventListener('resize',fit);fit();show(0);`;
   A.copySlides = function (cut) {
     const ss = A.selectedSlides();
     if (!ss.length) return null;
-    const designs = {};
+    const designs = L.dict();
     for (const s of ss) designs[s.design] = L.clone(L.pres.designs[s.design]);
     const c = { kind: 'slides', slides: L.clone(ss), designs, label: ss.length > 1 ? L.t('{0} slides: {1}', ss.length, M.slideTitle(ss[0]) || L.t('Untitled')) : L.t('1 slide: {0}', M.slideTitle(ss[0]) || L.t('Untitled')), text: ss.map((s) => M.allText(s)).join('\n\n') };
     pushClip(c);
@@ -1762,7 +1762,7 @@ addEventListener('resize',fit);fit();show(0);`;
     if (c.kind === 'slides') {
       const at = (A.view === 'sorter' || A.focusArea === 'slides') && A.slideSel.size ? Math.max(...A.slideSel) + 1 : E.idx + 1;
       L.hist.push('Paste Slides');
-      const added = c.slides.map((s) => { const d = M.dupSlide(s); if (!L.pres.designs[d.design]) L.pres.designs[d.design] = L.clone(c.designs[s.design]); return d; });
+      const added = c.slides.map((s) => { const d = M.dupSlide(s); if (!L.pres.designs[d.design]) L.pres.designs[d.design] = M.reviveDesign(L.clone(c.designs[s.design])); return d; });
       M.insertSlides(L.pres, at, added);
       A.slideSel = new Set(added.map((_, k) => at + k));
       E.goto(at, { force: true });

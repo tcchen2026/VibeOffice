@@ -292,6 +292,7 @@
     const out = D.newDoc();
     out.styles = L.clone(src.styles); out.numbering = L.clone(src.numbering); out.defaults = L.clone(src.defaults); out.settings = L.clone(src.settings); out.settings.track = false;
     out.hf = L.clone(src.hf); out.theme = L.clone(src.theme); out.sect = L.clone(src.sect); out.props = Object.assign({}, src.props, { title: (src.props.title || A().fileName) + ' (merged)' });
+    D.revive(out);
     out.main.blocks = [];
     const cursor = { records: recs, index: 0 };
     while (cursor.index < recs.length) {

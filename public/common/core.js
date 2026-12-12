@@ -18,6 +18,11 @@
      Use a dictionary for collected data and a frozen table for fixed lookups. */
   L.dict = entries => Object.assign(Object.create(null), entries);
   L.table = entries => Object.freeze(L.dict(entries));
+  // JSON preserves the entries but loses the absence of a prototype. Restore
+  // just the dictionaries the model owns, retaining live references to them.
+  L.dict.revive = (...maps) => {
+    for (const map of maps) if (map && Object.getPrototypeOf(map) === Object.prototype) Object.setPrototypeOf(map, null);
+  };
 
   /* ---------- DOM ---------- */
   /* the text h() puts in the UI is shown in the UI's language (common/i18n.js): text, these attributes and string

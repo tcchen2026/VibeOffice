@@ -349,7 +349,7 @@
   // Only referenced stories travel with the selection. Exclude the paragraph index,
   // which repeats paragraphs already present in blocks.
   O.copyBodies = function (blocks, source) {
-    const bodies = { fn: {}, en: {}, comments: {} };
+    const bodies = { fn: L.dict(), en: L.dict(), comments: L.dict() };
     function collect(list) {
       D.walk({ blocks: list }, p => {
         if (p.t !== 'p') return;
@@ -371,7 +371,7 @@
     const comments = new Map(), active = new Set(), missing = new Set(), next = {};
     function copyBody(kind, old) {
       if (kind === 'comments' && comments.has(old)) return comments.get(old);
-      const src = bodies?.[kind]?.[old], key = kind + ':' + old;
+      const src = bodies?.[kind] && Object.hasOwn(bodies[kind], old) && bodies[kind][old], key = kind + ':' + old;
       if (!src?.blocks || active.has(key)) { missing.add(kind); return null; }
       next[kind] ??= D.nextNoteId(d, kind);
       const id = String(next[kind]++);

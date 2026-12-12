@@ -811,7 +811,7 @@
         d[to][nid] = st;
         map[id] = nid;
       }
-      d[from] = {};
+      d[from] = L.dict();
       D.walk(d.main, (b) => { if (b.t === 'p') { let changed = false; for (const it of b.runs) if (it.t === from && !it.self && map[it.id]) { if (!changed) { D.touch(b); changed = true; } it.t = to; it.id = map[it.id]; it.rPr = Object.assign({}, it.rPr, { style: to === 'fn' ? 'FootnoteReference' : 'EndnoteReference' }); } } });
       d._idxDirty = true;
       return E.sel;

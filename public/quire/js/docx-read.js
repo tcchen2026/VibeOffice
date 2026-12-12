@@ -152,7 +152,7 @@
 
     const doc = D.newDoc();
     doc.main.blocks = [];
-    doc.numbering = { abs: {}, nums: {} };
+    doc.numbering = { abs: L.dict(), nums: L.dict() };
     doc.settings.compat = 12;
     doc.theme = { major: 'Calibri Light', minor: 'Calibri', colors: L.dict(X.DEFAULT_THEME) };
     doc.src = { mainPath };
@@ -537,7 +537,10 @@
     if (!styles.Normal) styles.Normal = { id: 'Normal', name: 'Normal', type: 'paragraph', pPr: {}, rPr: {}, builtin: true, isDefault: true };
     styles.Normal.isDefault = true;
     /* the built-ins Quire adds to a file's styles: the writer leaves out the ones nothing uses and nobody changed */
-    if (stX) doc.keep.catalogue = Object.fromEntries(Object.values(styles).filter((s) => !s.x).map((s) => [s.id, JSON.stringify(s)]));
+    if (stX) {
+      const catalogue = doc.keep.catalogue = L.dict();
+      for (const s of Object.values(styles)) if (!s.x) catalogue[s.id] = JSON.stringify(s);
+    }
 
     /* ---- media ---- */
     const mediaCache = new Map();

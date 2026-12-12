@@ -730,8 +730,9 @@
   A.mergeNumbering = function (src, blocks) {
     const d = doc();
     const numbering = L.opc.duplicate(src.numbering);
-    const map = {};
-    const absMap = {};
+    L.dict.revive(numbering.abs, numbering.nums);
+    const map = L.dict();
+    const absMap = L.dict();
     for (const nid in numbering.nums) {
       const n = numbering.nums[nid];
       if (absMap[n.abs] == null) { const abs = numbering.abs[n.abs]; let aid = 0; while (d.numbering.abs[aid] != null) aid++; abs.id = aid; d.numbering.abs[aid] = abs; absMap[n.abs] = aid; }

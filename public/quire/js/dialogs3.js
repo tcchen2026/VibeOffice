@@ -642,7 +642,7 @@
             D.touchKey(d, 'custom');
             /* an unchanged property keeps what was read (and the file's XML); a new or changed one its type */
             const old = d.custom || {};
-            d.custom = {};
+            d.custom = L.dict();
             for (const c of custom) d.custom[c.name] = c.kept ? old[c.name] : { type: c.type, v: c.value };
           }
           return E.sel;

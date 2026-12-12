@@ -282,7 +282,17 @@
       ph, tx: txs, footer,
       ctrTitleAlgn: o.ctrTitleAlgn || 'ctr', subTitleAlgn: o.subTitleAlgn || 'ctr',
     };
-    return d;
+    return M.reviveDesign(d);
+  };
+  M.reviveDesign = design => {
+    L.dict.revive(design.colors, design.clrMap, design.ph, design.layoutDecos, design.layoutBgs,
+      design.layoutNames, design.layoutShowMaster, design.keep?.layouts);
+    return design;
+  };
+  M.revive = pres => {
+    L.dict.revive(pres.designs);
+    for (const design of Object.values(pres.designs)) M.reviveDesign(design);
+    return pres;
   };
 
   /* ---------- colour resolution ---------- */
@@ -523,7 +533,7 @@
     const design = M.buildDesign(opts.design || 'default', W, H);
     const pres = {
       W, H, firstNum: 1, title: opts.title || '',
-      designs: { [design.id]: design }, slides: [],
+      designs: L.dict({ [design.id]: design }), slides: [],
       show: { loop: false, noAnim: false, useTimings: true, from: 0, to: 0, penColor: '#FF0000', kiosk: false },
       hf: { dt: false, dtAuto: true, dtFmt: 'datetime1', dtText: '', num: false, ftr: false, ftrText: '', notOnTitle: false },
       props: { author: '', subject: '', keywords: '', comments: '', company: '', category: '', created: new Date().toISOString() },
@@ -555,7 +565,7 @@
   M.design = (pres, slide) => {
     const d = (slide && pres.designs[slide.design]) || Object.values(pres.designs)[0];
     if (!d || !slide || !(slide.themeOverride || slide.clrMap)) return d;
-    return Object.assign({}, d, slide.themeOverride ? { colors: Object.assign({}, d.colors, slide.themeOverride) } : {}, slide.clrMap ? { clrMap: Object.assign({}, d.clrMap, slide.clrMap) } : {});
+    return Object.assign({}, d, slide.themeOverride ? { colors: Object.assign(L.dict(d.colors), slide.themeOverride) } : {}, slide.clrMap ? { clrMap: Object.assign(L.dict(d.clrMap), slide.clrMap) } : {});
   };
 
   /** Re-apply a layout: keep existing content, move it into the new frames, add/remove empty placeholders. */
@@ -805,7 +815,7 @@
   /* ---------- undo / redo ---------- */
   const H = (L.hist = { undo: [], redo: [], limit: 100, dirty: false, lastLabel: '' });
   H.snapshot = () => JSON.stringify({ W: L.pres.W, H: L.pres.H, firstNum: L.pres.firstNum, designs: L.pres.designs, slides: L.pres.slides, show: L.pres.show, hf: L.pres.hf, props: L.pres.props, title: L.pres.title, keep: L.pres.keep, ooxmlFormat: L.pres.ooxmlFormat, losses: L.pres.losses || [], shapeDefaults: L.pres.shapeDefaults, lineDefaults: L.pres.lineDefaults });
-  H.restore = (snap) => { Object.assign(L.pres, JSON.parse(snap)); };
+  H.restore = (snap) => { Object.assign(L.pres, M.revive(JSON.parse(snap))); };
   /** Record state before a mutation. coalesceKey merges rapid repeats (typing). */
   H.push = (label, coalesceKey) => {
     /* an edit made while a drag is live (one the keys held back didn't stop) ends that drag first: the drag put back
