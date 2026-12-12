@@ -5,8 +5,9 @@ public/common/ui.css) and the scripts in load order.
     python3 tools/ledger/build/make.py
 """
 import os
+import sys
 D = os.path.dirname(os.path.abspath(__file__))
-APP = os.path.join(D, '..', '..', '..', 'public', 'ledger')
+APP = os.path.join(os.getenv('VO_TEST_PUBLIC', os.path.join(D, '..', '..', '..', 'public')), 'ledger')
 # load order; 'common/x' is public/common/x.js, shared by the suite, anything else public/ledger/js/x.js
 SCRIPTS = ['common/core', 'common/i18n', 'common/locales', 'common/xml', 'common/opc', 'common/opc-order', 'xml', 'common/zip', 'common/sha', 'common/crypto', 'common/legacy/import', 'common/icons',
            'common/presets', 'common/geometry', 'common/metafile', 'common/ui', 'common/cast', 'common/dialogs', 'common/numfmt', 'formula', 'model', 'calc',
@@ -25,5 +26,9 @@ tags = '\n'.join(f'<script src="{src(s)}"></script>' for s in SCRIPTS)
 body = tpl.replace('/*CSS*/', css).replace('<!--SCRIPTS-->', tags)
 out = ('<!doctype html>\n<html lang="en" data-app="ledger" data-app-name="Ledger">\n<head>\n<meta charset="utf-8">\n'
        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n' + body + '\n</html>\n')
-open(os.path.join(APP, 'index.html'), 'w').write(out)
+if '--check' in sys.argv:
+    if open(os.path.join(APP, 'index.html')).read() != out:
+        raise SystemExit('Ledger index.html is stale. Run python3 tools/ledger/build/make.py')
+else:
+    open(os.path.join(APP, 'index.html'), 'w').write(out)
 print('public/ledger/index.html', len(out), 'bytes;', tags.count('<script'), 'scripts')
