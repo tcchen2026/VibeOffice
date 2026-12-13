@@ -85,20 +85,14 @@
     return K.patch(xml, edits);
   };
   P.designValues = design => JSON.stringify(Object.fromEntries(Object.entries(design).filter(([key]) => key !== 'keep')));
-  P.begin = function (pres, format) {
-    const pkg = pres.pkg;
-    const consumed = new Set([RT('officeDocument'), ...P.parts.map(p => p[1]), ...L.comments.types, ...['slide', 'slideMaster', 'slideLayout', 'notesSlide', 'theme', 'image', 'chart', 'hyperlink', 'tags'].map(RT)]);
-    const output = K.output(pkg, { doc: pres, format, contentType: P.mediaType,
-      consumes: (base, rel, type) => consumed.has(type) || L.frames.consumes(pres, base, rel),
-      convert: (base, source, data) => /^ppt\/(theme\/|notesMasters\/|notesSlides\/|viewProps\.xml$|tableStyles\.xml$)/.test(base) ? data : null,
-      merge: (base, source, data, writer) => P.mergePackage(pres, base, source, data, writer), audit: P.reportLosses });
-    output.bind('ppt/presentation.xml', pkg?.main, 'merged');
-    for (const [base, type, mode, root] of P.parts) {
-      const rel = pkg?.rels(root ? '' : pkg.main).find(r => K.relationshipType(r.type) === type && !r.external);
-      output.bind(base, rel?.part, mode);
-    }
-    return output;
-  };
+  P.ownership = pres => ({
+    main: 'ppt/presentation.xml', mainMode: 'merged', parts: P.parts,
+    consumed: [...L.comments.types, ...['slide', 'slideMaster', 'slideLayout', 'notesSlide', 'theme', 'image', 'chart', 'hyperlink', 'tags'].map(RT)],
+    consumes: (base, rel) => L.frames.consumes(pres, base, rel),
+    contentType: P.mediaType,
+    convert: (base, source, data) => /^ppt\/(theme\/|notesMasters\/|notesSlides\/|viewProps\.xml$|tableStyles\.xml$)/.test(base) ? data : null,
+    merge: P.mergePackage, audit: P.reportLosses,
+  });
   /** the original media files and tags parts the model uses: media by id (pres.keep.media), tags through kept XML */
   P.inUse = function (pres, pkg) {
     const parts = pres.keep?.media || {}, media = new Set(), tags = new Set(), seen = new Set();
@@ -117,17 +111,15 @@
       const notice = losses.find(e => e.phase === 'save' && (e.id === 'frame:' + record.key || e.id.startsWith('frame:' + pkg.id + '|' + record.part + '|' + record.key + '|')));
       if (notice) writer.coverLoss(notice.id, pkg.rels(record.part).filter(r => !r.external && record.rels.includes(r.id)).map(r => r.part));
     }
-    // What the user deleted takes its parts along: a slide (its notes, pictures, charts…), and what the presentation
-    // used when it was opened (P.inUse) and no longer uses: a picture or media file, a shape's tags. Something the
-    // model never used is not explained this way, nor is anything still in use.
     if (pkg) {
-      const pres = writer.doc, slides = new Set(pres.slides.map(s => s.keep?.part).filter(Boolean));
-      const written = part => writer.parts.has(writer.mapping.get(writer.key(pkg, part)));
-      const deleted = (part, what) => { const id = 'deleted:' + part; writer.loss({ id, what, where: part, action: 'drop', notify: false }); writer.coverLoss(id, [part]); };
-      for (const r of pkg.rels(pkg.main)) if (!r.external && /\/slide$/.test(r.type) && !slides.has(r.part) && !written(r.part)) deleted(r.part, 'A deleted slide takes its notes, pictures and other parts along.');
-      const then = pres.keep?.inUse, now = then && P.inUse(pres, pkg);
-      if (then) for (const part of then.media) if (!now.media.includes(part) && !written(part)) deleted(part, 'A deleted picture or media clip takes its file along.');
-      if (then) for (const part of then.tags) if (!now.tags.includes(part) && !written(part)) deleted(part, 'A deleted shape takes its tags along.');
+      const pres = writer.doc, then = pres.keep?.inUse;
+      K.deleted(writer, pkg.rels(pkg.main).filter(r => !r.external && /\/slide$/.test(r.type)).map(r => r.part),
+        pres.slides.map(s => s.keep?.part), 'A deleted slide takes its notes, pictures and other parts along.');
+      if (then) {
+        const now = P.inUse(pres, pkg);
+        K.deleted(writer, then.media, now.media, 'A deleted picture or media clip takes its file along.');
+        K.deleted(writer, then.tags, now.tags, 'A deleted shape takes its tags along.');
+      }
     }
     K.reportFeatures(writer, {
       accepts: el => ['sld', 'notes', 'sldMaster', 'sldLayout'].includes(el.localName) && [N.p, 'http://purl.oclc.org/ooxml/presentationml/main'].includes(el.namespaceURI),

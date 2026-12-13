@@ -1020,7 +1020,7 @@
   W.write = async function (doc, opts) {
     opts = opts || {};
     const K = L.opc, format = K.format(doc, opts.format || (opts.template ? 'dotx' : null), 'docx');
-    const pack = L.preserve.begin(doc, format);
+    const pack = K.begin(doc, format, L.preserve.ownership(doc));
     const files = [];
     const add = (name, data) => files.push({ name, data });
     const overrides = [];

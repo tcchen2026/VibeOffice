@@ -1438,6 +1438,42 @@
   }
   K.Writer = Writer;
 
+  // Bind a generator's main part and fixed relationships to their original
+  // names. A row gives the generated path, full relationship type, ownership
+  // mode and (for package properties) whether the relationship is at the root.
+  K.begin = function (doc, format, table) {
+    const pkg = doc.pkg;
+    const consumed = new Set([NS.rel + '/officeDocument', ...(table.consumed || [])]);
+    const output = K.output(pkg, {
+      doc, format, contentType: table.contentType, convert: table.convert, audit: table.audit,
+      consumes: (base, rel, type) => consumed.has(type) || table.consumes?.(base, rel, type, output),
+      merge: (base, source, data, writer) => table.merge(doc, base, source, data, writer),
+    });
+    output.bind(table.main, pkg?.main, table.mainMode);
+    for (const [base, type, mode, root] of table.parts) {
+      // Ownership of the relationship is independent of whether this save
+      // happens to regenerate the target or carry its original bytes.
+      if (mode !== 'opaque' || !table.carryOpaque) consumed.add(type);
+      const rel = pkg?.rels(root ? '' : pkg.main).find(r => !r.external && K.relationshipType(r.type) === type);
+      output.bind(base, rel?.part, table.mode?.(base) || mode);
+    }
+    return output;
+  };
+
+  // Only an original part the model used and subsequently removed can explain
+  // missing dependencies. A shared or renamed part may still have been written.
+  K.deleted = function (writer, before, after, what) {
+    const pkg = writer.pkg;
+    if (!pkg || !before) return;
+    const remaining = new Set(after);
+    for (const part of before) {
+      if (remaining.has(part) || writer.parts.has(writer.mapping.get(writer.key(pkg, part)))) continue;
+      const id = 'deleted:' + part;
+      writer.loss({ id, what, where: part, action: 'drop', notify: false });
+      writer.coverLoss(id, [part]);
+    }
+  };
+
   // Bridge canonical generator paths to original OPC names. Apps provide their
   // ownership table and settings merge; content remains model-generated.
   K.output = function (pkg, options = {}) {

@@ -371,6 +371,11 @@ JSON-safe mapping. Copies allocate these IDs during the edit, so undo, drafts an
 the same IDs. `remapGuids` applies that mapping when the app writes a dependent part. It changes
 identity attributes only: relationship IDs, text, URLs and extension URIs keep their own meaning.
 
+`L.opc.begin(doc, format, table)` starts a save with the rules from `L.preserve.ownership(doc)`.
+It binds the main part and fixed relationships to their stored names. Each app supplies the
+relationship types it handles, any changes to part ownership for this save, and its own merge,
+conversion and audit functions. An opaque part can still have its relationship written by the app.
+
 The loss ledger distinguishes conversion from deletion and keeps stable entry identities. Specific
 object conversion/deletion notices can account for their opaque dependency trees with `coverLoss`;
 this suppresses redundant part notices without removing any parts or crossing rewritten-content
@@ -378,11 +383,12 @@ boundaries. Unexplained missing parts still produce their own loss entries: `unr
 the original used (reached through relationships from the package root, where a relationship its owner
 must name by id counts only if the owner's markup names it), a writer defect unless a notice where it
 happened accounts for it; `orphan:` for a part nothing in the original used. The check walks only the
-owners on a path to a missing part, so it costs nothing on an ordinary save. What the user deleted is
-recorded as `deleted:` and accounts for its parts: a slide or sheet with what only it used, and a picture, chart,
-media clip, add-in or shape's tags the document used when it was opened (each app's `L.preserve.inUse`) and no
-longer uses. Something the model never used, or still uses, is not explained this way, so in an edit run
-`unreferenced:` keeps meaning a writer defect. Digital
+owners on a path to a missing part, so it costs nothing on an ordinary save.
+
+Each app identifies the slides, sheets and objects in use. `L.opc.deleted(writer, before, after, what)`
+compares their original part names with the current ones, skipping anything still used or written under
+another name. Each removed part gets a silent `deleted:` entry that also accounts for its opaque
+dependencies. This keeps unexplained losses visible during edit tests. Digital
 signatures are removed and reported because a changed package cannot retain their validity; that notice
 accounts for the signature parts.
 
@@ -400,8 +406,7 @@ font table receives an unused ID. Ties keep the first relationship and assign fr
 records by ID. During recovery it can also supply links from a pre-release or damaged namespace
 if the owner has no standard relationships. Only standard relationships are eligible for preservation.
 
-A relationship to a part
-the original lacks no longer stops its owner from being carried: Office's own `Target="NULL"` (an image
+A relationship to a part the original lacks no longer stops its owner from being carried. Office's own `Target="NULL"` (an image
 that isn't there, in Excel 2007 templates' themes and PowerPoint pictures) is written back as it was; one
 the owner's markup doesn't name (a glossary's web settings) is dropped; one only an optional element
 names (`c:externalData`, a chart's embedded workbook) goes with that element, and the chart keeps its

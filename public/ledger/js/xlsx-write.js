@@ -721,7 +721,10 @@
     opts = opts || {};
     const format = K.format(wb, opts.type, 'xlsx'), type = format.ext;
     const macro = format.macro && wb.extra && wb.extra.vba;
-    const pack = L.preserve.begin(wb, format);
+    const pack = K.begin(wb, format, L.preserve.ownership(wb));
+    for (const sh of wb.sheets) if (sh.extra.invalidVisibility) pack.writer.loss({
+      id: 'sheet-visibility:' + sh.id, where: sh.name, action: 'conversion',
+      what: 'An invalid worksheet visibility setting (' + sh.extra.invalidVisibility + ') was replaced with ' + sh.state + '. This can change which sheets are printed.' });
     const relsFor = owner => {
       const r = pack.rels(owner);
       return { ...r, add: (type, target, external, preferred) => r.add(/^[a-z][a-z0-9+.-]*:/i.test(type) ? type : RT + type, target, external, preferred) };

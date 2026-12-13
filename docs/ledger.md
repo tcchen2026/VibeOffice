@@ -549,6 +549,12 @@ browser drivers exercise the shipping readers/writers, real undo operations and 
 Independent ZIP/XML checks, Open XML SDK diagnostics and openpyxl comparisons are separate from the
 app's own reopen check. Commands and comparison policies are in [testing.md](testing.md).
 
+The 2026-12-13 package comparison against `f4e2936` covered 951 workbooks. Outcomes matched
+in all 12,363 save, repeat and edit attempts, including 344 existing failures and 2,887 exclusions.
+Only the three inputs using backslashes in ZIP entry names changed on save. All 75 affected saves
+passed independent package checks. Ledger now recognises their original sheets and no longer
+reports the workbook parts as orphans.
+
 In Excel 2016 (`16.0.4266.1003`, 2026-11-03), the unedited saves of the corpus's 729 workbooks **open without repair
 in 716** (with b9f4c69, which fixed `universal-content-strict`; 45 of them stopped later, at a prompt during PDF export:
 nothing to print, 44, and a large operation); the other 13 are originals Excel also refuses or repairs. One of those,
@@ -633,7 +639,7 @@ layout or support for every formula or external data source.
 | `js/fn-core.js`, `js/fn-lookup.js`, `js/fn-stat.js`, `js/fn-fin.js`, `js/fn-eng.js`, `js/fninfo.js` | The 519 worksheet functions and their catalogue for Insert Function |
 | `../common/numfmt.js`, `js/layout.js`, `js/render.js`, `js/cf.js`, `js/styles.js` | Number formats, text measurement, the canvas renderer (with the 17 cell fill patterns, as Excel draws them: docs/testing.md), conditional formats, list styles |
 | `js/grid.js`, `js/editor.js`, `js/clipboard.js` | Selection, scrolling, keyboard and mouse; in-cell editing and point mode; clipboard |
-| `js/preserve.js` | Package ownership, workbook/property merges and retained style indices |
+| `js/preserve.js` | Ledger's ownership rules for the shared writer, sheet and object usage, workbook and property merges, retained style indices |
 | `js/xlsx-read.js`, `js/xlsx-write.js`, `js/csv.js`, `js/xmlss.js` | File formats. Workbook import and export use the same package index for sheet names, relationships and content types. |
 | `../common/dml.js`, `../common/charts.js`, `js/xchart.js`, `js/drawing.js`, `../common/geometry.js`, `../common/metafile.js` | DrawingML, chart model and SVG drawing, Chart Wizard, pictures and AutoShapes, WMF/EMF |
 | `js/filter.js`, `js/print.js`, `../common/spell.js`, `js/spell.js`, `js/panes.js` | AutoFilter, printing and Print Preview, the shared spelling engine with Ledger's Spelling dialog and AutoCorrect, task panes and templates |

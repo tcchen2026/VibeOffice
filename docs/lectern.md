@@ -35,7 +35,7 @@ The desktop app mirrors the current slide to a local DLNA MediaRenderer. During 
 | `js/dialogs.js` | Font, Bullets, Format AutoShape, Fill Effects, Header & Footer, Options (with Security), etc. |
 | `js/panes.js` | Slides/Outline tab, notes, sorter, notes page, print preview, task panes (the selected object's Picture, Table or LettersArt Tools; docs/suite.md) |
 | `js/slideshow.js` | Full-screen show, 58 transitions, 50+ entrance/emphasis/exit/motion-path effects, pen, rehearse timings; a hyperlink clicked in the show shows its address to copy, never opens (docs/suite.md, Hyperlinks) |
-| `js/preserve.js` | Package ownership and settings merges; model-attached media, playback, property invalidation and clipboard dependencies |
+| `js/preserve.js` | Lectern's ownership rules for the shared writer, slide, media and tag usage, settings merges, playback, property invalidation and clipboard dependencies |
 | `js/comments.js` | Legacy/modern comment ownership, author dependencies, copied identities and anchors |
 | `js/diagram.js`, `js/smartart-io.js`, `../common/smartart.js` | IntelliArt (SmartArt): the diagram object, gallery, text pane, Diagram toolbar and SmartArt Tools; its SmartArt parts; the layout engine (see *IntelliArt (SmartArt)*) |
 | `js/frames.js` | Opaque frame membership, geometry, diagram/VML dependencies and preview clipboard transport |
@@ -266,6 +266,10 @@ run history, rather than presented as measurements of the current writer.
 
 The UI/password/chart harnesses remain in `tests/lectern/`. Commands, failure accounting and
 Office review batches are documented in [testing.md](testing.md).
+
+The 2026-12-13 package comparison against `f4e2936` covered 844 presentations. Outcomes,
+model digests and loss records matched in all 7,596 save, repeat and edit attempts, including
+54 existing failures and 1,297 exclusions. All 16,224 saved packages matched part for part.
 
 **PowerPoint 97-2003 presentations** (the converter's whole corpus, 2026-11-06, `tests/legacy/`): of 218 `.ppt`/`.pps`/`.pot`
 files, 171 convert and 47 are refused with a message saying why (PowerPoint 95 and older files, damaged files, unknown

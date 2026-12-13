@@ -29,21 +29,19 @@
     ['docProps/custom.xml', RT('custom-properties'), 'merged', true],
   ]);
   P.settings = Object.freeze({ zoom: 'zoom', defTab: 'defaultTabStop', evenOdd: 'evenAndOddHeaders', track: 'trackRevisions', mirror: 'mirrorMargins', gutterTop: 'gutterAtTop', autoHyphen: 'autoHyphenation', showBg: 'displayBackgroundShape', updateFields: 'updateFields', protect: 'documentProtection', fnPr: 'footnotePr', enPr: 'endnotePr', compat: 'compat', compatXML: 'compat', docVars: 'docVars' });
-  P.begin = function (doc, format) {
-    const pkg = doc.pkg;
-    const consumed = new Set([RT('officeDocument'), ...P.parts.filter(p => p[2] !== 'opaque').map(p => p[1]), ...['header', 'footer', 'image', 'chart', 'hyperlink'].map(RT)]);
-    const owned = new Set((doc.keep?.objects || []).flatMap(o => o.rels || []).filter(r => r.source === pkg?.id).map(r => r.owner + ':' + r.id));
-    const output = K.output(pkg, { doc, format,
+  P.ownership = function (doc) {
+    const owned = new Set((doc.keep?.objects || []).flatMap(o => o.rels || []).filter(r => r.source === doc.pkg?.id).map(r => r.owner + ':' + r.id));
+    return {
+      main: 'word/document.xml', parts: P.parts, carryOpaque: true,
+      consumed: ['header', 'footer', 'image', 'chart', 'hyperlink'].map(RT),
+      consumes: (base, rel, type, output) => owned.has((output.originals.get(base) || '') + ':' + rel.id),
+      mode(base) {
+        if (base === 'word/commentsExtended.xml' && P.keepCommentExtension(doc)) return 'opaque';
+        if (base === 'word/theme/theme1.xml' && !same(doc.theme, doc.keep?.values?.theme)) return 'regenerated';
+      },
       contentType: (source, part) => { const mime = L.extToMime(part.split('.').pop()); return mime.startsWith('image/') ? mime : undefined; },
-      consumes: (base, rel, type) => consumed.has(type) || owned.has((output.originals.get(base) || '') + ':' + rel.id),
-      merge: (base, source, data, writer) => P.merge(doc, base, source, data, writer), audit: P.reportLosses });
-    output.bind('word/document.xml', pkg?.main);
-    for (const [base, type, mode, root] of P.parts) {
-      const rel = pkg?.rels(root ? '' : pkg.main).find(r => canonical(r.type) === type && !r.external);
-      output.bind(base, rel?.part, base === 'word/commentsExtended.xml' && P.keepCommentExtension(doc) ? 'opaque' :
-        base === 'word/theme/theme1.xml' && !same(doc.theme, doc.keep?.values?.theme) ? 'regenerated' : mode);
-    }
-    return output;
+      merge: P.merge, audit: P.reportLosses,
+    };
   };
   /** the original pictures and charts the document uses: media by id (doc.keep.media), a chart by its kept source */
   P.inUse = function (doc) {
@@ -61,19 +59,9 @@
     walk(doc);
     return [...out];
   };
-  // What the user deleted takes its parts along: a picture or chart the document used when it was opened
-  // (doc.keep.inUse) and no longer uses. Something the model never used, or still uses, is not explained this way,
-  // and a part that is written anyway records nothing.
   P.reportLosses = writer => {
-    const doc = writer.doc, pkg = writer.pkg, then = doc.keep?.inUse;
-    if (pkg && then) {
-      const now = new Set(P.inUse(doc)), written = part => writer.parts.has(writer.mapping.get(writer.key(pkg, part)));
-      for (const part of then) if (!now.has(part) && !written(part)) {
-        const id = 'deleted:' + part;
-        writer.loss({ id, what: 'A deleted picture or chart takes its parts along.', where: part, action: 'drop', notify: false });
-        writer.coverLoss(id, [part]);
-      }
-    }
+    const doc = writer.doc;
+    if (doc.keep?.inUse) K.deleted(writer, doc.keep.inUse, P.inUse(doc), 'A deleted picture or chart takes its parts along.');
     features(writer);
   };
   const features = writer => K.reportFeatures(writer, {

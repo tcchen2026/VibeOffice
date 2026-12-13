@@ -820,7 +820,7 @@
   /* ---------- main ---------- */
   async function write(pres, opts) {
     opts = opts || {};
-    const format = K.format(pres, opts.format, 'pptx'), pack = L.preserve.begin(pres, format), writer = pack.writer;
+    const format = K.format(pres, opts.format, 'pptx'), pack = K.begin(pres, format, L.preserve.ownership(pres)), writer = pack.writer;
     textLang = pres.lang || 'en-US';
     const freshName = (dir, base, ext) => pack.use(writer.name(dir, base, ext));
     const files = [];

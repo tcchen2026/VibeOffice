@@ -32,6 +32,47 @@ test('a retained relationship ID uses the quote delimiter of its original attrib
   assert.equal(K.parse(K.replaceRelationships(f, dep => dep.id)).getAttribute('r:id'), id);
 });
 
+test('save setup uses the stored part names, root scope and the app’s ownership modes', async () => {
+  const main = 'Docs/main.xml', source = await pkg({
+    '_rels/.rels': rels(rel('rId1', N.rel + '/officeDocument', main) + rel('rId2', N.rel + '/custom-properties', 'meta.xml')),
+    [main]: '<main/>', 'meta.xml': '<meta/>', 'Docs/Style.xml': '<style/>',
+    [K.relsPath(main)]: rels(rel('rId1', N.strictRel + '/styles', 'style.xml')),
+  });
+  const doc = K.attach({}, source);
+  const out = K.begin(doc, K.formats.docx, {
+    main: 'word/document.xml', mainMode: 'merged',
+    parts: [['word/styles.xml', N.rel + '/styles', 'regenerated'], ['docProps/custom.xml', N.rel + '/custom-properties', 'merged', true]],
+    mode: base => base === 'word/styles.xml' ? 'opaque' : undefined,
+    merge(model, base, original, generated) {
+      assert.equal(model, doc);
+      assert.equal(original, main);
+      return generated;
+    },
+  });
+  assert.equal(out.part('word/document.xml'), main);
+  assert.equal(out.part('docProps/custom.xml'), 'meta.xml');
+  assert.equal(out.writer.mode(source, 'meta.xml'), 'merged');
+  assert.equal(out.part('word/styles.xml'), 'Docs/Style.xml');
+  assert.equal(out.writer.mode(source, 'Docs/Style.xml'), 'opaque');
+  out.put('word/document.xml', '<changed/>');
+  assert.match(text(out.writer.parts.get(main)), /<changed\/>/);
+});
+
+test('deletion accounting skips parts still in use or written under a new name', async () => {
+  const source = await pkg({
+    'removed.xml': '<r/>', 'child.xml': '<c/>', 'used.xml': '<u/>', 'kept.xml': '<k/>',
+    '_rels/removed.xml.rels': rels(rel('rId1', 'urn:child', 'child.xml')),
+  });
+  const doc = K.attach({}, source), writer = new K.Writer(source, { doc });
+  writer.claim('kept.xml', 'regenerated', 'moved.xml');
+  writer.put('moved.xml', '<k/>', 'application/xml');
+  K.deleted(writer, ['removed.xml', 'used.xml', 'kept.xml'], ['used.xml'], 'A deleted item takes its parts along.');
+  assert.deepEqual(doc.losses.map(e => [e.id, e.phase, e.action, e.notify]), [['deleted:removed.xml', 'save', 'drop', false]]);
+  assert.ok(writer.explained.has(writer.key(source, 'child.xml')));
+  assert.ok(!writer.explained.has(writer.key(source, 'used.xml')));
+  assert.deepEqual(K.noticeLosses(doc), []);
+});
+
 test('list copies get fresh eight-digit nsids while unchanged numbering retains its source spelling', async () => {
   const part = 'word/numbering.xml', xml = `<w:numbering xmlns:w="${N.w}"><w:abstractNum w:abstractNumId="1"><w:nsid w:val="FFFFFFFE"/></w:abstractNum><w:abstractNum w:abstractNumId="2"><w:nsid w:val="ffffffff"/></w:abstractNum></w:numbering>`;
   const p = await pkg({ [part]: xml }), w = new K.Writer(p), f = K.fragment(p.xml(part).children[1], { pkg: p, part });

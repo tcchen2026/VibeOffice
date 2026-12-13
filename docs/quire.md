@@ -569,6 +569,13 @@ and LibreOffice compare the saved file with its original. Page counts, Word's sa
 and reference PDFs help diagnose layout. Missing fonts, tight wrapping around irregular pictures,
 vertical text and complex data bindings remain known differences.
 
+The 2026-12-13 package comparison against `f4e2936` covered 2,902 documents and templates.
+Outcomes matched in all 20,314 save, repeat and edit attempts, including 147 existing failures
+and 5,368 exclusions. Of 35,754 saved packages, 30 changed, all from two inputs with duplicate
+relationship IDs. In `tdf93284.docx`, both affected pictures now point to the original image bytes
+in all 12 saves. A damaged test file with competing hyperlink targets keeps the first explicit
+relationship. One further damaged input changed only a path separator in a diagnostic.
+
 **Word 97-2003 documents** (the converter's whole corpus, 2026-11-06, `tests/legacy/`): of 524 `.doc`/`.dot` files, 409
 convert (one of them an Excel workbook named `.doc`, which Quire refuses and Ledger opens) and 115 are refused with a
 message saying why (Word 6.0/95 and older files, damaged files, unknown passwords); none fails otherwise. All 408
@@ -600,7 +607,7 @@ compatibility results are archived with the run history rather than mixed into c
 | `js/render.js`, `js/layout.js` | Paragraph/run rendering, pagination, headers/footers, footnotes, columns, floats |
 | `js/portions.js` | How tall each line is, from what it holds (after Apache OpenOffice Writer's line portions) |
 | `js/editor.js` | contentEditable bridge: selection mapping, typing, IME, clipboard, keyboard |
-| `js/preserve.js` | Package ownership/merges; controls and XML bindings; property/range preservation; opaque frames, compatibility alternatives and clipboard dependencies |
+| `js/preserve.js` | Quire's ownership rules for the shared writer, merges, picture and chart usage, controls and XML bindings, property and range preservation, opaque frames, compatibility alternatives and clipboard dependencies |
 | `js/preserve-drawing.js` | Property-level DrawingML/VML merges, including compatibility choices, picture effects and anchor edits |
 | `js/docx-read.js`, `js/docx-write.js`, `../common/dml.js` | `.docx` import/export, DrawingML/VML shapes, charts, themes |
 | `js/rtf.js`, `js/htmlio.js` | RTF and HTML import/export |
