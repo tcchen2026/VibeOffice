@@ -44,7 +44,11 @@ items), Fill (Down, Right, Up, Left, Across Worksheets, Series with linear, grow
 types, Justify), Clear, Delete, Delete Sheet, Move or Copy Sheet, Find and Replace (Find All list,
 within sheet or workbook, by rows or columns, formulas, values or comments, match case or entire cell),
 Go To and Go To Special, Edit Links. Copying to and from other programs carries tab-separated text and
-HTML tables.
+HTML tables. Copy, Clear (including the Delete key), Paste and Paste Special skip rows excluded
+by a filter. Manually hidden rows still count. Paste fills the visible rows in order, adjusting
+relative references to the actual destination cells. If a filter leaves too few rows for the
+copied block, Ledger warns before writing. To move cells across filtered rows, clear the filter
+first or use Copy.
 Ctrl+D and Ctrl+R fill the entire selected range, including empty destinations beyond the used
 cells, and copy formatting and translated relative formulas. A single destination cell copies
 from above or from the left; whole-row/column selections bound only the selected whole dimension.

@@ -48,6 +48,23 @@ const wheel = async (u, p, dx, dy) => { await u.send('Input.dispatchMouseEvent',
 /** the screen position of a cell, to see whether a pane scrolled */
 const where = async (u, ref) => { const p = await pt(u, ref); return { x: p.x, y: p.y }; };
 
+test('Sheet rename: Enter commits only the name, even when the active cell holds a formula', async () => {
+  const u = await ledger();
+  try {
+    await enter(u, 'A1', '=7*9');
+    await u.click(await pt(u, 'A1'));
+    await u.dblclick(await u.el('#tabs .stab.on'));
+    await u.type('Costs'); await u.key('Enter');
+    await u.click(await pt(u, 'B1'));
+    assert.equal(await sheetShown(u), 'Costs');
+    assert.equal(await text(u, 'A1'), '=7*9');
+    await u.key('z', { ctrl: true });
+    assert.equal(await sheetShown(u), 'Sheet1');
+    assert.equal(await text(u, 'A1'), '=7*9');
+    u.clean();
+  } finally { await u.close(); }
+});
+
 /* ---------------------------------------------------------------- S1: point mode in Edit mode */
 test('S1a After F2, a click on a cell where the formula expects an operand inserts its reference', async () => {
   const u = await ledger();

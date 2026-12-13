@@ -156,7 +156,9 @@ table.tbl { border-collapse: collapse; table-layout: fixed; border-spacing: 0; t
 table.tbl td { position: relative; padding: 0; overflow: visible; }
 table.tbl td.gb { border: 0 !important; }
 .cf { position: relative; min-height: 1em; }
-td.csel { background-image: linear-gradient(rgba(10,36,106,.3), rgba(10,36,106,.3)) !important; }
+td.csel { background-image: linear-gradient(var(--cell-sel), var(--cell-sel)) !important; }
+/* The browser's linear selection also crosses cells outside the rectangle. */
+table.tbl:has(td.csel) ::selection { background-color: transparent; color: currentColor; }
 .pages.gridlines table.tbl td { outline: 1px dashed #bcbcbc; outline-offset: -1px; }
 /* outline view */
 .flow.outline .p { padding-left: calc(var(--olvl, 0) * 36px + 18px) !important; }

@@ -67,7 +67,7 @@
  },
  "&About Quire": {
   "where": [
-   "quire/js/commands.js:467"
+   "quire/js/commands.js:479"
   ]
  },
  "&About This Sentence": {
@@ -82,7 +82,7 @@
  },
  "&Accept Change": {
   "where": [
-   "quire/js/commands.js:480"
+   "quire/js/commands.js:492"
   ]
  },
  "&Across Worksheets...": {
@@ -234,7 +234,7 @@
  },
  "&Arrange All": {
   "where": [
-   "quire/js/commands.js:462"
+   "quire/js/commands.js:474"
   ]
  },
  "&Arrange...": {
@@ -246,7 +246,7 @@
   "where": [
    "lectern/js/slideshow.js:911",
    "ledger/js/commands.js:127",
-   "quire/js/commands.js:499"
+   "quire/js/commands.js:511"
   ]
  },
  "&Ascending": {
@@ -295,7 +295,7 @@
    "lectern/js/commands.js:137",
    "ledger/js/commands.js:211",
    "ledger/js/dialogs.js:796",
-   "quire/js/commands.js:417"
+   "quire/js/commands.js:429"
   ]
  },
  "&AutoCorrect as you type": {
@@ -323,14 +323,14 @@
  "&AutoFormat...": {
   "where": [
    "ledger/js/commands.js:150",
-   "quire/js/commands.js:324",
+   "quire/js/commands.js:336",
    "quire/js/dialogs2.js:577"
   ]
  },
  "&AutoShapes": {
   "where": [
    "lectern/js/app.js:75",
-   "ledger/js/app.js:555",
+   "ledger/js/app.js:561",
    "ledger/js/commands.js:124",
    "quire/js/app.js:72"
   ]
@@ -365,8 +365,8 @@
  },
  "&Average": {
   "where": [
-   "ledger/js/app.js:589",
-   "ledger/js/app.js:668"
+   "ledger/js/app.js:595",
+   "ledger/js/app.js:674"
   ]
  },
  "&Background": {
@@ -392,7 +392,7 @@
  },
  "&Balloons": {
   "where": [
-   "quire/js/commands.js:476"
+   "quire/js/commands.js:488"
   ]
  },
  "&Ballpoint Pen": {
@@ -451,7 +451,7 @@
  },
  "&Blank document": {
   "where": [
-   "quire/js/commands.js:223"
+   "quire/js/commands.js:235"
   ]
  },
  "&Blanks": {
@@ -505,7 +505,7 @@
  },
  "&Borders and Shading...": {
   "where": [
-   "quire/js/commands.js:315",
+   "quire/js/commands.js:327",
    "quire/js/dialogs2.js:686"
   ]
  },
@@ -540,12 +540,12 @@
  },
  "&Break...": {
   "where": [
-   "quire/js/commands.js:285"
+   "quire/js/commands.js:297"
   ]
  },
  "&Bring to Front": {
   "where": [
-   "ledger/js/app.js:594"
+   "ledger/js/app.js:600"
   ]
  },
  "&Browse...": {
@@ -576,7 +576,7 @@
  },
  "&Caption...": {
   "where": [
-   "quire/js/commands.js:294"
+   "quire/js/commands.js:306"
   ]
  },
  "&Caption:": {
@@ -666,7 +666,7 @@
   "where": [
    "lectern/js/commands.js:84",
    "ledger/js/commands.js:123",
-   "quire/js/commands.js:297"
+   "quire/js/commands.js:309"
   ]
  },
  "&Close": {
@@ -702,8 +702,8 @@
  },
  "&Column": {
   "where": [
-   "ledger/js/app.js:558",
-   "quire/js/commands.js:435"
+   "ledger/js/app.js:564",
+   "quire/js/commands.js:447"
   ]
  },
  "&Column break": {
@@ -731,7 +731,7 @@
    "ledger/js/commands.js:104",
    "ledger/js/dialogs.js:378",
    "ledger/js/dialogs.js:610",
-   "quire/js/commands.js:431"
+   "quire/js/commands.js:443"
   ]
  },
  "&Columns to repeat at left:": {
@@ -741,7 +741,7 @@
  },
  "&Columns...": {
   "where": [
-   "quire/js/commands.js:316"
+   "quire/js/commands.js:328"
   ]
  },
  "&Comma": {
@@ -765,14 +765,14 @@
   "where": [
    "ledger/js/commands.js:86",
    "ledger/js/dialogs.js:593",
-   "quire/js/commands.js:472"
+   "quire/js/commands.js:484"
   ]
  },
  "&Contents": {
   "where": [
    "ledger/js/commands.js:66",
    "ledger/js/dialogs.js:623",
-   "quire/js/commands.js:252"
+   "quire/js/commands.js:264"
   ]
  },
  "&Continue": {
@@ -782,7 +782,7 @@
  },
  "&Continue Numbering": {
   "where": [
-   "quire/js/commands.js:371"
+   "quire/js/commands.js:383"
   ]
  },
  "&Continue from previous section": {
@@ -799,7 +799,7 @@
   "where": [
    "lectern/js/commands.js:40",
    "ledger/js/commands.js:51",
-   "quire/js/commands.js:246",
+   "quire/js/commands.js:258",
    "quire/js/panes.js:272"
   ]
  },
@@ -810,8 +810,8 @@
  },
  "&Count": {
   "where": [
-   "ledger/js/app.js:589",
-   "ledger/js/app.js:668"
+   "ledger/js/app.js:595",
+   "ledger/js/app.js:674"
   ]
  },
  "&Create": {
@@ -884,7 +884,7 @@
   "where": [
    "lectern/js/commands.js:138",
    "ledger/js/commands.js:99",
-   "quire/js/commands.js:418"
+   "quire/js/commands.js:430"
   ]
  },
  "&Dashed:": {
@@ -895,7 +895,7 @@
  },
  "&Data": {
   "where": [
-   "ledger/js/app.js:567",
+   "ledger/js/app.js:573",
    "ledger/js/ribbon.js:63"
   ]
  },
@@ -986,7 +986,7 @@
    "common/dialogs.js:297",
    "common/dialogs.js:456",
    "ledger/js/app.js:457",
-   "ledger/js/app.js:519"
+   "ledger/js/app.js:525"
   ]
  },
  "&Delete Entry": {
@@ -1016,7 +1016,7 @@
  },
  "&Delete...": {
   "where": [
-   "ledger/js/app.js:874",
+   "ledger/js/app.js:880",
    "ledger/js/commands.js:69",
    "ledger/js/dialogs2.js:445",
    "quire/js/panes.js:413"
@@ -1090,7 +1090,7 @@
  },
  "&Document Map": {
   "where": [
-   "quire/js/commands.js:270"
+   "quire/js/commands.js:282"
   ]
  },
  "&Don't add space between paragraphs of the same style": {
@@ -1110,14 +1110,14 @@
  },
  "&Double Arrow": {
   "where": [
-   "quire/js/commands.js:500"
+   "quire/js/commands.js:512"
   ]
  },
  "&Down": {
   "where": [
    "lectern/js/commands.js:188",
    "ledger/js/commands.js:57",
-   "quire/js/commands.js:515"
+   "quire/js/commands.js:527"
   ]
  },
  "&Down, then over": {
@@ -1138,7 +1138,7 @@
  },
  "&Drop Cap...": {
   "where": [
-   "quire/js/commands.js:318"
+   "quire/js/commands.js:330"
   ]
  },
  "&Dropped": {
@@ -1154,7 +1154,7 @@
  "&Edit": {
   "where": [
    "lectern/js/app.js:66",
-   "ledger/js/app.js:543",
+   "ledger/js/app.js:549",
    "quire/js/app.js:61"
   ]
  },
@@ -1165,13 +1165,13 @@
  },
  "&Edit Field...": {
   "where": [
-   "quire/js/commands.js:394"
+   "quire/js/commands.js:406"
   ]
  },
  "&Edit Hyperlink...": {
   "where": [
    "lectern/js/app.js:1910",
-   "ledger/js/app.js:876",
+   "ledger/js/app.js:882",
    "quire/js/app.js:1236"
   ]
  },
@@ -1255,7 +1255,7 @@
  },
  "&Envelopes and Labels...": {
   "where": [
-   "quire/js/commands.js:413"
+   "quire/js/commands.js:425"
   ]
  },
  "&Equal column width": {
@@ -1320,7 +1320,7 @@
  },
  "&Field...": {
   "where": [
-   "quire/js/commands.js:288"
+   "quire/js/commands.js:300"
   ]
  },
  "&File": {
@@ -1338,7 +1338,7 @@
  },
  "&Filter": {
   "where": [
-   "ledger/js/app.js:567"
+   "ledger/js/app.js:573"
   ]
  },
  "&Filter the list, in-place": {
@@ -1357,7 +1357,7 @@
   "where": [
    "lectern/js/commands.js:48",
    "ledger/js/commands.js:72",
-   "quire/js/commands.js:254"
+   "quire/js/commands.js:266"
   ]
  },
  "&Finish": {
@@ -1395,7 +1395,7 @@
  },
  "&Fixed Column Width": {
   "where": [
-   "quire/js/commands.js:444"
+   "quire/js/commands.js:456"
   ]
  },
  "&Flowchart": {
@@ -1412,7 +1412,7 @@
  "&Font...": {
   "where": [
    "lectern/js/commands.js:98",
-   "quire/js/commands.js:312",
+   "quire/js/commands.js:324",
    "quire/js/dialogs.js:558",
    "quire/js/dialogs.js:559"
   ]
@@ -1440,7 +1440,7 @@
  },
  "&Footnote...": {
   "where": [
-   "quire/js/commands.js:291"
+   "quire/js/commands.js:303"
   ]
  },
  "&Footnotes:": {
@@ -1469,14 +1469,14 @@
   "where": [
    "ledger/js/commands.js:65",
    "ledger/js/dialogs.js:623",
-   "quire/js/commands.js:251"
+   "quire/js/commands.js:263"
   ]
  },
  "&Formatting": {
   "where": [
    "lectern/js/commands.js:64",
    "ledger/js/commands.js:96",
-   "quire/js/commands.js:474"
+   "quire/js/commands.js:486"
   ]
  },
  "&Formula Bar": {
@@ -1519,7 +1519,7 @@
   "where": [
    "lectern/js/commands.js:85",
    "ledger/js/commands.js:120",
-   "quire/js/commands.js:298"
+   "quire/js/commands.js:310"
   ]
  },
  "&From corner": {
@@ -1568,7 +1568,7 @@
   "where": [
    "lectern/js/commands.js:156",
    "ledger/js/commands.js:251",
-   "quire/js/commands.js:465"
+   "quire/js/commands.js:477"
   ]
  },
  "&Go": {
@@ -1585,7 +1585,7 @@
  "&Go To...": {
   "where": [
    "ledger/js/commands.js:74",
-   "quire/js/commands.js:256"
+   "quire/js/commands.js:268"
   ]
  },
  "&Go to Slide": {
@@ -1643,12 +1643,12 @@
  "&Group": {
   "where": [
    "lectern/js/commands.js:171",
-   "quire/js/commands.js:512"
+   "quire/js/commands.js:524"
   ]
  },
  "&Group and Outline": {
   "where": [
-   "ledger/js/app.js:568"
+   "ledger/js/app.js:574"
   ]
  },
  "&Group text:": {
@@ -1678,7 +1678,7 @@
  },
  "&Header and Footer": {
   "where": [
-   "quire/js/commands.js:272"
+   "quire/js/commands.js:284"
   ]
  },
  "&Header and Footer...": {
@@ -1694,7 +1694,7 @@
  },
  "&Heading Rows Repeat": {
   "where": [
-   "quire/js/commands.js:447"
+   "quire/js/commands.js:459"
   ]
  },
  "&Heading rows": {
@@ -1716,7 +1716,7 @@
  "&Help|menu bar": {
   "where": [
    "lectern/js/app.js:86",
-   "ledger/js/app.js:572",
+   "ledger/js/app.js:578",
    "quire/js/app.js:91"
   ]
  },
@@ -1825,7 +1825,7 @@
  },
  "&Hyphenation...": {
   "where": [
-   "quire/js/commands.js:406"
+   "quire/js/commands.js:418"
   ]
  },
  "&Hyphens (--) with dash (—)": {
@@ -1901,12 +1901,12 @@
  "&Insert...": {
   "where": [
    "ledger/js/app.js:456",
-   "ledger/js/app.js:874"
+   "ledger/js/app.js:880"
   ]
  },
  "&Insertions and Deletions": {
   "where": [
-   "quire/js/commands.js:473"
+   "quire/js/commands.js:485"
   ]
  },
  "&Insertions color:": {
@@ -1971,7 +1971,7 @@
   "where": [
    "lectern/js/commands.js:157",
    "ledger/js/commands.js:252",
-   "quire/js/commands.js:466"
+   "quire/js/commands.js:478"
   ]
  },
  "&Keywords:": {
@@ -2032,7 +2032,7 @@
    "lectern/js/commands.js:189",
    "ledger/js/commands.js:60",
    "ledger/js/xchart.js:416",
-   "quire/js/commands.js:515"
+   "quire/js/commands.js:527"
   ]
  },
  "&Left Align": {
@@ -2071,7 +2071,7 @@
  },
  "&Letter Wizard...": {
   "where": [
-   "quire/js/commands.js:414"
+   "quire/js/commands.js:426"
   ]
  },
  "&Letters": {
@@ -2087,7 +2087,7 @@
  "&LettersArt...": {
   "where": [
    "lectern/js/commands.js:87",
-   "quire/js/commands.js:300"
+   "quire/js/commands.js:312"
   ]
  },
  "&Limit consecutive hyphens to:": {
@@ -2098,7 +2098,7 @@
  "&Line": {
   "where": [
    "ledger/js/commands.js:126",
-   "quire/js/commands.js:498"
+   "quire/js/commands.js:510"
   ]
  },
  "&Linear": {
@@ -2120,9 +2120,9 @@
  },
  "&List": {
   "where": [
-   "ledger/js/app.js:569",
-   "ledger/js/app.js:609",
-   "ledger/js/app.js:875",
+   "ledger/js/app.js:575",
+   "ledger/js/app.js:615",
+   "ledger/js/app.js:881",
    "ledger/js/commands.js:96"
   ]
  },
@@ -2180,24 +2180,24 @@
  },
  "&Macro": {
   "where": [
-   "ledger/js/app.js:564",
+   "ledger/js/app.js:570",
    "quire/js/app.js:82"
   ]
  },
  "&Macros...": {
   "where": [
    "ledger/js/commands.js:213",
-   "quire/js/commands.js:415"
+   "quire/js/commands.js:427"
   ]
  },
  "&Mail Merge...": {
   "where": [
-   "quire/js/commands.js:412"
+   "quire/js/commands.js:424"
   ]
  },
  "&Mail Recipient (as Attachment)...": {
   "where": [
-   "quire/js/commands.js:235"
+   "quire/js/commands.js:247"
   ]
  },
  "&Mailing Instructions": {
@@ -2248,7 +2248,7 @@
  },
  "&Markup": {
   "where": [
-   "quire/js/commands.js:274"
+   "quire/js/commands.js:286"
   ]
  },
  "&Master": {
@@ -2258,8 +2258,8 @@
  },
  "&Max": {
   "where": [
-   "ledger/js/app.js:589",
-   "ledger/js/app.js:668"
+   "ledger/js/app.js:595",
+   "ledger/js/app.js:674"
   ]
  },
  "&Maximum number of undos:": {
@@ -2363,7 +2363,7 @@
  },
  "&Multiple Pages": {
   "where": [
-   "quire/js/commands.js:279"
+   "quire/js/commands.js:291"
   ]
  },
  "&Multiple pages:": {
@@ -2378,7 +2378,7 @@
  },
  "&Name": {
   "where": [
-   "ledger/js/app.js:554",
+   "ledger/js/app.js:560",
    "quire/js/dialogs2.js:379"
   ]
  },
@@ -2392,7 +2392,7 @@
  },
  "&New Drawing": {
   "where": [
-   "quire/js/commands.js:299"
+   "quire/js/commands.js:311"
   ]
  },
  "&New Entry": {
@@ -2418,7 +2418,7 @@
  "&New Window": {
   "where": [
    "ledger/js/commands.js:246",
-   "quire/js/commands.js:461"
+   "quire/js/commands.js:473"
   ]
  },
  "&New worksheet": {
@@ -2430,7 +2430,7 @@
   "where": [
    "lectern/js/commands.js:23",
    "ledger/js/commands.js:26",
-   "quire/js/commands.js:222"
+   "quire/js/commands.js:234"
   ]
  },
  "&Next": {
@@ -2472,7 +2472,7 @@
  "&None": {
   "where": [
    "lectern/js/dialogs.js:865",
-   "ledger/js/app.js:668",
+   "ledger/js/app.js:674",
    "ledger/js/dialogs.js:766",
    "quire/js/dialogs.js:753"
   ]
@@ -2528,12 +2528,12 @@
  },
  "&Object": {
   "where": [
-   "quire/js/commands.js:258"
+   "quire/js/commands.js:270"
   ]
  },
  "&Object...": {
   "where": [
-   "quire/js/commands.js:306"
+   "quire/js/commands.js:318"
   ]
  },
  "&Odd page": {
@@ -2548,7 +2548,7 @@
  },
  "&One Page": {
   "where": [
-   "quire/js/commands.js:278"
+   "quire/js/commands.js:290"
   ]
  },
  "&One color": {
@@ -2563,7 +2563,7 @@
  },
  "&Open Hyperlink": {
   "where": [
-   "ledger/js/app.js:876",
+   "ledger/js/app.js:882",
    "quire/js/app.js:1236"
   ]
  },
@@ -2571,7 +2571,7 @@
   "where": [
    "lectern/js/commands.js:24",
    "ledger/js/commands.js:28",
-   "quire/js/commands.js:224"
+   "quire/js/commands.js:236"
   ]
  },
  "&Options": {
@@ -2630,7 +2630,7 @@
  },
  "&Outline": {
   "where": [
-   "quire/js/commands.js:265"
+   "quire/js/commands.js:277"
   ]
  },
  "&Outline level:": {
@@ -2661,7 +2661,7 @@
  "&Oval": {
   "where": [
    "ledger/js/commands.js:129",
-   "quire/js/commands.js:502"
+   "quire/js/commands.js:514"
   ]
  },
  "&Overtype mode": {
@@ -2711,7 +2711,7 @@
  },
  "&Paragraph...": {
   "where": [
-   "quire/js/commands.js:313",
+   "quire/js/commands.js:325",
    "quire/js/dialogs.js:915"
   ]
  },
@@ -2734,7 +2734,7 @@
   "where": [
    "lectern/js/commands.js:41",
    "ledger/js/commands.js:52",
-   "quire/js/commands.js:248"
+   "quire/js/commands.js:260"
   ]
  },
  "&Paste as Lectern objects": {
@@ -2790,14 +2790,14 @@
  },
  "&Permission": {
   "where": [
-   "quire/js/commands.js:236"
+   "quire/js/commands.js:248"
   ]
  },
  "&Picture": {
   "where": [
    "lectern/js/app.js:75",
    "lectern/js/commands.js:64",
-   "ledger/js/app.js:555",
+   "ledger/js/app.js:561",
    "ledger/js/commands.js:96"
   ]
  },
@@ -2862,7 +2862,7 @@
  },
  "&Print Layout": {
   "where": [
-   "quire/js/commands.js:263"
+   "quire/js/commands.js:275"
   ]
  },
  "&Print object": {
@@ -2880,7 +2880,7 @@
  },
  "&Protect Document...": {
   "where": [
-   "quire/js/commands.js:411"
+   "quire/js/commands.js:423"
   ]
  },
  "&Protect Sheet...": {
@@ -2895,7 +2895,7 @@
  },
  "&Protection": {
   "where": [
-   "ledger/js/app.js:562"
+   "ledger/js/app.js:568"
   ]
  },
  "&Pure Black and White": {
@@ -2926,7 +2926,7 @@
  "&Rectangle": {
   "where": [
    "ledger/js/commands.js:128",
-   "quire/js/commands.js:501"
+   "quire/js/commands.js:513"
   ]
  },
  "&Red:": {
@@ -2944,7 +2944,7 @@
   "where": [
    "lectern/js/commands.js:38",
    "ledger/js/commands.js:49",
-   "quire/js/commands.js:244"
+   "quire/js/commands.js:256"
   ]
  },
  "&Reenter password to proceed.": {
@@ -2990,7 +2990,7 @@
  },
  "&Reject Change/Delete Comment": {
   "where": [
-   "quire/js/commands.js:483"
+   "quire/js/commands.js:495"
   ]
  },
  "&Remove": {
@@ -3008,7 +3008,7 @@
    "lectern/js/commands.js:94",
    "ledger/js/commands.js:132",
    "quire/js/app.js:1236",
-   "quire/js/commands.js:309"
+   "quire/js/commands.js:321"
   ]
  },
  "&Remove Link": {
@@ -3062,7 +3062,7 @@
  },
  "&Research...": {
   "where": [
-   "quire/js/commands.js:403"
+   "quire/js/commands.js:415"
   ]
  },
  "&Reset": {
@@ -3073,7 +3073,7 @@
  },
  "&Restart Numbering": {
   "where": [
-   "quire/js/commands.js:370"
+   "quire/js/commands.js:382"
   ]
  },
  "&Restore": {
@@ -3098,7 +3098,7 @@
  },
  "&Reviewers": {
   "where": [
-   "quire/js/commands.js:475"
+   "quire/js/commands.js:487"
   ]
  },
  "&Reviewing": {
@@ -3111,7 +3111,7 @@
    "lectern/js/commands.js:190",
    "ledger/js/commands.js:58",
    "ledger/js/xchart.js:416",
-   "quire/js/commands.js:515"
+   "quire/js/commands.js:527"
   ]
  },
  "&Right Align": {
@@ -3146,8 +3146,8 @@
  },
  "&Row": {
   "where": [
-   "ledger/js/app.js:558",
-   "quire/js/commands.js:436",
+   "ledger/js/app.js:564",
+   "quire/js/commands.js:448",
    "quire/js/dialogs2.js:687"
   ]
  },
@@ -3177,7 +3177,7 @@
  "&Ruler": {
   "where": [
    "lectern/js/commands.js:67",
-   "quire/js/commands.js:269"
+   "quire/js/commands.js:281"
   ]
  },
  "&Salutation": {
@@ -3238,7 +3238,7 @@
  },
  "&Send to Back": {
   "where": [
-   "ledger/js/app.js:594"
+   "ledger/js/app.js:600"
   ]
  },
  "&Sentence case.": {
@@ -3259,7 +3259,7 @@
  },
  "&Set Language...": {
   "where": [
-   "quire/js/commands.js:404",
+   "quire/js/commands.js:416",
    "quire/js/spell.js:287"
   ]
  },
@@ -3290,7 +3290,7 @@
  },
  "&Sheet": {
   "where": [
-   "ledger/js/app.js:559"
+   "ledger/js/app.js:565"
   ]
  },
  "&Show": {
@@ -3391,7 +3391,7 @@
  "&Sort...": {
   "where": [
    "ledger/js/commands.js:217",
-   "quire/js/commands.js:450"
+   "quire/js/commands.js:462"
   ]
  },
  "&Source:": {
@@ -3427,7 +3427,7 @@
  },
  "&Spelling and Grammar...": {
   "where": [
-   "quire/js/commands.js:402"
+   "quire/js/commands.js:414"
   ]
  },
  "&Spelling...": {
@@ -3440,7 +3440,7 @@
  "&Split": {
   "where": [
    "ledger/js/commands.js:245",
-   "quire/js/commands.js:463"
+   "quire/js/commands.js:475"
   ]
  },
  "&Square": {
@@ -3542,7 +3542,7 @@
  },
  "&Styles and Formatting...": {
   "where": [
-   "quire/js/commands.js:325"
+   "quire/js/commands.js:337"
   ]
  },
  "&Subentry:": {
@@ -3567,8 +3567,8 @@
  },
  "&Sum": {
   "where": [
-   "ledger/js/app.js:589",
-   "ledger/js/app.js:668"
+   "ledger/js/app.js:595",
+   "ledger/js/app.js:674"
   ]
  },
  "&Summary below data": {
@@ -3585,7 +3585,7 @@
   "where": [
    "lectern/js/commands.js:81",
    "ledger/js/commands.js:108",
-   "quire/js/commands.js:289"
+   "quire/js/commands.js:301"
   ]
  },
  "&Symbol:": {
@@ -3619,14 +3619,14 @@
  "&Table": {
   "where": [
    "lectern/js/app.js:1905",
-   "quire/js/commands.js:430",
-   "quire/js/commands.js:434",
+   "quire/js/commands.js:442",
+   "quire/js/commands.js:446",
    "quire/js/dialogs2.js:686"
   ]
  },
  "&Table...": {
   "where": [
-   "quire/js/commands.js:424"
+   "quire/js/commands.js:436"
   ]
  },
  "&Table...|what-if": {
@@ -3652,7 +3652,7 @@
  },
  "&Tabs...": {
   "where": [
-   "quire/js/commands.js:317",
+   "quire/js/commands.js:329",
    "quire/js/dialogs.js:232",
    "quire/js/dialogs.js:916"
   ]
@@ -3698,7 +3698,7 @@
  },
  "&Thesaurus...": {
   "where": [
-   "quire/js/commands.js:405"
+   "quire/js/commands.js:417"
   ]
  },
  "&Three": {
@@ -3747,20 +3747,20 @@
  },
  "&Toggle Field Codes": {
   "where": [
-   "quire/js/commands.js:395"
+   "quire/js/commands.js:407"
   ]
  },
  "&Toolbars": {
   "where": [
    "lectern/js/app.js:71",
-   "ledger/js/app.js:549",
+   "ledger/js/app.js:555",
    "quire/js/app.js:66"
   ]
  },
  "&Tools": {
   "where": [
    "lectern/js/app.js:79",
-   "ledger/js/app.js:562",
+   "ledger/js/app.js:568",
    "quire/js/app.js:80"
   ]
  },
@@ -3785,7 +3785,7 @@
  },
  "&Track Changes": {
   "where": [
-   "quire/js/commands.js:409"
+   "quire/js/commands.js:421"
   ]
  },
  "&Transparency:": {
@@ -3850,13 +3850,13 @@
   "where": [
    "lectern/js/commands.js:37",
    "ledger/js/commands.js:48",
-   "quire/js/commands.js:243"
+   "quire/js/commands.js:255"
   ]
  },
  "&Ungroup": {
   "where": [
    "lectern/js/commands.js:172",
-   "quire/js/commands.js:513"
+   "quire/js/commands.js:525"
   ]
  },
  "&Ungroup Sheets": {
@@ -3889,12 +3889,12 @@
   "where": [
    "lectern/js/commands.js:187",
    "ledger/js/commands.js:59",
-   "quire/js/commands.js:515"
+   "quire/js/commands.js:527"
   ]
  },
  "&Update Field": {
   "where": [
-   "quire/js/commands.js:393"
+   "quire/js/commands.js:405"
   ]
  },
  "&Update automatically": {
@@ -4010,7 +4010,7 @@
  "&View": {
   "where": [
    "lectern/js/app.js:68",
-   "ledger/js/app.js:548",
+   "ledger/js/app.js:554",
    "quire/js/app.js:65"
   ]
  },
@@ -4034,7 +4034,7 @@
  },
  "&Web Layout": {
   "where": [
-   "quire/js/commands.js:262"
+   "quire/js/commands.js:274"
   ]
  },
  "&Weekday": {
@@ -4080,7 +4080,7 @@
  "&Window": {
   "where": [
    "lectern/js/app.js:85",
-   "ledger/js/app.js:571",
+   "ledger/js/app.js:577",
    "quire/js/app.js:90"
   ]
  },
@@ -4097,7 +4097,7 @@
  },
  "&Word Count...": {
   "where": [
-   "quire/js/commands.js:407"
+   "quire/js/commands.js:419"
   ]
  },
  "&Word wrap text in AutoShape": {
@@ -4148,7 +4148,7 @@
   "where": [
    "lectern/js/commands.js:72",
    "ledger/js/commands.js:88",
-   "quire/js/commands.js:276"
+   "quire/js/commands.js:288"
   ]
  },
  "&lowercase": {
@@ -4261,7 +4261,7 @@
  },
  "(no names)": {
   "where": [
-   "ledger/js/app.js:774"
+   "ledger/js/app.js:780"
   ]
  },
  "(no spelling suggestions)": {
@@ -4387,7 +4387,7 @@
  },
  "1.5 Line Spacing": {
   "where": [
-   "quire/js/commands.js:361"
+   "quire/js/commands.js:373"
   ]
  },
  "1.5 lines": {
@@ -5076,17 +5076,17 @@
  },
  "A sheet name cannot begin or end with an apostrophe.": {
   "where": [
-   "ledger/js/ops.js:1097"
+   "ledger/js/ops.js:1114"
   ]
  },
  "A sheet name cannot contain any of these characters:  : \\ / ? * [ ]": {
   "where": [
-   "ledger/js/ops.js:1096"
+   "ledger/js/ops.js:1113"
   ]
  },
  "A sheet name must be 1 to 31 characters long.": {
   "where": [
-   "ledger/js/ops.js:1095"
+   "ledger/js/ops.js:1112"
   ]
  },
  "A slicer or timeline you edited will be saved as a plain shape and will no longer filter data.": {
@@ -5204,12 +5204,12 @@
  "A workbook must contain at least one visible worksheet.": {
   "where": [
    "ledger/js/dialogs.js:425",
-   "ledger/js/ops.js:1068"
+   "ledger/js/ops.js:1085"
   ]
  },
  "A workbook must contain at least one visible worksheet.\n\nTo hide, delete, or move the selected sheet(s), you must first insert a new sheet or unhide a sheet that is already hidden.": {
   "where": [
-   "ledger/js/app.js:529"
+   "ledger/js/app.js:535"
   ]
  },
  "A worksheet has an invalid or repeated stream offset": {
@@ -5246,13 +5246,13 @@
  "A&utoShapes": {
   "where": [
    "lectern/js/app.js:228",
-   "ledger/js/app.js:611",
+   "ledger/js/app.js:617",
    "quire/js/app.js:313"
   ]
  },
  "A&utoSummarize...": {
   "where": [
-   "quire/js/commands.js:408"
+   "quire/js/commands.js:420"
   ]
  },
  "A4 Paper (210x297 mm)": {
@@ -5339,17 +5339,17 @@
  },
  "Accept All Changes &Shown": {
   "where": [
-   "quire/js/commands.js:481"
+   "quire/js/commands.js:493"
   ]
  },
  "Accept All Changes in &Document": {
   "where": [
-   "quire/js/commands.js:482"
+   "quire/js/commands.js:494"
   ]
  },
  "Accept Change": {
   "where": [
-   "quire/js/commands.js:480",
+   "quire/js/commands.js:492",
    "quire/js/review.js:131"
   ]
  },
@@ -5583,7 +5583,7 @@
  },
  "Add Te&xt": {
   "where": [
-   "quire/js/commands.js:522"
+   "quire/js/commands.js:534"
   ]
  },
  "Add Text": {
@@ -5799,30 +5799,30 @@
  "Align Bottom": {
   "where": [
    "lectern/js/commands.js:214",
-   "quire/js/commands.js:458"
+   "quire/js/commands.js:470"
   ]
  },
  "Align Center": {
   "where": [
-   "quire/js/commands.js:457"
+   "quire/js/commands.js:469"
   ]
  },
  "Align Left": {
   "where": [
-   "quire/js/commands.js:356",
+   "quire/js/commands.js:368",
    "quire/js/dialogs.js:896"
   ]
  },
  "Align Right": {
   "where": [
-   "quire/js/commands.js:358",
+   "quire/js/commands.js:370",
    "quire/js/dialogs.js:896"
   ]
  },
  "Align Top": {
   "where": [
    "lectern/js/commands.js:212",
-   "quire/js/commands.js:456"
+   "quire/js/commands.js:468"
   ]
  },
  "Align with page margins": {
@@ -5854,13 +5854,13 @@
  "All Borders": {
   "where": [
    "lectern/js/app.js:190",
-   "ledger/js/app.js:626",
+   "ledger/js/app.js:632",
    "quire/js/app.js:212"
   ]
  },
  "All Caps": {
   "where": [
-   "quire/js/commands.js:337"
+   "quire/js/commands.js:349"
   ]
  },
  "All Fonts": {
@@ -6478,7 +6478,7 @@
    "lectern/js/commands.js:162",
    "lectern/js/dialogs.js:55",
    "ledger/js/commands.js:127",
-   "quire/js/commands.js:499"
+   "quire/js/commands.js:511"
   ]
  },
  "Arrow Style": {
@@ -6625,7 +6625,7 @@
  },
  "Auto Outline": {
   "where": [
-   "ledger/js/app.js:1208"
+   "ledger/js/app.js:1214"
   ]
  },
  "Auto&Fill": {
@@ -6694,7 +6694,7 @@
  },
  "AutoFill": {
   "where": [
-   "ledger/js/ops.js:1505"
+   "ledger/js/ops.js:1522"
   ]
  },
  "AutoFill and series": {
@@ -6717,10 +6717,10 @@
  },
  "AutoFit": {
   "where": [
-   "ledger/js/app.js:1308",
+   "ledger/js/app.js:1314",
    "ledger/js/commands.js:177",
-   "ledger/js/ops.js:575",
-   "ledger/js/ops.js:614"
+   "ledger/js/ops.js:592",
+   "ledger/js/ops.js:631"
   ]
  },
  "AutoFit behavior": {
@@ -6731,12 +6731,12 @@
  },
  "AutoFit to &Contents": {
   "where": [
-   "quire/js/commands.js:442"
+   "quire/js/commands.js:454"
   ]
  },
  "AutoFit to &Window": {
   "where": [
-   "quire/js/commands.js:443"
+   "quire/js/commands.js:455"
   ]
  },
  "AutoFit to win&dow": {
@@ -6788,7 +6788,7 @@
  "AutoSha&pe...": {
   "where": [
    "lectern/js/commands.js:106",
-   "quire/js/commands.js:327"
+   "quire/js/commands.js:339"
   ]
  },
  "AutoShape defaults set": {
@@ -6799,13 +6799,13 @@
  "AutoShapes": {
   "where": [
    "lectern/js/app.js:228",
-   "ledger/js/app.js:611",
+   "ledger/js/app.js:617",
    "quire/js/app.js:313"
   ]
  },
  "AutoSum": {
   "where": [
-   "ledger/js/app.js:1103",
+   "ledger/js/app.js:1109",
    "ledger/js/commands.js:259",
    "ledger/js/panes.js:132",
    "ledger/js/ribbon.js:37"
@@ -6901,7 +6901,7 @@
  },
  "Average={0}": {
   "where": [
-   "ledger/js/app.js:722"
+   "ledger/js/app.js:728"
   ]
  },
  "Averages the values in a column in a list or database that match conditions you specify.": {
@@ -7004,7 +7004,7 @@
    "lectern/js/dialogs.js:539",
    "lectern/js/dialogs.js:546",
    "lectern/js/model.js:307",
-   "ledger/js/app.js:1365"
+   "ledger/js/app.js:1371"
   ]
  },
  "Background fill": {
@@ -7354,7 +7354,7 @@
  },
  "Boo&kmark...": {
   "where": [
-   "quire/js/commands.js:307"
+   "quire/js/commands.js:319"
   ]
  },
  "Boo&kmarks": {
@@ -7476,7 +7476,7 @@
  "Bottom Border": {
   "where": [
    "lectern/js/app.js:190",
-   "ledger/js/app.js:624",
+   "ledger/js/app.js:630",
    "quire/js/app.js:212",
    "quire/js/dialogs.js:313"
   ]
@@ -7488,7 +7488,7 @@
  },
  "Bottom Double Border": {
   "where": [
-   "ledger/js/app.js:625"
+   "ledger/js/app.js:631"
   ]
  },
  "Bottom of page": {
@@ -7590,7 +7590,7 @@
   "where": [
    "lectern/js/commands.js:176",
    "ledger/js/drawing.js:494",
-   "quire/js/commands.js:508"
+   "quire/js/commands.js:520"
   ]
  },
  "Bring Forward / Send Backward": {
@@ -7600,7 +7600,7 @@
  },
  "Bring in Front of &Text": {
   "where": [
-   "quire/js/commands.js:510"
+   "quire/js/commands.js:522"
   ]
  },
  "Bring to Fr&ont": {
@@ -7611,7 +7611,7 @@
  "Bring to Fro&nt": {
   "where": [
    "lectern/js/commands.js:174",
-   "quire/js/commands.js:506"
+   "quire/js/commands.js:518"
   ]
  },
  "Brown": {
@@ -7744,12 +7744,12 @@
    "lectern/js/app.js:1328",
    "lectern/js/commands.js:122",
    "quire/js/commands.js:43",
-   "quire/js/commands.js:365"
+   "quire/js/commands.js:377"
   ]
  },
  "Bullets and &Numbering...": {
   "where": [
-   "quire/js/commands.js:314"
+   "quire/js/commands.js:326"
   ]
  },
  "Bullets and Numbering": {
@@ -7797,15 +7797,15 @@
  },
  "C&ell": {
   "where": [
-   "quire/js/commands.js:437",
+   "quire/js/commands.js:449",
    "quire/js/dialogs2.js:689"
   ]
  },
  "C&ells...": {
   "where": [
    "ledger/js/commands.js:135",
-   "quire/js/commands.js:429",
-   "quire/js/commands.js:433"
+   "quire/js/commands.js:441",
+   "quire/js/commands.js:445"
   ]
  },
  "C&hange AutoShape": {
@@ -7820,7 +7820,7 @@
  },
  "C&hart": {
   "where": [
-   "quire/js/commands.js:301"
+   "quire/js/commands.js:313"
   ]
  },
  "C&hart...": {
@@ -7879,7 +7879,7 @@
  },
  "C&ount Nums": {
   "where": [
-   "ledger/js/app.js:668"
+   "ledger/js/app.js:674"
   ]
  },
  "C&ustom": {
@@ -7904,7 +7904,7 @@
  },
  "CAPS": {
   "where": [
-   "ledger/js/app.js:661"
+   "ledger/js/app.js:667"
   ]
  },
  "CSV (Comma delimited) (*.csv)": {
@@ -7929,7 +7929,7 @@
  },
  "Calculate": {
   "where": [
-   "ledger/js/app.js:696"
+   "ledger/js/app.js:702"
   ]
  },
  "Calculate &Now": {
@@ -8063,14 +8063,14 @@
   "where": [
    "lectern/js/commands.js:38",
    "ledger/js/commands.js:49",
-   "quire/js/commands.js:244"
+   "quire/js/commands.js:256"
   ]
  },
  "Can't &Undo": {
   "where": [
    "lectern/js/commands.js:37",
    "ledger/js/commands.js:48",
-   "quire/js/commands.js:243"
+   "quire/js/commands.js:255"
   ]
  },
  "Cancel": {
@@ -8088,7 +8088,7 @@
  },
  "Cannot change part of a merged cell.": {
   "where": [
-   "ledger/js/clipboard.js:210"
+   "ledger/js/clipboard.js:227"
   ]
  },
  "Cannot detect a table around the active cell.\n\nSelect the range you want to AutoFormat.": {
@@ -8098,12 +8098,17 @@
  },
  "Cannot justify cells that contain numbers or formulas.": {
   "where": [
-   "ledger/js/app.js:951"
+   "ledger/js/app.js:957"
+  ]
+ },
+ "Cannot move cells across filtered rows. Copy the cells or clear the filter first.": {
+  "where": [
+   "ledger/js/clipboard.js:127"
   ]
  },
  "Cannot rename a sheet to the same name as another sheet, a referenced object library or a workbook referenced by Visual Basic.": {
   "where": [
-   "ledger/js/ops.js:1100"
+   "ledger/js/ops.js:1117"
   ]
  },
  "Canvas": {
@@ -8285,7 +8290,7 @@
  "Cell Alignment": {
   "where": [
    "quire/js/app.js:1237",
-   "quire/js/tables.js:573"
+   "quire/js/tables.js:644"
   ]
  },
  "Cell Options": {
@@ -8364,7 +8369,7 @@
    "ledger/js/dialogs.js:153",
    "ledger/js/dialogs.js:154",
    "ledger/js/dialogs2.js:548",
-   "quire/js/commands.js:357"
+   "quire/js/commands.js:369"
   ]
  },
  "Center Across Selection": {
@@ -8415,7 +8420,7 @@
  },
  "Ch&art...": {
   "where": [
-   "quire/js/commands.js:327"
+   "quire/js/commands.js:339"
   ]
  },
  "Cha&racter Spacing": {
@@ -8440,15 +8445,15 @@
  },
  "Change Cas&e...": {
   "where": [
-   "quire/js/commands.js:320"
+   "quire/js/commands.js:332"
   ]
  },
  "Change Case": {
   "where": [
    "lectern/js/dialogs.js:188",
    "lectern/js/dialogs.js:192",
-   "quire/js/commands.js:321",
-   "quire/js/commands.js:597"
+   "quire/js/commands.js:333",
+   "quire/js/commands.js:609"
   ]
  },
  "Change Chart Type": {
@@ -8478,7 +8483,7 @@
  },
  "Change Text Direction": {
   "where": [
-   "quire/js/commands.js:319"
+   "quire/js/commands.js:331"
   ]
  },
  "Change case": {
@@ -8586,7 +8591,7 @@
  },
  "Chart &Object": {
   "where": [
-   "quire/js/commands.js:258"
+   "quire/js/commands.js:270"
   ]
  },
  "Chart &Options...": {
@@ -8643,7 +8648,7 @@
  },
  "Chart Type": {
   "where": [
-   "ledger/js/app.js:610",
+   "ledger/js/app.js:616",
    "ledger/js/xchart.js:326",
    "ledger/js/xchart.js:429"
   ]
@@ -8693,7 +8698,7 @@
  },
  "Charts will be left out.": {
   "where": [
-   "ledger/js/ops.js:1208"
+   "ledger/js/ops.js:1225"
   ]
  },
  "Check &grammar": {
@@ -8703,7 +8708,7 @@
  },
  "Check Box": {
   "where": [
-   "quire/js/editor.js:1092"
+   "quire/js/editor.js:1125"
   ]
  },
  "Check for updates": {
@@ -8959,7 +8964,7 @@
  },
  "Circular: {0}": {
   "where": [
-   "ledger/js/app.js:684"
+   "ledger/js/app.js:690"
   ]
  },
  "Cl&ear": {
@@ -9001,7 +9006,7 @@
  "Cle&ar": {
   "where": [
    "lectern/js/commands.js:44",
-   "ledger/js/app.js:545",
+   "ledger/js/app.js:551",
    "quire/js/app.js:62"
   ]
  },
@@ -9009,7 +9014,7 @@
   "where": [
    "lectern/js/app.js:1091",
    "lectern/js/textedit.js:1054",
-   "ledger/js/ops.js:232",
+   "ledger/js/ops.js:248",
    "ledger/js/ribbon.js:39"
   ]
  },
@@ -9027,25 +9032,25 @@
  },
  "Clear Co&ntents": {
   "where": [
-   "ledger/js/app.js:869",
-   "ledger/js/app.js:870",
-   "ledger/js/app.js:874"
+   "ledger/js/app.js:875",
+   "ledger/js/app.js:876",
+   "ledger/js/app.js:880"
   ]
  },
  "Clear Comments": {
   "where": [
-   "ledger/js/ops.js:232"
+   "ledger/js/ops.js:248"
   ]
  },
  "Clear Contents": {
   "where": [
-   "ledger/js/ops.js:232"
+   "ledger/js/ops.js:248"
   ]
  },
  "Clear Formats": {
   "where": [
-   "ledger/js/ops.js:232",
-   "quire/js/commands.js:251"
+   "ledger/js/ops.js:248",
+   "quire/js/commands.js:263"
   ]
  },
  "Clear Formatting": {
@@ -9055,17 +9060,17 @@
  },
  "Clear Hyperlinks": {
   "where": [
-   "ledger/js/ops.js:232"
+   "ledger/js/ops.js:248"
   ]
  },
  "Clear Outline": {
   "where": [
-   "ledger/js/app.js:1217"
+   "ledger/js/app.js:1223"
   ]
  },
  "Clear Print Area": {
   "where": [
-   "ledger/js/app.js:1276"
+   "ledger/js/app.js:1282"
   ]
  },
  "Clear Recent Documents": {
@@ -9136,7 +9141,7 @@
  },
  "Click on the cells to apply formatting": {
   "where": [
-   "ledger/js/app.js:696"
+   "ledger/js/app.js:702"
   ]
  },
  "Click the color in the picture you want to make transparent.": {
@@ -9231,12 +9236,12 @@
  },
  "Close Full Screen": {
   "where": [
-   "quire/js/commands.js:586"
+   "quire/js/commands.js:598"
   ]
  },
  "Close Header and Footer": {
   "where": [
-   "quire/js/commands.js:553",
+   "quire/js/commands.js:565",
    "quire/js/ribbon.js:118"
   ]
  },
@@ -9315,7 +9320,7 @@
  "Co&mment": {
   "where": [
    "ledger/js/commands.js:117",
-   "quire/js/commands.js:290"
+   "quire/js/commands.js:302"
   ]
  },
  "Co&mment:": {
@@ -9374,7 +9379,7 @@
  },
  "Collapse": {
   "where": [
-   "quire/js/commands.js:535"
+   "quire/js/commands.js:547"
   ]
  },
  "Collapse the Ribbon (Ctrl+F1)": {
@@ -9523,9 +9528,9 @@
  "Column Width": {
   "where": [
    "ledger/js/dialogs.js:347",
-   "ledger/js/ops.js:514",
+   "ledger/js/ops.js:531",
    "quire/js/rulers.js:269",
-   "quire/js/tables.js:1183"
+   "quire/js/tables.js:1254"
   ]
  },
  "Column break": {
@@ -9560,12 +9565,12 @@
  },
  "Columns to the &Left": {
   "where": [
-   "quire/js/commands.js:425"
+   "quire/js/commands.js:437"
   ]
  },
  "Columns to the &Right": {
   "where": [
-   "quire/js/commands.js:426"
+   "quire/js/commands.js:438"
   ]
  },
  "Columns {0}-{1}:": {
@@ -9741,7 +9746,7 @@
  },
  "Compare and Merge &Documents...": {
   "where": [
-   "quire/js/commands.js:410"
+   "quire/js/commands.js:422"
   ]
  },
  "Comparing documents...": {
@@ -9830,7 +9835,7 @@
   "where": [
    "ledger/js/dialogs2.js:443",
    "ledger/js/dialogs2.js:454",
-   "ledger/js/ops.js:415",
+   "ledger/js/ops.js:432",
    "ledger/js/ribbon.js:31"
   ]
  },
@@ -9975,7 +9980,7 @@
  "Convert Table to Text": {
   "where": [
    "quire/js/dialogs2.js:794",
-   "quire/js/tables.js:1007"
+   "quire/js/tables.js:1078"
   ]
  },
  "Convert Text to Columns Wizard": {
@@ -9986,7 +9991,7 @@
  "Convert Text to Table": {
   "where": [
    "quire/js/dialogs2.js:789",
-   "quire/js/tables.js:988"
+   "quire/js/tables.js:1059"
   ]
  },
  "Convert all &endnotes to footnotes": {
@@ -10007,7 +10012,7 @@
  },
  "Convert to Range": {
   "where": [
-   "ledger/js/app.js:1155",
+   "ledger/js/app.js:1161",
    "ledger/js/ribbon.js:103"
   ]
  },
@@ -10200,7 +10205,7 @@
  },
  "Copy Formatting": {
   "where": [
-   "quire/js/commands.js:349"
+   "quire/js/commands.js:361"
   ]
  },
  "Copy Formula from Above": {
@@ -10211,7 +10216,7 @@
  "Copy Sheet": {
   "where": [
    "ledger/js/dialogs.js:439",
-   "ledger/js/ops.js:1145"
+   "ledger/js/ops.js:1162"
   ]
  },
  "Copy Style": {
@@ -10221,7 +10226,7 @@
  },
  "Copy Styles": {
   "where": [
-   "quire/js/commands.js:722"
+   "quire/js/commands.js:734"
   ]
  },
  "Copy Value from Above": {
@@ -10291,12 +10296,12 @@
  },
  "Count Nums={0}": {
   "where": [
-   "ledger/js/app.js:724"
+   "ledger/js/app.js:730"
   ]
  },
  "Count={0}": {
   "where": [
-   "ledger/js/app.js:723"
+   "ledger/js/app.js:729"
   ]
  },
  "Counts nonblank cells in the field (column) of records in the database that match the conditions you specify.": {
@@ -10510,7 +10515,7 @@
   "where": [
    "lectern/js/commands.js:199",
    "lectern/js/ribbon.js:106",
-   "quire/js/commands.js:494",
+   "quire/js/commands.js:506",
    "quire/js/ribbon.js:101"
   ]
  },
@@ -10533,7 +10538,7 @@
  },
  "Cross-&reference...": {
   "where": [
-   "quire/js/commands.js:295"
+   "quire/js/commands.js:307"
   ]
  },
  "Cross-&reference:": {
@@ -10826,7 +10831,7 @@
   "where": [
    "lectern/js/commands.js:39",
    "ledger/js/commands.js:50",
-   "quire/js/commands.js:245"
+   "quire/js/commands.js:257"
   ]
  },
  "Cube": {
@@ -11019,7 +11024,7 @@
  },
  "Cut": {
   "where": [
-   "quire/js/commands.js:245",
+   "quire/js/commands.js:257",
    "quire/js/editor.js:864"
   ]
  },
@@ -11103,7 +11108,7 @@
  "D&raw": {
   "where": [
    "lectern/js/app.js:230",
-   "ledger/js/app.js:613",
+   "ledger/js/app.js:619",
    "quire/js/app.js:315"
   ]
  },
@@ -11296,7 +11301,7 @@
  },
  "Data may exist in the sheet(s) selected for deletion. To permanently delete the data, press Delete.": {
   "where": [
-   "ledger/js/app.js:519"
+   "ledger/js/app.js:525"
   ]
  },
  "Data preview:": {
@@ -11359,7 +11364,7 @@
  },
  "Date Field": {
   "where": [
-   "quire/js/commands.js:380"
+   "quire/js/commands.js:392"
   ]
  },
  "Date Placeholder": {
@@ -11369,7 +11374,7 @@
  },
  "Date and &Time...": {
   "where": [
-   "quire/js/commands.js:287"
+   "quire/js/commands.js:299"
   ]
  },
  "Date and Time": {
@@ -11469,7 +11474,7 @@
    "lectern/js/commands.js:123",
    "ledger/js/commands.js:176",
    "quire/js/commands.js:165",
-   "quire/js/commands.js:367"
+   "quire/js/commands.js:379"
   ]
  },
  "Decrease Indent (Promote)": {
@@ -11553,7 +11558,7 @@
  "Delete": {
   "where": [
    "lectern/js/ribbon.js:115",
-   "ledger/js/app.js:1353",
+   "ledger/js/app.js:1359",
    "ledger/js/dialogs.js:370",
    "ledger/js/ribbon.js:34"
   ]
@@ -11580,7 +11585,7 @@
  },
  "Delete All Comments Shown": {
   "where": [
-   "quire/js/commands.js:486"
+   "quire/js/commands.js:498"
   ]
  },
  "Delete Bac&kground": {
@@ -11590,7 +11595,7 @@
  },
  "Delete Background": {
   "where": [
-   "ledger/js/app.js:1358"
+   "ledger/js/app.js:1364"
   ]
  },
  "Delete Bookmark": {
@@ -11600,9 +11605,9 @@
  },
  "Delete Cells": {
   "where": [
-   "ledger/js/ops.js:1015",
+   "ledger/js/ops.js:1032",
    "quire/js/dialogs2.js:595",
-   "quire/js/tables.js:347"
+   "quire/js/tables.js:418"
   ]
  },
  "Delete Co&mment": {
@@ -11614,14 +11619,14 @@
  "Delete Column": {
   "where": [
    "common/charts.js:463",
-   "ledger/js/ops.js:799"
+   "ledger/js/ops.js:816"
   ]
  },
  "Delete Columns": {
   "where": [
-   "ledger/js/app.js:1014",
-   "ledger/js/ops.js:799",
-   "quire/js/tables.js:270"
+   "ledger/js/app.js:1020",
+   "ledger/js/ops.js:816",
+   "quire/js/tables.js:341"
   ]
  },
  "Delete Comment": {
@@ -11648,14 +11653,14 @@
  "Delete Row": {
   "where": [
    "common/charts.js:465",
-   "ledger/js/ops.js:799"
+   "ledger/js/ops.js:816"
   ]
  },
  "Delete Rows": {
   "where": [
-   "ledger/js/app.js:1014",
-   "ledger/js/ops.js:799",
-   "quire/js/tables.js:189"
+   "ledger/js/app.js:1020",
+   "ledger/js/ops.js:816",
+   "quire/js/tables.js:260"
   ]
  },
  "Delete Shape": {
@@ -11666,8 +11671,8 @@
  },
  "Delete Sheet": {
   "where": [
-   "ledger/js/app.js:522",
-   "ledger/js/ops.js:1069"
+   "ledger/js/app.js:528",
+   "ledger/js/ops.js:1086"
   ]
  },
  "Delete Slide": {
@@ -11687,7 +11692,7 @@
  },
  "Delete Table": {
   "where": [
-   "quire/js/tables.js:298"
+   "quire/js/tables.js:369"
   ]
  },
  "Delete Title Master": {
@@ -11741,7 +11746,7 @@
    "lectern/js/app.js:1336",
    "lectern/js/diagram.js:419",
    "lectern/js/diagram.js:633",
-   "quire/js/commands.js:530"
+   "quire/js/commands.js:542"
   ]
  },
  "Demote / Promote; next object": {
@@ -11751,7 +11756,7 @@
  },
  "Demote to Body Text": {
   "where": [
-   "quire/js/commands.js:531",
+   "quire/js/commands.js:543",
    "quire/js/outline.js:61"
   ]
  },
@@ -11825,7 +11830,7 @@
  "Dia&gram...": {
   "where": [
    "lectern/js/commands.js:88",
-   "quire/js/commands.js:303"
+   "quire/js/commands.js:315"
   ]
  },
  "Diagonal &up": {
@@ -12063,26 +12068,26 @@
  },
  "Distribute Columns Evenl&y": {
   "where": [
-   "quire/js/commands.js:446"
+   "quire/js/commands.js:458"
   ]
  },
  "Distribute Columns Evenly": {
   "where": [
    "lectern/js/commands.js:222",
-   "quire/js/commands.js:446",
-   "quire/js/tables.js:726"
+   "quire/js/commands.js:458",
+   "quire/js/tables.js:797"
   ]
  },
  "Distribute Rows Evenl&y": {
   "where": [
-   "quire/js/commands.js:445"
+   "quire/js/commands.js:457"
   ]
  },
  "Distribute Rows Evenly": {
   "where": [
    "lectern/js/commands.js:221",
-   "quire/js/commands.js:445",
-   "quire/js/tables.js:726"
+   "quire/js/commands.js:457",
+   "quire/js/tables.js:797"
   ]
  },
  "Distributed": {
@@ -12166,7 +12171,7 @@
  },
  "Do you want to convert the list to a normal range?": {
   "where": [
-   "ledger/js/app.js:1152"
+   "ledger/js/app.js:1158"
   ]
  },
  "Do you want to delete style {0}?": {
@@ -12375,12 +12380,12 @@
  },
  "Double Spacing": {
   "where": [
-   "quire/js/commands.js:362"
+   "quire/js/commands.js:374"
   ]
  },
  "Double Underline": {
   "where": [
-   "quire/js/commands.js:332"
+   "quire/js/commands.js:344"
   ]
  },
  "Double click to add chart": {
@@ -12451,7 +12456,7 @@
  },
  "Dra&w Table": {
   "where": [
-   "quire/js/commands.js:422"
+   "quire/js/commands.js:434"
   ]
  },
  "Draft &quality": {
@@ -12466,7 +12471,7 @@
  },
  "Drag and Drop": {
   "where": [
-   "quire/js/editor.js:938"
+   "quire/js/editor.js:971"
   ]
  },
  "Drag in the worksheet to insert the AutoShape. Press Esc to cancel.": {
@@ -12523,15 +12528,15 @@
  },
  "Draw Borders...": {
   "where": [
-   "ledger/js/app.js:631"
+   "ledger/js/app.js:637"
   ]
  },
  "Draw Table": {
   "where": [
-   "quire/js/commands.js:422",
+   "quire/js/commands.js:434",
    "quire/js/ribbon.js:89",
-   "quire/js/tables.js:1248",
-   "quire/js/tables.js:1253"
+   "quire/js/tables.js:1319",
+   "quire/js/tables.js:1324"
   ]
  },
  "Draw shapes": {
@@ -12543,7 +12548,7 @@
   "where": [
    "lectern/js/app.js:230",
    "lectern/js/ribbon.js:28",
-   "ledger/js/app.js:613",
+   "ledger/js/app.js:619",
    "quire/js/app.js:315"
   ]
  },
@@ -12603,7 +12608,7 @@
  },
  "Drop a workbook to open it, or pictures to insert them": {
   "where": [
-   "ledger/js/app.js:1456"
+   "ledger/js/app.js:1462"
   ]
  },
  "Drop to open": {
@@ -12663,7 +12668,7 @@
    "lectern/js/commands.js:34",
    "lectern/js/panes.js:851",
    "ledger/js/commands.js:44",
-   "quire/js/commands.js:240"
+   "quire/js/commands.js:252"
   ]
  },
  "E&xplain...": {
@@ -12678,7 +12683,7 @@
  },
  "E-mail": {
   "where": [
-   "quire/js/commands.js:235",
+   "quire/js/commands.js:247",
    "quire/js/dialogs3.js:186"
   ]
  },
@@ -12704,7 +12709,7 @@
  },
  "END": {
   "where": [
-   "ledger/js/app.js:661"
+   "ledger/js/app.js:667"
   ]
  },
  "EXT": {
@@ -12823,13 +12828,13 @@
  "Edit Te&xt": {
   "where": [
    "ledger/js/drawing.js:493",
-   "quire/js/commands.js:522"
+   "quire/js/commands.js:534"
   ]
  },
  "Edit Te&xt...": {
   "where": [
    "lectern/js/commands.js:227",
-   "quire/js/commands.js:523"
+   "quire/js/commands.js:535"
   ]
  },
  "Edit Text": {
@@ -12899,7 +12904,7 @@
  },
  "Edit|mode": {
   "where": [
-   "ledger/js/app.js:695"
+   "ledger/js/app.js:701"
   ]
  },
  "Effect": {
@@ -12955,7 +12960,7 @@
  "Em Dash": {
   "where": [
    "common/dialogs.js:14",
-   "quire/js/commands.js:389",
+   "quire/js/commands.js:401",
    "quire/js/find.js:435",
    "quire/js/find.js:437"
   ]
@@ -13001,7 +13006,7 @@
  "En Dash": {
   "where": [
    "common/dialogs.js:14",
-   "quire/js/commands.js:390",
+   "quire/js/commands.js:402",
    "quire/js/find.js:435",
    "quire/js/find.js:437"
   ]
@@ -13142,7 +13147,7 @@
  },
  "Enter a number between 10 and 400.": {
   "where": [
-   "ledger/js/app.js:585"
+   "ledger/js/app.js:591"
   ]
  },
  "Enter a number between {0} and {1}.": {
@@ -13258,7 +13263,7 @@
  },
  "Enter|mode": {
   "where": [
-   "ledger/js/app.js:695"
+   "ledger/js/app.js:701"
   ]
  },
  "Entire &column": {
@@ -13349,7 +13354,7 @@
  },
  "Eraser": {
   "where": [
-   "quire/js/commands.js:423",
+   "quire/js/commands.js:435",
    "quire/js/ribbon.js:89"
   ]
  },
@@ -13597,7 +13602,7 @@
   "where": [
    "lectern/js/panes.js:816",
    "lectern/js/slideshow.js:20",
-   "quire/js/commands.js:534"
+   "quire/js/commands.js:546"
   ]
  },
  "Expand All": {
@@ -13644,7 +13649,7 @@
   "where": [
    "lectern/js/commands.js:73",
    "ledger/js/commands.js:33",
-   "quire/js/commands.js:234"
+   "quire/js/commands.js:246"
   ]
  },
  "Export to PDF, one slide per page": {
@@ -13659,7 +13664,7 @@
  },
  "Extend Selection": {
   "where": [
-   "quire/js/commands.js:575"
+   "quire/js/commands.js:587"
   ]
  },
  "Extend data range &formats and formulas": {
@@ -13700,7 +13705,7 @@
  },
  "F&ill": {
   "where": [
-   "ledger/js/app.js:544"
+   "ledger/js/app.js:550"
   ]
  },
  "F&ind All": {
@@ -13721,7 +13726,7 @@
  "F&ormat": {
   "where": [
    "lectern/js/app.js:78",
-   "ledger/js/app.js:558",
+   "ledger/js/app.js:564",
    "quire/js/app.js:76"
   ]
  },
@@ -13759,7 +13764,7 @@
  },
  "F&ormula...": {
   "where": [
-   "quire/js/commands.js:454"
+   "quire/js/commands.js:466"
   ]
  },
  "F&ormula:": {
@@ -13775,7 +13780,7 @@
  "F&ull Screen": {
   "where": [
    "ledger/js/commands.js:87",
-   "quire/js/commands.js:275"
+   "quire/js/commands.js:287"
   ]
  },
  "F12 / Shift+F12": {
@@ -13942,7 +13947,7 @@
  },
  "Fil&e...": {
   "where": [
-   "quire/js/commands.js:305"
+   "quire/js/commands.js:317"
   ]
  },
  "File": {
@@ -13965,7 +13970,7 @@
  },
  "File Searc&h...": {
   "where": [
-   "quire/js/commands.js:229"
+   "quire/js/commands.js:241"
   ]
  },
  "File encryption options for this document": {
@@ -14059,7 +14064,7 @@
  },
  "Fill Down": {
   "where": [
-   "ledger/js/app.js:938"
+   "ledger/js/app.js:944"
   ]
  },
  "Fill Effects": {
@@ -14075,17 +14080,17 @@
  },
  "Fill Left": {
   "where": [
-   "ledger/js/app.js:938"
+   "ledger/js/app.js:944"
   ]
  },
  "Fill Right": {
   "where": [
-   "ledger/js/app.js:938"
+   "ledger/js/app.js:944"
   ]
  },
  "Fill Up": {
   "where": [
-   "ledger/js/app.js:938"
+   "ledger/js/app.js:944"
   ]
  },
  "Fill down / right": {
@@ -14136,13 +14141,13 @@
  },
  "Final": {
   "where": [
-   "quire/js/commands.js:470"
+   "quire/js/commands.js:482"
   ]
  },
  "Final Showing Markup": {
   "where": [
    "quire/js/app.js:293",
-   "quire/js/commands.js:470",
+   "quire/js/commands.js:482",
    "quire/js/ribbon.js:67"
   ]
  },
@@ -14327,7 +14332,7 @@
  },
  "First Record": {
   "where": [
-   "quire/js/commands.js:565"
+   "quire/js/commands.js:577"
   ]
  },
  "First Slide": {
@@ -14348,7 +14353,7 @@
  },
  "First sheet": {
   "where": [
-   "ledger/js/app.js:491"
+   "ledger/js/app.js:497"
   ]
  },
  "First, Second, Third": {
@@ -14404,20 +14409,20 @@
  "Flip": {
   "where": [
    "lectern/js/app.js:1215",
-   "quire/js/commands.js:518",
-   "quire/js/commands.js:519"
+   "quire/js/commands.js:530",
+   "quire/js/commands.js:531"
   ]
  },
  "Flip &Horizontal": {
   "where": [
    "lectern/js/commands.js:185",
-   "quire/js/commands.js:518"
+   "quire/js/commands.js:530"
   ]
  },
  "Flip &Vertical": {
   "where": [
    "lectern/js/commands.js:186",
-   "quire/js/commands.js:519"
+   "quire/js/commands.js:531"
   ]
  },
  "Flowchart": {
@@ -14628,7 +14633,7 @@
   "where": [
    "lectern/js/app.js:1289",
    "lectern/js/commands.js:127",
-   "ledger/js/app.js:1039",
+   "ledger/js/app.js:1045",
    "ledger/js/commands.js:179"
   ]
  },
@@ -14636,8 +14641,8 @@
   "where": [
    "lectern/js/app.js:184",
    "lectern/js/app.js:1292",
-   "ledger/js/app.js:584",
-   "ledger/js/app.js:1307"
+   "ledger/js/app.js:590",
+   "ledger/js/app.js:1313"
   ]
  },
  "Font color": {
@@ -14720,7 +14725,7 @@
  },
  "Foot&notes": {
   "where": [
-   "quire/js/commands.js:273"
+   "quire/js/commands.js:285"
   ]
  },
  "Footer": {
@@ -14887,13 +14892,13 @@
  },
  "Format Object": {
   "where": [
-   "quire/js/commands.js:327",
+   "quire/js/commands.js:339",
    "quire/js/dialogs3.js:24"
   ]
  },
  "Format Page Number": {
   "where": [
-   "quire/js/commands.js:545"
+   "quire/js/commands.js:557"
   ]
  },
  "Format Painter": {
@@ -15025,9 +15030,9 @@
  "Formatting": {
   "where": [
    "lectern/js/app.js:199",
-   "ledger/js/app.js:605",
+   "ledger/js/app.js:611",
    "quire/js/app.js:287",
-   "quire/js/commands.js:267"
+   "quire/js/commands.js:279"
   ]
  },
  "Formatting cells": {
@@ -15086,12 +15091,12 @@
  },
  "Formula A&uditing": {
   "where": [
-   "ledger/js/app.js:563"
+   "ledger/js/app.js:569"
   ]
  },
  "Formula Auditing": {
   "where": [
-   "ledger/js/app.js:607",
+   "ledger/js/app.js:613",
    "ledger/js/ribbon.js:60"
   ]
  },
@@ -15134,12 +15139,12 @@
  },
  "Formulas in the original workbook that refer to a moved sheet will show #REF!.": {
   "where": [
-   "ledger/js/ops.js:1219"
+   "ledger/js/ops.js:1236"
   ]
  },
  "Formulas that refer to other sheets in the original workbook may stop working.": {
   "where": [
-   "ledger/js/ops.js:1218"
+   "ledger/js/ops.js:1235"
   ]
  },
  "Formulas that refer to other workbooks use the values Excel saved with this file. Break Link replaces those formulas with their values.": {
@@ -15149,7 +15154,7 @@
  },
  "Formulas that use these names may stop working: {0}.": {
   "where": [
-   "ledger/js/ops.js:1217"
+   "ledger/js/ops.js:1234"
   ]
  },
  "Formulas:": {
@@ -15217,8 +15222,8 @@
  },
  "Freeze Panes": {
   "where": [
-   "ledger/js/app.js:1242",
-   "ledger/js/ops.js:462",
+   "ledger/js/app.js:1248",
+   "ledger/js/ops.js:479",
    "ledger/js/ribbon.js:79"
   ]
  },
@@ -15516,7 +15521,7 @@
  },
  "Go Back": {
   "where": [
-   "quire/js/commands.js:576"
+   "quire/js/commands.js:588"
   ]
  },
  "Go To": {
@@ -15557,7 +15562,7 @@
  },
  "Go to TOC": {
   "where": [
-   "quire/js/commands.js:539"
+   "quire/js/commands.js:551"
   ]
  },
  "Go to slide {0}": {
@@ -15747,7 +15752,7 @@
  "Group": {
   "where": [
    "lectern/js/app.js:1121",
-   "ledger/js/app.js:1179",
+   "ledger/js/app.js:1185",
    "ledger/js/dialogs.js:378",
    "ledger/js/ribbon.js:68"
   ]
@@ -15765,12 +15770,12 @@
  },
  "Grow Font": {
   "where": [
-   "quire/js/commands.js:342"
+   "quire/js/commands.js:354"
   ]
  },
  "Grow Font 1 Point": {
   "where": [
-   "quire/js/commands.js:344"
+   "quire/js/commands.js:356"
   ]
  },
  "Grow/Shrink": {
@@ -15870,7 +15875,7 @@
  "Hanging Indent": {
   "where": [
    "quire/js/commands.js:174",
-   "quire/js/commands.js:368",
+   "quire/js/commands.js:380",
    "quire/js/rulers.js:12",
    "quire/js/rulers.js:126"
   ]
@@ -15963,7 +15968,7 @@
  },
  "Heading 1": {
   "where": [
-   "quire/js/commands.js:374",
+   "quire/js/commands.js:386",
    "quire/js/dialogs2.js:292"
   ]
  },
@@ -15979,7 +15984,7 @@
  },
  "Heading 2": {
   "where": [
-   "quire/js/commands.js:375",
+   "quire/js/commands.js:387",
    "quire/js/dialogs2.js:292"
   ]
  },
@@ -15990,13 +15995,13 @@
  },
  "Heading 3": {
   "where": [
-   "quire/js/commands.js:376",
+   "quire/js/commands.js:388",
    "quire/js/dialogs2.js:292"
   ]
  },
  "Heading Rows Repeat": {
   "where": [
-   "quire/js/tables.js:580"
+   "quire/js/tables.js:651"
   ]
  },
  "Heading number": {
@@ -16041,7 +16046,7 @@
   "where": [
    "common/ui.js:614",
    "ledger/js/panes.js:137",
-   "quire/js/commands.js:464",
+   "quire/js/commands.js:476",
    "quire/js/panes.js:107"
   ]
  },
@@ -16062,7 +16067,7 @@
  },
  "Hidden": {
   "where": [
-   "quire/js/commands.js:339"
+   "quire/js/commands.js:351"
   ]
  },
  "Hidden slides:": {
@@ -16072,7 +16077,7 @@
  },
  "Hide": {
   "where": [
-   "ledger/js/ops.js:536"
+   "ledger/js/ops.js:553"
   ]
  },
  "Hide &everything but the summary without leaving the original document": {
@@ -16092,12 +16097,12 @@
  },
  "Hide Detail": {
   "where": [
-   "ledger/js/app.js:1199"
+   "ledger/js/app.js:1205"
   ]
  },
  "Hide Sheet": {
   "where": [
-   "ledger/js/app.js:530"
+   "ledger/js/app.js:536"
   ]
  },
  "Hide Slide": {
@@ -16126,7 +16131,7 @@
   "where": [
    "quire/js/app.js:202",
    "quire/js/app.js:1445",
-   "quire/js/commands.js:353",
+   "quire/js/commands.js:365",
    "quire/js/find.js:420"
   ]
  },
@@ -16147,7 +16152,7 @@
  },
  "History is a reserved name.": {
   "where": [
-   "ledger/js/ops.js:1098"
+   "ledger/js/ops.js:1115"
   ]
  },
  "Home": {
@@ -16260,7 +16265,7 @@
   "where": [
    "lectern/js/commands.js:95",
    "ledger/js/commands.js:131",
-   "quire/js/commands.js:308"
+   "quire/js/commands.js:320"
   ]
  },
  "Hyperlink": {
@@ -16392,7 +16397,7 @@
  },
  "Import External &Data": {
   "where": [
-   "ledger/js/app.js:569"
+   "ledger/js/app.js:575"
   ]
  },
  "In": {
@@ -16468,7 +16473,7 @@
  },
  "In&dex and Tables...": {
   "where": [
-   "quire/js/commands.js:296"
+   "quire/js/commands.js:308"
   ]
  },
  "Inches": {
@@ -16554,7 +16559,7 @@
    "lectern/js/commands.js:124",
    "ledger/js/commands.js:175",
    "quire/js/commands.js:165",
-   "quire/js/commands.js:366"
+   "quire/js/commands.js:378"
   ]
  },
  "Increase Indent (Demote)": {
@@ -16671,7 +16676,7 @@
  },
  "Insert Address Block": {
   "where": [
-   "quire/js/commands.js:561",
+   "quire/js/commands.js:573",
    "quire/js/mailmerge.js:161"
   ]
  },
@@ -16694,9 +16699,9 @@
  },
  "Insert Cells": {
   "where": [
-   "ledger/js/ops.js:1015",
+   "ledger/js/ops.js:1032",
    "quire/js/dialogs2.js:591",
-   "quire/js/tables.js:307"
+   "quire/js/tables.js:378"
   ]
  },
  "Insert Chart": {
@@ -16711,18 +16716,18 @@
   "where": [
    "lectern/js/commands.js:84",
    "lectern/js/render.js:606",
-   "quire/js/commands.js:297",
+   "quire/js/commands.js:309",
    "quire/js/panes.js:172"
   ]
  },
  "Insert Column": {
   "where": [
-   "ledger/js/ops.js:799"
+   "ledger/js/ops.js:816"
   ]
  },
  "Insert Columns": {
   "where": [
-   "ledger/js/ops.js:799"
+   "ledger/js/ops.js:816"
   ]
  },
  "Insert Columns to the &Left": {
@@ -16737,18 +16742,18 @@
  },
  "Insert Columns to the Left": {
   "where": [
-   "quire/js/tables.js:232"
+   "quire/js/tables.js:303"
   ]
  },
  "Insert Columns to the Right": {
   "where": [
-   "quire/js/tables.js:232"
+   "quire/js/tables.js:303"
   ]
  },
  "Insert Comment": {
   "where": [
    "ledger/js/dialogs.js:750",
-   "quire/js/commands.js:290",
+   "quire/js/commands.js:302",
    "quire/js/review.js:174"
   ]
  },
@@ -16761,8 +16766,8 @@
   "where": [
    "lectern/js/app.js:1354",
    "ledger/js/commands.js:260",
-   "quire/js/commands.js:380",
-   "quire/js/commands.js:546"
+   "quire/js/commands.js:392",
+   "quire/js/commands.js:558"
   ]
  },
  "Insert Date and Time": {
@@ -16779,12 +16784,12 @@
  "Insert Diagram or Organization Chart": {
   "where": [
    "lectern/js/render.js:606",
-   "quire/js/commands.js:303"
+   "quire/js/commands.js:315"
   ]
  },
  "Insert Endnote": {
   "where": [
-   "quire/js/commands.js:293",
+   "quire/js/commands.js:305",
    "quire/js/fields.js:768"
   ]
  },
@@ -16796,17 +16801,17 @@
  "Insert Field": {
   "where": [
    "quire/js/commands.js:191",
-   "quire/js/commands.js:396"
+   "quire/js/commands.js:408"
   ]
  },
  "Insert File": {
   "where": [
-   "quire/js/commands.js:707"
+   "quire/js/commands.js:719"
   ]
  },
  "Insert Footnote": {
   "where": [
-   "quire/js/commands.js:292",
+   "quire/js/commands.js:304",
    "quire/js/fields.js:768",
    "quire/js/ribbon.js:51"
   ]
@@ -16821,7 +16826,7 @@
  },
  "Insert Greeting Line": {
   "where": [
-   "quire/js/commands.js:562",
+   "quire/js/commands.js:574",
    "quire/js/mailmerge.js:147"
   ]
  },
@@ -16829,7 +16834,7 @@
   "where": [
    "common/dialogs.js:194",
    "lectern/js/commands.js:95",
-   "quire/js/commands.js:308",
+   "quire/js/commands.js:320",
    "quire/js/dialogs2.js:440"
   ]
  },
@@ -16857,7 +16862,7 @@
   "where": [
    "lectern/js/app.js:1626",
    "lectern/js/commands.js:87",
-   "quire/js/commands.js:300",
+   "quire/js/commands.js:312",
    "quire/js/dialogs2.js:548"
   ]
  },
@@ -16874,7 +16879,7 @@
  },
  "Insert Merge Fields": {
   "where": [
-   "quire/js/commands.js:563"
+   "quire/js/commands.js:575"
   ]
  },
  "Insert New &Title Master": {
@@ -16884,7 +16889,7 @@
  },
  "Insert Number of Pages": {
   "where": [
-   "quire/js/commands.js:544"
+   "quire/js/commands.js:556"
   ]
  },
  "Insert Object": {
@@ -16894,13 +16899,13 @@
  },
  "Insert Page Break": {
   "where": [
-   "ledger/js/app.js:1288"
+   "ledger/js/app.js:1294"
   ]
  },
  "Insert Page Number": {
   "where": [
-   "quire/js/commands.js:382",
-   "quire/js/commands.js:543"
+   "quire/js/commands.js:394",
+   "quire/js/commands.js:555"
   ]
  },
  "Insert Picture": {
@@ -16908,18 +16913,18 @@
    "lectern/js/app.js:1395",
    "lectern/js/commands.js:85",
    "lectern/js/render.js:606",
-   "ledger/js/app.js:1348"
+   "ledger/js/app.js:1354"
   ]
  },
  "Insert Row": {
   "where": [
    "lectern/js/textedit.js:1073",
-   "ledger/js/ops.js:799"
+   "ledger/js/ops.js:816"
   ]
  },
  "Insert Rows": {
   "where": [
-   "ledger/js/ops.js:799"
+   "ledger/js/ops.js:816"
   ]
  },
  "Insert Rows &Above": {
@@ -16934,12 +16939,12 @@
  },
  "Insert Rows Above": {
   "where": [
-   "quire/js/tables.js:159"
+   "quire/js/tables.js:230"
   ]
  },
  "Insert Rows Below": {
   "where": [
-   "quire/js/tables.js:159"
+   "quire/js/tables.js:230"
   ]
  },
  "Insert Shapes": {
@@ -16961,7 +16966,7 @@
  },
  "Insert Spreadsheet": {
   "where": [
-   "quire/js/commands.js:302"
+   "quire/js/commands.js:314"
   ]
  },
  "Insert Symbol": {
@@ -16994,8 +16999,8 @@
  "Insert Time": {
   "where": [
    "ledger/js/commands.js:261",
-   "quire/js/commands.js:381",
-   "quire/js/commands.js:547"
+   "quire/js/commands.js:393",
+   "quire/js/commands.js:559"
   ]
  },
  "Insert Title Master": {
@@ -17006,7 +17011,7 @@
  },
  "Insert Worksheet": {
   "where": [
-   "ledger/js/ops.js:1054"
+   "ledger/js/ops.js:1071"
   ]
  },
  "Insert as &hyperlink": {
@@ -17502,7 +17507,7 @@
  },
  "Justify": {
   "where": [
-   "ledger/js/app.js:957",
+   "ledger/js/app.js:963",
    "ledger/js/dialogs.js:153",
    "ledger/js/dialogs.js:154",
    "ledger/js/dialogs2.js:548"
@@ -17692,7 +17697,7 @@
  },
  "Last Record": {
   "where": [
-   "quire/js/commands.js:568"
+   "quire/js/commands.js:580"
   ]
  },
  "Last Slide": {
@@ -17735,7 +17740,7 @@
  },
  "Last sheet": {
   "where": [
-   "ledger/js/app.js:494"
+   "ledger/js/app.js:500"
   ]
  },
  "Last used cell": {
@@ -17876,7 +17881,7 @@
  },
  "Ledger cannot calculate a formula. Cell references in the formula refer to the formula's result, creating a circular reference.\n\nTo fix it, remove or change the reference, or turn on iterative calculation (Tools ▸ Options ▸ Calculation).": {
   "where": [
-   "ledger/js/app.js:690"
+   "ledger/js/app.js:696"
   ]
  },
  "Ledger cannot determine which row in your list or selection contains column labels, which are required for this command.": {
@@ -17886,7 +17891,7 @@
  },
  "Ledger cannot find any dependent cells.": {
   "where": [
-   "ledger/js/app.js:1393"
+   "ledger/js/app.js:1399"
   ]
  },
  "Ledger cannot find the data you're searching for.": {
@@ -17896,7 +17901,7 @@
  },
  "Ledger cannot read this picture.": {
   "where": [
-   "ledger/js/app.js:1339"
+   "ledger/js/app.js:1345"
   ]
  },
  "Ledger did not find anything to print.": {
@@ -17962,7 +17967,7 @@
  "Left Border": {
   "where": [
    "lectern/js/app.js:190",
-   "ledger/js/app.js:624",
+   "ledger/js/app.js:630",
    "quire/js/app.js:213",
    "quire/js/dialogs.js:313"
   ]
@@ -18063,13 +18068,13 @@
  "Less Brightness": {
   "where": [
    "lectern/js/commands.js:198",
-   "quire/js/commands.js:493"
+   "quire/js/commands.js:505"
   ]
  },
  "Less Contrast": {
   "where": [
    "lectern/js/commands.js:196",
-   "quire/js/commands.js:491"
+   "quire/js/commands.js:503"
   ]
  },
  "Lesson": {
@@ -18113,7 +18118,7 @@
  "Letters&Art...": {
   "where": [
    "lectern/js/commands.js:106",
-   "quire/js/commands.js:327"
+   "quire/js/commands.js:339"
   ]
  },
  "Letters: send letters to a group of people. You can personalize the letter that each person receives.": {
@@ -18131,7 +18136,7 @@
  },
  "LettersArt &Object": {
   "where": [
-   "quire/js/commands.js:258"
+   "quire/js/commands.js:270"
   ]
  },
  "LettersArt Alignment": {
@@ -18148,7 +18153,7 @@
   "where": [
    "lectern/js/commands.js:228",
    "lectern/js/dialogs.js:1042",
-   "quire/js/commands.js:524",
+   "quire/js/commands.js:536",
    "quire/js/dialogs2.js:539"
   ]
  },
@@ -18306,7 +18311,7 @@
  "Lin&ks...": {
   "where": [
    "ledger/js/commands.js:76",
-   "quire/js/commands.js:257"
+   "quire/js/commands.js:269"
   ]
  },
  "Line": {
@@ -18342,7 +18347,7 @@
    "lectern/js/app.js:1264",
    "lectern/js/commands.js:129",
    "quire/js/app.js:413",
-   "quire/js/commands.js:504"
+   "quire/js/commands.js:516"
   ]
  },
  "Line Numbers": {
@@ -18440,8 +18445,8 @@
  },
  "Link to Previous": {
   "where": [
-   "quire/js/commands.js:549",
-   "quire/js/commands.js:848"
+   "quire/js/commands.js:561",
+   "quire/js/commands.js:860"
   ]
  },
  "Link to:": {
@@ -18474,7 +18479,7 @@
  "List": {
   "where": [
    "common/smartart.js:465",
-   "ledger/js/app.js:609",
+   "ledger/js/app.js:615",
    "ledger/js/dialogs2.js:94",
    "quire/js/dialogs.js:883"
   ]
@@ -18496,7 +18501,7 @@
  },
  "List Bullet": {
   "where": [
-   "quire/js/commands.js:377"
+   "quire/js/commands.js:389"
   ]
  },
  "List Bullet style": {
@@ -18577,7 +18582,7 @@
  },
  "Lock Fields": {
   "where": [
-   "quire/js/commands.js:398",
+   "quire/js/commands.js:410",
    "quire/js/fields.js:460"
   ]
  },
@@ -18691,8 +18696,8 @@
  },
  "M&in": {
   "where": [
-   "ledger/js/app.js:589",
-   "ledger/js/app.js:668"
+   "ledger/js/app.js:595",
+   "ledger/js/app.js:674"
   ]
  },
  "M&ultiply": {
@@ -18828,14 +18833,14 @@
  "Mail Merge": {
   "where": [
    "quire/js/app.js:303",
-   "quire/js/commands.js:267",
+   "quire/js/commands.js:279",
    "quire/js/dialogs2.js:133",
    "quire/js/panes.js:525"
   ]
  },
  "Mail Merge Recipients": {
   "where": [
-   "quire/js/commands.js:560",
+   "quire/js/commands.js:572",
    "quire/js/mailmerge.js:108"
   ]
  },
@@ -18881,7 +18886,7 @@
  },
  "Main document setup": {
   "where": [
-   "quire/js/commands.js:558"
+   "quire/js/commands.js:570"
   ]
  },
  "Major gridlines": {
@@ -19063,7 +19068,7 @@
  },
  "Max={0}": {
   "where": [
-   "ledger/js/app.js:725"
+   "ledger/js/app.js:731"
   ]
  },
  "Maximum &change:": {
@@ -19141,7 +19146,7 @@
  },
  "Mer&ge Cells": {
   "where": [
-   "quire/js/commands.js:438"
+   "quire/js/commands.js:450"
   ]
  },
  "Merge": {
@@ -19157,25 +19162,25 @@
  },
  "Merge Cells": {
   "where": [
-   "ledger/js/ops.js:477",
-   "quire/js/commands.js:438",
-   "quire/js/tables.js:393"
+   "ledger/js/ops.js:494",
+   "quire/js/commands.js:450",
+   "quire/js/tables.js:464"
   ]
  },
  "Merge and Center": {
   "where": [
    "ledger/js/commands.js:164",
-   "ledger/js/ops.js:477"
+   "ledger/js/ops.js:494"
   ]
  },
  "Merge to New Document": {
   "where": [
-   "quire/js/commands.js:569"
+   "quire/js/commands.js:581"
   ]
  },
  "Merge to Printer": {
   "where": [
-   "quire/js/commands.js:570"
+   "quire/js/commands.js:582"
   ]
  },
  "Merged {0} record into a new document.": {
@@ -19253,7 +19258,7 @@
  },
  "Min={0}": {
   "where": [
-   "ledger/js/app.js:726"
+   "ledger/js/app.js:732"
   ]
  },
  "Minus": {
@@ -19357,7 +19362,7 @@
  },
  "More &Functions...": {
   "where": [
-   "ledger/js/app.js:589"
+   "ledger/js/app.js:595"
   ]
  },
  "More Arrows...": {
@@ -19368,7 +19373,7 @@
  "More Brightness": {
   "where": [
    "lectern/js/commands.js:197",
-   "quire/js/commands.js:492"
+   "quire/js/commands.js:504"
   ]
  },
  "More Colors...": {
@@ -19379,7 +19384,7 @@
  "More Contrast": {
   "where": [
    "lectern/js/commands.js:195",
-   "quire/js/commands.js:490"
+   "quire/js/commands.js:502"
   ]
  },
  "More Fill Colors...": {
@@ -19443,8 +19448,8 @@
  },
  "Move": {
   "where": [
-   "ledger/js/clipboard.js:431",
-   "quire/js/editor.js:938"
+   "ledger/js/clipboard.js:490",
+   "quire/js/editor.js:971"
   ]
  },
  "Move &but don't size with cells": {
@@ -19462,7 +19467,7 @@
    "lectern/js/commands.js:126",
    "lectern/js/diagram.js:419",
    "lectern/js/diagram.js:635",
-   "quire/js/commands.js:533"
+   "quire/js/commands.js:545"
   ]
  },
  "Move Object": {
@@ -19486,7 +19491,7 @@
  "Move Sheet": {
   "where": [
    "ledger/js/dialogs.js:440",
-   "ledger/js/ops.js:1129"
+   "ledger/js/ops.js:1146"
   ]
  },
  "Move Slide": {
@@ -19501,7 +19506,7 @@
  },
  "Move Table": {
   "where": [
-   "quire/js/tables.js:1477"
+   "quire/js/tables.js:1548"
   ]
  },
  "Move Table Column": {
@@ -19514,7 +19519,7 @@
    "lectern/js/commands.js:125",
    "lectern/js/diagram.js:419",
    "lectern/js/diagram.js:634",
-   "quire/js/commands.js:532"
+   "quire/js/commands.js:544"
   ]
  },
  "Move down": {
@@ -19630,7 +19635,7 @@
  },
  "NUM": {
   "where": [
-   "ledger/js/app.js:661"
+   "ledger/js/app.js:667"
   ]
  },
  "Name": {
@@ -19731,12 +19736,12 @@
  },
  "New AutoShapes will use these settings.": {
   "where": [
-   "quire/js/commands.js:520"
+   "quire/js/commands.js:532"
   ]
  },
  "New Blank Document": {
   "where": [
-   "quire/js/commands.js:222"
+   "quire/js/commands.js:234"
   ]
  },
  "New Blank Workbook": {
@@ -19923,8 +19928,8 @@
   "where": [
    "lectern/js/slideshow.js:382",
    "lectern/js/slideshow.js:997",
-   "quire/js/commands.js:479",
-   "quire/js/commands.js:574"
+   "quire/js/commands.js:491",
+   "quire/js/commands.js:586"
   ]
  },
  "Next / previous cell; list level": {
@@ -19934,12 +19939,12 @@
  },
  "Next Page": {
   "where": [
-   "quire/js/commands.js:574"
+   "quire/js/commands.js:586"
   ]
  },
  "Next Record": {
   "where": [
-   "quire/js/commands.js:567"
+   "quire/js/commands.js:579"
   ]
  },
  "Next Sheet": {
@@ -19955,7 +19960,7 @@
  },
  "Next sheet": {
   "where": [
-   "ledger/js/app.js:493"
+   "ledger/js/app.js:499"
   ]
  },
  "Next: {0}": {
@@ -19987,7 +19992,7 @@
  "No Border": {
   "where": [
    "lectern/js/app.js:190",
-   "ledger/js/app.js:624",
+   "ledger/js/app.js:630",
    "quire/js/app.js:214",
    "quire/js/app.js:429"
   ]
@@ -20122,7 +20127,7 @@
  },
  "No invalid data on this sheet.": {
   "where": [
-   "ledger/js/app.js:1416"
+   "ledger/js/app.js:1422"
   ]
  },
  "No limit": {
@@ -20208,7 +20213,7 @@
  "Nonbreaking Hyphen": {
   "where": [
    "common/dialogs.js:14",
-   "quire/js/commands.js:388",
+   "quire/js/commands.js:400",
    "quire/js/find.js:435",
    "quire/js/find.js:437"
   ]
@@ -20238,7 +20243,7 @@
    "lectern/js/ribbon.js:66",
    "ledger/js/dialogs2.js:71",
    "ledger/js/ribbon.js:76",
-   "quire/js/commands.js:373"
+   "quire/js/commands.js:385"
   ]
  },
  "Normal View": {
@@ -20592,12 +20597,12 @@
  },
  "Obj&ect...": {
   "where": [
-   "quire/js/commands.js:327"
+   "quire/js/commands.js:339"
   ]
  },
  "Object": {
   "where": [
-   "ledger/js/app.js:739",
+   "ledger/js/app.js:745",
    "ledger/js/drawing.js:158",
    "quire/js/dialogs2.js:458"
   ]
@@ -20659,7 +20664,7 @@
   "where": [
    "lectern/js/commands.js:43",
    "ledger/js/commands.js:53",
-   "quire/js/commands.js:247"
+   "quire/js/commands.js:259"
   ]
  },
  "Office suite in your browser": {
@@ -20788,7 +20793,7 @@
  },
  "Open Data Source": {
   "where": [
-   "quire/js/commands.js:559"
+   "quire/js/commands.js:571"
   ]
  },
  "Open File…": {
@@ -20880,7 +20885,7 @@
  "Optional Hyphen": {
   "where": [
    "common/dialogs.js:14",
-   "quire/js/commands.js:387",
+   "quire/js/commands.js:399",
    "quire/js/find.js:435",
    "quire/js/find.js:437"
   ]
@@ -20940,12 +20945,12 @@
  },
  "Original": {
   "where": [
-   "quire/js/commands.js:470"
+   "quire/js/commands.js:482"
   ]
  },
  "Original Showing Markup": {
   "where": [
-   "quire/js/commands.js:470"
+   "quire/js/commands.js:482"
   ]
  },
  "Original data type": {
@@ -21099,7 +21104,7 @@
   "where": [
    "lectern/js/app.js:200",
    "quire/js/app.js:299",
-   "quire/js/commands.js:267",
+   "quire/js/commands.js:279",
    "quire/js/ribbon.js:122"
   ]
  },
@@ -21116,13 +21121,13 @@
  "Outside Border": {
   "where": [
    "quire/js/app.js:212",
-   "quire/js/commands.js:354"
+   "quire/js/commands.js:366"
   ]
  },
  "Outside Borders": {
   "where": [
    "lectern/js/app.js:190",
-   "ledger/js/app.js:626"
+   "ledger/js/app.js:632"
   ]
  },
  "Outside:": {
@@ -21135,7 +21140,7 @@
    "common/geometry.js:17",
    "lectern/js/commands.js:165",
    "ledger/js/commands.js:129",
-   "quire/js/commands.js:502"
+   "quire/js/commands.js:514"
   ]
  },
  "Oval Arrow": {
@@ -21187,7 +21192,7 @@
  "P&icture...": {
   "where": [
    "lectern/js/commands.js:106",
-   "quire/js/commands.js:327"
+   "quire/js/commands.js:339"
   ]
  },
  "P&ointer Options": {
@@ -21266,7 +21271,7 @@
  },
  "Page &Width": {
   "where": [
-   "quire/js/commands.js:280"
+   "quire/js/commands.js:292"
   ]
  },
  "Page &break before": {
@@ -21312,7 +21317,7 @@
  },
  "Page Field": {
   "where": [
-   "quire/js/commands.js:382"
+   "quire/js/commands.js:394"
   ]
  },
  "Page Layout": {
@@ -21322,7 +21327,7 @@
  },
  "Page N&umbers...": {
   "where": [
-   "quire/js/commands.js:286"
+   "quire/js/commands.js:298"
   ]
  },
  "Page Number": {
@@ -21346,7 +21351,7 @@
   "where": [
    "lectern/js/commands.js:29",
    "ledger/js/commands.js:35",
-   "quire/js/commands.js:231"
+   "quire/js/commands.js:243"
   ]
  },
  "Page Setup": {
@@ -21375,7 +21380,7 @@
  "Page Width": {
   "where": [
    "quire/js/app.js:278",
-   "quire/js/commands.js:280",
+   "quire/js/commands.js:292",
    "quire/js/dialogs3.js:661",
    "quire/js/panes.js:617"
   ]
@@ -21665,7 +21670,7 @@
   "where": [
    "lectern/js/commands.js:42",
    "ledger/js/commands.js:54",
-   "quire/js/commands.js:249"
+   "quire/js/commands.js:261"
   ]
  },
  "Paste &Values": {
@@ -21692,7 +21697,7 @@
  },
  "Paste Formatting": {
   "where": [
-   "quire/js/commands.js:350"
+   "quire/js/commands.js:362"
   ]
  },
  "Paste List": {
@@ -21713,7 +21718,7 @@
  "Paste Special": {
   "where": [
    "lectern/js/app.js:1841",
-   "ledger/js/clipboard.js:212",
+   "ledger/js/clipboard.js:258",
    "ledger/js/dialogs.js:596",
    "ledger/js/panes.js:130"
   ]
@@ -21721,7 +21726,7 @@
  "Paste as &Hyperlink": {
   "where": [
    "ledger/js/commands.js:56",
-   "quire/js/commands.js:250"
+   "quire/js/commands.js:262"
   ]
  },
  "Paste as &Unformatted Text": {
@@ -21731,8 +21736,8 @@
  },
  "Paste as Hyperlink": {
   "where": [
-   "ledger/js/app.js:1373",
-   "quire/js/commands.js:250"
+   "ledger/js/app.js:1379",
+   "quire/js/commands.js:262"
   ]
  },
  "Paste bookmark": {
@@ -21859,7 +21864,7 @@
  },
  "Permission (Unrestricted Access)": {
   "where": [
-   "quire/js/commands.js:236"
+   "quire/js/commands.js:248"
   ]
  },
  "Personal Monthly Budget": {
@@ -21991,7 +21996,7 @@
  },
  "Pictures and drawing objects will be left out.": {
   "where": [
-   "ledger/js/ops.js:1209"
+   "ledger/js/ops.js:1226"
   ]
  },
  "Pictures in album:": {
@@ -22054,7 +22059,7 @@
  },
  "PivotTables will become ordinary cells.": {
   "where": [
-   "ledger/js/ops.js:1211"
+   "ledger/js/ops.js:1228"
   ]
  },
  "Pixel Mosaic": {
@@ -22144,7 +22149,7 @@
  },
  "Point|mode": {
   "where": [
-   "ledger/js/app.js:695"
+   "ledger/js/app.js:701"
   ]
  },
  "Polish": {
@@ -22392,8 +22397,8 @@
  "Previous": {
   "where": [
    "lectern/js/slideshow.js:379",
-   "quire/js/commands.js:478",
-   "quire/js/commands.js:573"
+   "quire/js/commands.js:490",
+   "quire/js/commands.js:585"
   ]
  },
  "Previous / next sheet": {
@@ -22413,12 +22418,12 @@
  },
  "Previous Page": {
   "where": [
-   "quire/js/commands.js:573"
+   "quire/js/commands.js:585"
   ]
  },
  "Previous Record": {
   "where": [
-   "quire/js/commands.js:566"
+   "quire/js/commands.js:578"
   ]
  },
  "Previous Sheet": {
@@ -22434,7 +22439,7 @@
  },
  "Previous sheet": {
   "where": [
-   "ledger/js/app.js:492"
+   "ledger/js/app.js:498"
   ]
  },
  "Previous: {0}": {
@@ -22444,7 +22449,7 @@
  },
  "Prin&t Area": {
   "where": [
-   "ledger/js/app.js:541"
+   "ledger/js/app.js:547"
   ]
  },
  "Print": {
@@ -22495,7 +22500,7 @@
   "where": [
    "lectern/js/commands.js:30",
    "ledger/js/commands.js:38",
-   "quire/js/commands.js:232"
+   "quire/js/commands.js:244"
   ]
  },
  "Print Previe&w": {
@@ -22543,7 +22548,7 @@
  },
  "Printed &Watermark...": {
   "where": [
-   "quire/js/commands.js:322"
+   "quire/js/commands.js:334"
   ]
  },
  "Printed Watermark": {
@@ -22619,7 +22624,7 @@
    "lectern/js/app.js:1336",
    "lectern/js/diagram.js:419",
    "lectern/js/diagram.js:632",
-   "quire/js/commands.js:529"
+   "quire/js/commands.js:541"
   ]
  },
  "Promote / demote": {
@@ -22629,7 +22634,7 @@
  },
  "Promote to Heading 1": {
   "where": [
-   "quire/js/commands.js:528"
+   "quire/js/commands.js:540"
   ]
  },
  "Proofing": {
@@ -22643,7 +22648,7 @@
   "where": [
    "lectern/js/commands.js:32",
    "ledger/js/commands.js:41",
-   "quire/js/commands.js:237"
+   "quire/js/commands.js:249"
   ]
  },
  "Properties": {
@@ -22819,7 +22824,7 @@
  },
  "Quire &Help": {
   "where": [
-   "quire/js/commands.js:464"
+   "quire/js/commands.js:476"
   ]
  },
  "Quire Help": {
@@ -22905,7 +22910,7 @@
  },
  "Quire word processor": {
   "where": [
-   "quire/index.html:341"
+   "quire/index.html:343"
   ]
  },
  "Quit": {
@@ -22916,7 +22921,7 @@
  },
  "R&eading Layout": {
   "where": [
-   "quire/js/commands.js:264"
+   "quire/js/commands.js:276"
   ]
  },
  "R&egroup": {
@@ -22933,7 +22938,7 @@
   "where": [
    "lectern/js/commands.js:49",
    "ledger/js/commands.js:73",
-   "quire/js/commands.js:255"
+   "quire/js/commands.js:267"
   ]
  },
  "R&estart numbering": {
@@ -23043,7 +23048,7 @@
  },
  "Re&veal Formatting...": {
   "where": [
-   "quire/js/commands.js:326"
+   "quire/js/commands.js:338"
   ]
  },
  "Re&view": {
@@ -23061,7 +23066,7 @@
  "Read": {
   "where": [
    "quire/js/app.js:286",
-   "quire/js/commands.js:264"
+   "quire/js/commands.js:276"
   ]
  },
  "Read Mode": {
@@ -23091,8 +23096,8 @@
  },
  "Ready": {
   "where": [
-   "ledger/js/app.js:655",
-   "ledger/js/app.js:695"
+   "ledger/js/app.js:661",
+   "ledger/js/app.js:701"
   ]
  },
  "Received from": {
@@ -23206,7 +23211,7 @@
  },
  "Recovered the unsaved changes. Save the workbook to keep them.": {
   "where": [
-   "ledger/js/app.js:1545"
+   "ledger/js/app.js:1551"
   ]
  },
  "Rectangle": {
@@ -23237,7 +23242,7 @@
  },
  "Redo": {
   "where": [
-   "quire/js/commands.js:244"
+   "quire/js/commands.js:256"
   ]
  },
  "Redo {0} Action": {
@@ -23252,7 +23257,7 @@
  },
  "Reduce Hanging Indent": {
   "where": [
-   "quire/js/commands.js:369"
+   "quire/js/commands.js:381"
   ]
  },
  "Reduces an array to an accumulated value by applying a LAMBDA to each value.": {
@@ -23283,8 +23288,8 @@
  },
  "Reference is not valid.": {
   "where": [
-   "ledger/js/app.js:765",
-   "ledger/js/app.js:894",
+   "ledger/js/app.js:771",
+   "ledger/js/app.js:900",
    "ledger/js/dialogs.js:538",
    "ledger/js/dialogs2.js:367"
   ]
@@ -23317,7 +23322,7 @@
  },
  "Reg&roup": {
   "where": [
-   "quire/js/commands.js:514"
+   "quire/js/commands.js:526"
   ]
  },
  "Registered": {
@@ -23327,7 +23332,7 @@
  },
  "Regroup": {
   "where": [
-   "quire/js/commands.js:674"
+   "quire/js/commands.js:686"
   ]
  },
  "Regular": {
@@ -23367,12 +23372,12 @@
  },
  "Reject All Changes Shown": {
   "where": [
-   "quire/js/commands.js:484"
+   "quire/js/commands.js:496"
   ]
  },
  "Reject All Changes in Document": {
   "where": [
-   "quire/js/commands.js:485"
+   "quire/js/commands.js:497"
   ]
  },
  "Reject Change": {
@@ -23382,7 +23387,7 @@
  },
  "Reject Change/Delete Comment": {
   "where": [
-   "quire/js/commands.js:483"
+   "quire/js/commands.js:495"
   ]
  },
  "Relationship": {
@@ -23445,7 +23450,7 @@
   "where": [
    "lectern/js/dialogs.js:816",
    "lectern/js/dialogs.js:817",
-   "quire/js/commands.js:610"
+   "quire/js/commands.js:622"
   ]
  },
  "Remove Numbering": {
@@ -23460,7 +23465,7 @@
  },
  "Remove Page Break": {
   "where": [
-   "ledger/js/app.js:1288"
+   "ledger/js/app.js:1294"
   ]
  },
  "Remove Subtotals": {
@@ -23510,7 +23515,7 @@
  },
  "Rename Sheet": {
   "where": [
-   "ledger/js/ops.js:1108"
+   "ledger/js/ops.js:1125"
   ]
  },
  "Rename Style": {
@@ -23559,7 +23564,7 @@
    "lectern/js/dialogs.js:205",
    "lectern/js/dialogs.js:763",
    "lectern/js/dialogs.js:769",
-   "ledger/js/ops.js:1615"
+   "ledger/js/ops.js:1632"
   ]
  },
  "Replace &All": {
@@ -23649,7 +23654,7 @@
  },
  "Research": {
   "where": [
-   "quire/js/commands.js:403",
+   "quire/js/commands.js:415",
    "quire/js/panes.js:237",
    "quire/js/panes.js:691",
    "quire/js/ribbon.js:63"
@@ -23667,13 +23672,13 @@
  },
  "Reset Character": {
   "where": [
-   "quire/js/commands.js:340"
+   "quire/js/commands.js:352"
   ]
  },
  "Reset Character Formatting": {
   "where": [
    "lectern/js/commands.js:118",
-   "quire/js/commands.js:340"
+   "quire/js/commands.js:352"
   ]
  },
  "Reset Formatting": {
@@ -23690,24 +23695,24 @@
  },
  "Reset Page Breaks": {
   "where": [
-   "ledger/js/app.js:1292"
+   "ledger/js/app.js:1298"
   ]
  },
  "Reset Paragraph": {
   "where": [
-   "quire/js/commands.js:341"
+   "quire/js/commands.js:353"
   ]
  },
  "Reset Paragraph Formatting": {
   "where": [
-   "quire/js/commands.js:341"
+   "quire/js/commands.js:353"
   ]
  },
  "Reset Picture": {
   "where": [
    "lectern/js/app.js:1430",
    "lectern/js/commands.js:200",
-   "quire/js/commands.js:496"
+   "quire/js/commands.js:508"
   ]
  },
  "Resize": {
@@ -23730,12 +23735,12 @@
  },
  "Resize Picture": {
   "where": [
-   "quire/js/editor.js:1202"
+   "quire/js/editor.js:1235"
   ]
  },
  "Resize Table": {
   "where": [
-   "quire/js/tables.js:1418"
+   "quire/js/tables.js:1489"
   ]
  },
  "Respectfully yours,": {
@@ -25447,19 +25452,19 @@
  },
  "Reviewing": {
   "where": [
-   "ledger/js/app.js:608",
+   "ledger/js/app.js:614",
    "quire/js/app.js:293",
-   "quire/js/commands.js:267"
+   "quire/js/commands.js:279"
   ]
  },
  "Reviewing &Pane": {
   "where": [
-   "quire/js/commands.js:477"
+   "quire/js/commands.js:489"
   ]
  },
  "Reviewing Pane": {
   "where": [
-   "quire/js/commands.js:477"
+   "quire/js/commands.js:489"
   ]
  },
  "Revision number:": {
@@ -25509,7 +25514,7 @@
  "Right Border": {
   "where": [
    "lectern/js/app.js:190",
-   "ledger/js/app.js:624",
+   "ledger/js/app.js:630",
    "quire/js/app.js:213",
    "quire/js/dialogs.js:313"
   ]
@@ -25553,7 +25558,7 @@
  },
  "Right-click to choose the AutoCalculate function": {
   "where": [
-   "ledger/js/app.js:657"
+   "ledger/js/app.js:663"
   ]
  },
  "Right-to-Left": {
@@ -25610,26 +25615,26 @@
   "where": [
    "lectern/js/app.js:1214",
    "lectern/js/editor.js:651",
-   "quire/js/commands.js:495",
-   "quire/js/commands.js:516"
+   "quire/js/commands.js:507",
+   "quire/js/commands.js:528"
   ]
  },
  "Rotate &Left 90°": {
   "where": [
    "lectern/js/commands.js:183",
-   "quire/js/commands.js:516"
+   "quire/js/commands.js:528"
   ]
  },
  "Rotate &Right 90°": {
   "where": [
    "lectern/js/commands.js:184",
-   "quire/js/commands.js:517"
+   "quire/js/commands.js:529"
   ]
  },
  "Rotate Left 90°": {
   "where": [
    "lectern/js/commands.js:183",
-   "quire/js/commands.js:495"
+   "quire/js/commands.js:507"
   ]
  },
  "Rotate all text &270°": {
@@ -25763,8 +25768,8 @@
  "Row Height": {
   "where": [
    "ledger/js/dialogs.js:341",
-   "ledger/js/ops.js:524",
-   "quire/js/tables.js:1198"
+   "ledger/js/ops.js:541",
+   "quire/js/tables.js:1269"
   ]
  },
  "Row and colu&mn headings": {
@@ -25795,12 +25800,12 @@
  },
  "Rows &Above": {
   "where": [
-   "quire/js/commands.js:427"
+   "quire/js/commands.js:439"
   ]
  },
  "Rows &Below": {
   "where": [
-   "quire/js/commands.js:428"
+   "quire/js/commands.js:440"
   ]
  },
  "Rows {0}-{1}:": {
@@ -25870,7 +25875,7 @@
  },
  "S&plit Cells...": {
   "where": [
-   "quire/js/commands.js:439"
+   "quire/js/commands.js:451"
   ]
  },
  "S&ummary...": {
@@ -25890,7 +25895,7 @@
  },
  "SCRL": {
   "where": [
-   "ledger/js/app.js:661"
+   "ledger/js/app.js:667"
   ]
  },
  "Sales Invoice": {
@@ -25966,7 +25971,7 @@
   "where": [
    "lectern/js/commands.js:27",
    "ledger/js/commands.js:31",
-   "quire/js/commands.js:227"
+   "quire/js/commands.js:239"
   ]
  },
  "Save &AutoRecover info every:": {
@@ -26034,7 +26039,7 @@
   "where": [
    "lectern/js/commands.js:28",
    "ledger/js/commands.js:32",
-   "quire/js/commands.js:228"
+   "quire/js/commands.js:240"
   ]
  },
  "Saved .docx files are encrypted with AES-256, as Word 2010 and later do. Passwords are case-sensitive; if you forget it, the document cannot be recovered.": {
@@ -26044,7 +26049,7 @@
  },
  "Saved a copy to attach to your e-mail message.": {
   "where": [
-   "quire/js/commands.js:235"
+   "quire/js/commands.js:247"
   ]
  },
  "Saved version": {
@@ -26302,7 +26307,7 @@
  },
  "Second pane": {
   "where": [
-   "quire/js/commands.js:753"
+   "quire/js/commands.js:765"
   ]
  },
  "Section": {
@@ -26423,7 +26428,7 @@
  "Select A&ll": {
   "where": [
    "lectern/js/commands.js:45",
-   "quire/js/commands.js:253"
+   "quire/js/commands.js:265"
   ]
  },
  "Select All": {
@@ -26449,7 +26454,7 @@
  "Select Objects": {
   "where": [
    "lectern/js/commands.js:160",
-   "quire/js/commands.js:497"
+   "quire/js/commands.js:509"
   ]
  },
  "Select a LettersArt style:": {
@@ -26536,7 +26541,7 @@
  },
  "Select destination and press ENTER or choose Paste": {
   "where": [
-   "ledger/js/clipboard.js:146"
+   "ledger/js/clipboard.js:156"
   ]
  },
  "Select document type": {
@@ -26632,6 +26637,11 @@
    "ledger/js/dialogs.js:877"
   ]
  },
+ "Select unmerged cells with the same number of rows and columns as the copied cells.": {
+  "where": [
+   "quire/js/tables.js:126"
+  ]
+ },
  "Selected &Object...": {
   "where": [
    "ledger/js/commands.js:153"
@@ -26649,7 +26659,7 @@
  },
  "Selection": {
   "where": [
-   "ledger/js/app.js:585"
+   "ledger/js/app.js:591"
   ]
  },
  "Selling a Product or Service": {
@@ -26675,19 +26685,19 @@
  },
  "Send Back&ward": {
   "where": [
-   "quire/js/commands.js:509"
+   "quire/js/commands.js:521"
   ]
  },
  "Send Behind T&ext": {
   "where": [
-   "quire/js/commands.js:511"
+   "quire/js/commands.js:523"
   ]
  },
  "Send to Bac&k": {
   "where": [
    "lectern/js/commands.js:175",
    "ledger/js/drawing.js:494",
-   "quire/js/commands.js:507"
+   "quire/js/commands.js:519"
   ]
  },
  "Sender Info": {
@@ -26718,7 +26728,7 @@
  "Series": {
   "where": [
    "ledger/js/dialogs.js:608",
-   "ledger/js/ops.js:1543"
+   "ledger/js/ops.js:1560"
   ]
  },
  "Series in": {
@@ -26734,7 +26744,7 @@
  "Set AutoShape &Defaults": {
   "where": [
    "lectern/js/commands.js:191",
-   "quire/js/commands.js:520"
+   "quire/js/commands.js:532"
   ]
  },
  "Set Hyperlink ScreenTip": {
@@ -26744,7 +26754,7 @@
  },
  "Set Print Area": {
   "where": [
-   "ledger/js/app.js:1276"
+   "ledger/js/app.js:1282"
   ]
  },
  "Set Tab": {
@@ -26799,8 +26809,8 @@
  "Shading": {
   "where": [
    "lectern/js/ribbon.js:111",
-   "quire/js/tables.js:583",
-   "quire/js/tables.js:584"
+   "quire/js/tables.js:654",
+   "quire/js/tables.js:655"
   ]
  },
  "Shading Color": {
@@ -27038,7 +27048,7 @@
  },
  "Show &Gridlines": {
   "where": [
-   "quire/js/commands.js:282"
+   "quire/js/commands.js:294"
   ]
  },
  "Show &Paste Options buttons": {
@@ -27084,12 +27094,12 @@
  },
  "Show Detail": {
   "where": [
-   "ledger/js/app.js:1199"
+   "ledger/js/app.js:1205"
   ]
  },
  "Show First Line Only": {
   "where": [
-   "quire/js/commands.js:536"
+   "quire/js/commands.js:548"
   ]
  },
  "Show Formatting": {
@@ -27114,12 +27124,12 @@
  },
  "Show Next": {
   "where": [
-   "quire/js/commands.js:552"
+   "quire/js/commands.js:564"
   ]
  },
  "Show Previous": {
   "where": [
-   "quire/js/commands.js:551"
+   "quire/js/commands.js:563"
   ]
  },
  "Show Scenario": {
@@ -27139,7 +27149,7 @@
  },
  "Show Text Formatting": {
   "where": [
-   "quire/js/commands.js:537"
+   "quire/js/commands.js:549"
   ]
  },
  "Show all formatting marks": {
@@ -27234,7 +27244,7 @@
  },
  "Show/Hide Document Text": {
   "where": [
-   "quire/js/commands.js:548"
+   "quire/js/commands.js:560"
   ]
  },
  "Show/Hide Drawing Guides": {
@@ -27249,7 +27259,7 @@
  },
  "Show/Hide ¶": {
   "where": [
-   "quire/js/commands.js:281",
+   "quire/js/commands.js:293",
    "quire/js/panes.js:107"
   ]
  },
@@ -27275,12 +27285,12 @@
  },
  "Shrink Font": {
   "where": [
-   "quire/js/commands.js:343"
+   "quire/js/commands.js:355"
   ]
  },
  "Shrink Font 1 Point": {
   "where": [
-   "quire/js/commands.js:345"
+   "quire/js/commands.js:357"
   ]
  },
  "Shrink One Page": {
@@ -27370,7 +27380,7 @@
  },
  "Single Spacing": {
   "where": [
-   "quire/js/commands.js:360"
+   "quire/js/commands.js:372"
   ]
  },
  "Single, double, 1.5 line spacing": {
@@ -27477,7 +27487,7 @@
  },
  "Slicers will be left out.": {
   "where": [
-   "ledger/js/ops.js:1214"
+   "ledger/js/ops.js:1231"
   ]
  },
  "Slide": {
@@ -27736,7 +27746,7 @@
  },
  "Small Caps": {
   "where": [
-   "quire/js/commands.js:338"
+   "quire/js/commands.js:350"
   ]
  },
  "Small caps": {
@@ -28097,7 +28107,7 @@
   "where": [
    "ledger/js/dialogs.js:877",
    "ledger/js/dialogs2.js:76",
-   "ledger/js/ops.js:1299",
+   "ledger/js/ops.js:1316",
    "ledger/js/ribbon.js:65"
   ]
  },
@@ -28120,13 +28130,13 @@
  "Sort Ascending": {
   "where": [
    "ledger/js/commands.js:218",
-   "quire/js/commands.js:451"
+   "quire/js/commands.js:463"
   ]
  },
  "Sort Descending": {
   "where": [
    "ledger/js/commands.js:219",
-   "quire/js/commands.js:452"
+   "quire/js/commands.js:464"
   ]
  },
  "Sort Options": {
@@ -28137,7 +28147,7 @@
  "Sort Text": {
   "where": [
    "quire/js/dialogs2.js:751",
-   "quire/js/tables.js:801"
+   "quire/js/tables.js:872"
   ]
  },
  "Sort by": {
@@ -28232,7 +28242,7 @@
  },
  "Space Before": {
   "where": [
-   "quire/js/commands.js:363"
+   "quire/js/commands.js:375"
   ]
  },
  "Space|key": {
@@ -28270,7 +28280,7 @@
  },
  "Sparklines will be left out.": {
   "where": [
-   "ledger/js/ops.js:1216"
+   "ledger/js/ops.js:1233"
   ]
  },
  "Speaker Notes": {
@@ -28321,7 +28331,7 @@
  },
  "Spelling and Grammar": {
   "where": [
-   "quire/js/commands.js:402",
+   "quire/js/commands.js:414",
    "quire/js/panes.js:107",
    "quire/js/spell.js:311",
    "quire/js/spell.js:314"
@@ -28396,7 +28406,7 @@
  },
  "Spli&t Table": {
   "where": [
-   "quire/js/commands.js:440"
+   "quire/js/commands.js:452"
   ]
  },
  "Split": {
@@ -28412,9 +28422,9 @@
  },
  "Split Cells": {
   "where": [
-   "quire/js/commands.js:439",
+   "quire/js/commands.js:451",
    "quire/js/dialogs2.js:600",
-   "quire/js/tables.js:432"
+   "quire/js/tables.js:503"
   ]
  },
  "Split Horizontal In": {
@@ -28429,7 +28439,7 @@
  },
  "Split Table": {
   "where": [
-   "quire/js/tables.js:550"
+   "quire/js/tables.js:621"
   ]
  },
  "Split Vertical In": {
@@ -28545,7 +28555,7 @@
   "where": [
    "common/ui.js:1208",
    "lectern/js/app.js:198",
-   "ledger/js/app.js:604",
+   "ledger/js/app.js:610",
    "quire/js/app.js:284"
   ]
  },
@@ -28812,7 +28822,7 @@
   "where": [
    "lectern/js/app.js:1297",
    "lectern/js/commands.js:114",
-   "quire/js/commands.js:334",
+   "quire/js/commands.js:346",
    "quire/js/review.js:429"
   ]
  },
@@ -28896,7 +28906,7 @@
  },
  "Styles and Formatting": {
   "where": [
-   "quire/js/commands.js:325",
+   "quire/js/commands.js:337",
    "quire/js/panes.js:76",
    "quire/js/panes.js:326"
   ]
@@ -28949,7 +28959,7 @@
   "where": [
    "lectern/js/app.js:1303",
    "lectern/js/commands.js:117",
-   "quire/js/commands.js:335",
+   "quire/js/commands.js:347",
    "quire/js/panes.js:482"
   ]
  },
@@ -28993,7 +29003,7 @@
  },
  "Sum={0}": {
   "where": [
-   "ledger/js/app.js:721"
+   "ledger/js/app.js:727"
   ]
  },
  "Sumi Painting": {
@@ -29056,7 +29066,7 @@
   "where": [
    "lectern/js/app.js:1303",
    "lectern/js/commands.js:116",
-   "quire/js/commands.js:336",
+   "quire/js/commands.js:348",
    "quire/js/panes.js:482"
   ]
  },
@@ -29067,7 +29077,7 @@
  },
  "Switch Between Header and Footer": {
   "where": [
-   "quire/js/commands.js:550"
+   "quire/js/commands.js:562"
   ]
  },
  "Symbol": {
@@ -29094,9 +29104,9 @@
  "Syntax Error": {
   "where": [
    "quire/js/fields.js:286",
-   "quire/js/tables.js:900",
-   "quire/js/tables.js:906",
-   "quire/js/tables.js:907"
+   "quire/js/tables.js:971",
+   "quire/js/tables.js:977",
+   "quire/js/tables.js:978"
   ]
  },
  "T&able": {
@@ -29111,7 +29121,7 @@
  },
  "T&heme...": {
   "where": [
-   "quire/js/commands.js:323"
+   "quire/js/commands.js:335"
   ]
  },
  "T&heme:": {
@@ -29173,7 +29183,7 @@
  },
  "Ta&ble to Text...": {
   "where": [
-   "quire/js/commands.js:449"
+   "quire/js/commands.js:461"
   ]
  },
  "Ta&ble...": {
@@ -29236,14 +29246,14 @@
  },
  "Table Auto&Format...": {
   "where": [
-   "quire/js/commands.js:441"
+   "quire/js/commands.js:453"
   ]
  },
  "Table AutoFormat": {
   "where": [
-   "quire/js/commands.js:441",
+   "quire/js/commands.js:453",
    "quire/js/dialogs2.js:639",
-   "quire/js/tables.js:1101"
+   "quire/js/tables.js:1172"
   ]
  },
  "Table Grid": {
@@ -29266,7 +29276,7 @@
  },
  "Table P&roperties...": {
   "where": [
-   "quire/js/commands.js:455"
+   "quire/js/commands.js:467"
   ]
  },
  "Table Placeholder": {
@@ -29358,7 +29368,7 @@
   "where": [
    "lectern/js/app.js:202",
    "quire/js/app.js:289",
-   "quire/js/commands.js:267"
+   "quire/js/commands.js:279"
   ]
  },
  "Tables of authorities need citations marked with TA fields. Use Insert ▸ Field ▸ TA to mark citations, then Field ▸ TOA to build the table.": {
@@ -29373,12 +29383,12 @@
  },
  "Tables will become ordinary cells. Formulas that use the table names may stop working.": {
   "where": [
-   "ledger/js/ops.js:1210"
+   "ledger/js/ops.js:1227"
   ]
  },
  "Tables with vertically merged cells cannot be sorted.": {
   "where": [
-   "quire/js/tables.js:781"
+   "quire/js/tables.js:852"
   ]
  },
  "Tabloid": {
@@ -29433,7 +29443,7 @@
   "where": [
    "lectern/js/commands.js:62",
    "ledger/js/commands.js:82",
-   "quire/js/commands.js:266"
+   "quire/js/commands.js:278"
   ]
  },
  "Task Tracker": {
@@ -29463,7 +29473,7 @@
   "where": [
    "lectern/js/commands.js:89",
    "ledger/js/commands.js:130",
-   "quire/js/commands.js:304"
+   "quire/js/commands.js:316"
   ]
  },
  "Te&xt Direction": {
@@ -29473,7 +29483,7 @@
  },
  "Te&xt Direction...": {
   "where": [
-   "quire/js/commands.js:319"
+   "quire/js/commands.js:331"
   ]
  },
  "Te&xt Effects": {
@@ -29488,7 +29498,7 @@
  },
  "Te&xt to Table...": {
   "where": [
-   "quire/js/commands.js:448"
+   "quire/js/commands.js:460"
   ]
  },
  "Te&xt watermark": {
@@ -29563,7 +29573,7 @@
  },
  "Templates and Add-&Ins...": {
   "where": [
-   "quire/js/commands.js:416"
+   "quire/js/commands.js:428"
   ]
  },
  "Templates and Add-ins": {
@@ -29633,7 +29643,7 @@
  "Text B&ox...": {
   "where": [
    "lectern/js/commands.js:106",
-   "quire/js/commands.js:327"
+   "quire/js/commands.js:339"
   ]
  },
  "Text Box": {
@@ -29649,7 +29659,7 @@
    "lectern/js/app.js:208",
    "lectern/js/ribbon.js:118",
    "quire/js/dialogs.js:870",
-   "quire/js/tables.js:574"
+   "quire/js/tables.js:645"
   ]
  },
  "Text Direction - Text Box": {
@@ -29834,7 +29844,7 @@
  },
  "That command cannot be used on multiple selections.": {
   "where": [
-   "ledger/js/clipboard.js:129"
+   "ledger/js/clipboard.js:139"
   ]
  },
  "That design could not be read: {0}": {
@@ -29958,7 +29968,7 @@
  },
  "The active cell does not contain a formula that refers to a valid reference.": {
   "where": [
-   "ledger/js/app.js:1387"
+   "ledger/js/app.js:1393"
   ]
  },
  "The active cell does not contain a formula.": {
@@ -29968,7 +29978,7 @@
  },
  "The active cell does not contain an error value.": {
   "where": [
-   "ledger/js/app.js:1387"
+   "ledger/js/app.js:1393"
   ]
  },
  "The background fill could not be kept": {
@@ -30262,7 +30272,7 @@
  },
  "The file could not be inserted. {0}": {
   "where": [
-   "quire/js/commands.js:717"
+   "quire/js/commands.js:729"
   ]
  },
  "The file could not be saved: {0}": {
@@ -30418,7 +30428,7 @@
  },
  "The number must be between 1 and 409.": {
   "where": [
-   "ledger/js/app.js:1305"
+   "ledger/js/app.js:1311"
   ]
  },
  "The number of characters in the document": {
@@ -30624,7 +30634,7 @@
  },
  "The selection contains multiple data values. Merging into one cell will keep the upper-left most data only.": {
   "where": [
-   "ledger/js/app.js:1058"
+   "ledger/js/app.js:1064"
   ]
  },
  "The setting that keeps a table row with the following row was not kept": {
@@ -30933,6 +30943,11 @@
    "quire/js/review.js:404"
   ]
  },
+ "There are not enough visible rows to paste these cells. Change the filter or select a larger range.": {
+  "where": [
+   "ledger/js/clipboard.js:207"
+  ]
+ },
  "There are too many comment authors": {
   "where": [
    "common/legacy/doc-markup.js:130"
@@ -30997,12 +31012,12 @@
  },
  "Thick Bottom Border": {
   "where": [
-   "ledger/js/app.js:625"
+   "ledger/js/app.js:631"
   ]
  },
  "Thick Box Border": {
   "where": [
-   "ledger/js/app.js:626"
+   "ledger/js/app.js:632"
   ]
  },
  "Thick Diagonal Crosshatch": {
@@ -31383,7 +31398,7 @@
  },
  "This operation requires the merged cells to be identically sized.": {
   "where": [
-   "ledger/js/ops.js:1298"
+   "ledger/js/ops.js:1315"
   ]
  },
  "This page is VibeOffice Lite's, for small devices. The full VibeOffice is at vibeoffice.work.": {
@@ -31527,7 +31542,7 @@
  },
  "This worksheet contains more than 255 invalid cells. Only 255 cells will be marked.": {
   "where": [
-   "ledger/js/app.js:1415"
+   "ledger/js/app.js:1421"
   ]
  },
  "This {0} is protected with a kind of password {1} cannot open.": {
@@ -31542,7 +31557,7 @@
  },
  "Thu&mbnails": {
   "where": [
-   "quire/js/commands.js:271"
+   "quire/js/commands.js:283"
   ]
  },
  "Thumbnails": {
@@ -31570,7 +31585,7 @@
  },
  "Time Field": {
   "where": [
-   "quire/js/commands.js:381"
+   "quire/js/commands.js:393"
   ]
  },
  "Time formats display date and time serial numbers as time values.": {
@@ -31585,7 +31600,7 @@
  },
  "Timeline filters will be left out.": {
   "where": [
-   "ledger/js/ops.js:1215"
+   "ledger/js/ops.js:1232"
   ]
  },
  "Times New Roman": {
@@ -31748,7 +31763,7 @@
  },
  "To prevent possible loss of data, Ledger cannot shift nonblank cells off of the worksheet.": {
   "where": [
-   "ledger/js/ops.js:808"
+   "ledger/js/ops.js:825"
   ]
  },
  "To print, save these pages as a PDF and print the PDF.": {
@@ -31943,17 +31958,17 @@
  },
  "Top and Bottom Border": {
   "where": [
-   "ledger/js/app.js:625"
+   "ledger/js/app.js:631"
   ]
  },
  "Top and Double Bottom Border": {
   "where": [
-   "ledger/js/app.js:626"
+   "ledger/js/app.js:632"
   ]
  },
  "Top and Thick Bottom Border": {
   "where": [
-   "ledger/js/app.js:625"
+   "ledger/js/app.js:631"
   ]
  },
  "Top of page (Header)": {
@@ -31988,7 +32003,7 @@
  },
  "Total Row": {
   "where": [
-   "ledger/js/app.js:1134",
+   "ledger/js/app.js:1140",
    "ledger/js/ribbon.js:104"
   ]
  },
@@ -32009,7 +32024,7 @@
  },
  "Track Changes": {
   "where": [
-   "quire/js/commands.js:409",
+   "quire/js/commands.js:421",
    "quire/js/dialogs3.js:583",
    "quire/js/ribbon.js:66"
   ]
@@ -32163,7 +32178,7 @@
  "Two Pages": {
   "where": [
    "quire/js/app.js:278",
-   "quire/js/commands.js:279",
+   "quire/js/commands.js:291",
    "quire/js/dialogs3.js:661",
    "quire/js/panes.js:617"
   ]
@@ -32321,8 +32336,8 @@
   "where": [
    "lectern/js/app.js:1297",
    "lectern/js/commands.js:113",
-   "quire/js/commands.js:331",
-   "quire/js/commands.js:332"
+   "quire/js/commands.js:343",
+   "quire/js/commands.js:344"
   ]
  },
  "Underline co&lor:": {
@@ -32344,7 +32359,7 @@
  "Undo": {
   "where": [
    "lectern/js/dialogs.js:931",
-   "quire/js/commands.js:243"
+   "quire/js/commands.js:255"
   ]
  },
  "Undo / Redo": {
@@ -32380,13 +32395,13 @@
  },
  "Unfreeze Panes": {
   "where": [
-   "ledger/js/app.js:1228"
+   "ledger/js/app.js:1234"
   ]
  },
  "Ungroup": {
   "where": [
    "lectern/js/app.js:1137",
-   "ledger/js/app.js:1179",
+   "ledger/js/app.js:1185",
    "ledger/js/dialogs.js:378",
    "ledger/js/ribbon.js:68"
   ]
@@ -32394,7 +32409,7 @@
  "Unhide": {
   "where": [
    "ledger/js/dialogs.js:450",
-   "ledger/js/ops.js:536"
+   "ledger/js/ops.js:553"
   ]
  },
  "Unhide Sheet": {
@@ -32434,7 +32449,7 @@
  },
  "Unlink Fields": {
   "where": [
-   "quire/js/commands.js:397",
+   "quire/js/commands.js:409",
    "quire/js/fields.js:449"
   ]
  },
@@ -32445,7 +32460,7 @@
  },
  "Unlock Fields": {
   "where": [
-   "quire/js/commands.js:399",
+   "quire/js/commands.js:411",
    "quire/js/fields.js:460"
   ]
  },
@@ -32456,7 +32471,7 @@
  },
  "Unmerge Cells": {
   "where": [
-   "ledger/js/ops.js:508"
+   "ledger/js/ops.js:525"
   ]
  },
  "Unprotect &Workbook...": {
@@ -32625,7 +32640,7 @@
  },
  "Update TOC": {
   "where": [
-   "quire/js/commands.js:538"
+   "quire/js/commands.js:550"
   ]
  },
  "Update VibeOffice": {
@@ -32697,7 +32712,7 @@
  },
  "Use Ctrl+V to paste from other programs.": {
   "where": [
-   "ledger/js/clipboard.js:172"
+   "ledger/js/clipboard.js:182"
   ]
  },
  "Use PivotTable reports": {
@@ -32880,7 +32895,7 @@
   "where": [
    "lectern/js/commands.js:33",
    "ledger/js/commands.js:42",
-   "quire/js/commands.js:238"
+   "quire/js/commands.js:250"
   ]
  },
  "Version {0}": {
@@ -33038,7 +33053,7 @@
  },
  "View Merged Data": {
   "where": [
-   "quire/js/commands.js:564"
+   "quire/js/commands.js:576"
   ]
  },
  "View Ruler": {
@@ -33141,7 +33156,7 @@
  },
  "We&b Page Preview": {
   "where": [
-   "quire/js/commands.js:230"
+   "quire/js/commands.js:242"
   ]
  },
  "Weave": {
@@ -33201,7 +33216,7 @@
  },
  "Welcome to Page Break Preview\n\nYou can adjust where the page breaks are by clicking and dragging them with your mouse.": {
   "where": [
-   "ledger/js/app.js:1249"
+   "ledger/js/app.js:1255"
   ]
  },
  "Welcome to Quire": {
@@ -33351,7 +33366,7 @@
  "Whole Page": {
   "where": [
    "quire/js/app.js:278",
-   "quire/js/commands.js:278",
+   "quire/js/commands.js:290",
    "quire/js/dialogs3.js:661",
    "quire/js/panes.js:617"
   ]
@@ -33508,7 +33523,7 @@
  },
  "Word Underline": {
   "where": [
-   "quire/js/commands.js:333"
+   "quire/js/commands.js:345"
   ]
  },
  "Word processor": {
@@ -33684,10 +33699,10 @@
  },
  "You cannot change part of an array.": {
   "where": [
-   "ledger/js/clipboard.js:209",
-   "ledger/js/clipboard.js:318",
-   "ledger/js/clipboard.js:430",
-   "ledger/js/editor.js:283"
+   "ledger/js/clipboard.js:217",
+   "ledger/js/clipboard.js:489",
+   "ledger/js/editor.js:283",
+   "ledger/js/ops.js:170"
   ]
  },
  "You must enter a value in both boxes for between conditions.": {
@@ -33727,7 +33742,7 @@
  },
  "Your browser does not let pages read the clipboard from a menu.\nPress Ctrl+V to paste.": {
   "where": [
-   "quire/js/commands.js:216"
+   "quire/js/commands.js:228"
   ]
  },
  "Your browser turns some features off here, such as saving files with a password, the Paste button (Ctrl+V still works) and the fonts on this computer, and other things may not work as expected.": {
@@ -33848,12 +33863,12 @@
  },
  "Zoom so a whole page fits in the window": {
   "where": [
-   "quire/js/commands.js:278"
+   "quire/js/commands.js:290"
   ]
  },
  "Zoom so the page is as wide as the window": {
   "where": [
-   "quire/js/commands.js:280"
+   "quire/js/commands.js:292"
   ]
  },
  "Zoom so the selected cells fill the window": {
@@ -33863,12 +33878,12 @@
  },
  "Zoom so two pages fit in the window": {
   "where": [
-   "quire/js/commands.js:279"
+   "quire/js/commands.js:291"
   ]
  },
  "Zoom the document to 100%": {
   "where": [
-   "quire/js/commands.js:277"
+   "quire/js/commands.js:289"
   ]
  },
  "Zoom the sheet to 100%": {

@@ -480,7 +480,13 @@
       if (ok && inp.value !== s.name) { try { O.renameSheet(w, s, inp.value.trim()); } catch (e) { A.error(e); } }
       renderTabs(); G().paint(); G().focus(); ui.refresh();
     };
-    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+      // Finish returns focus to the grid. Do not send the same Enter to the cell editor.
+      e.preventDefault();
+      finish(e.key === 'Enter');
+    });
     inp.addEventListener('blur', () => finish(true));
   };
   function buildTabNav() {

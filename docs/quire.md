@@ -42,6 +42,12 @@ Text with Similar Formatting needs a selection of several separate pieces, which
 
 File ▸ New and Start Center templates use the selected language’s paper, line grid and text fonts. Each template keeps its own margins and heading styles.
 
+Copy or Cut a rectangle of table cells to send just those cells to another document or spreadsheet.
+The clipboard includes a formatted table and tab-separated text. To replace existing cells, select
+an equally sized rectangle of unmerged cells and paste. Quire keeps the destination widths and
+borders. One Undo restores the previous contents. To insert a new table, paste at a text caret.
+The Paste button and Edit ▸ Paste read the system clipboard. If the browser blocks access, use Ctrl+V.
+
 Copying a footnote, endnote or comment includes its text and formatting. Paste and Insert ▸ File give the copies their own identifiers, including within the same document. Undo removes the pasted text and its notes together. When an older file has two marks for one note, opening it gives each mark an independent copy of the available text. Word 2016 refused both damaged paste samples and opened both corrected copies with their citations. A scan of 2,867 readable Word packages found 735 footnote and endnote references, four missing footnote bodies in two documents and no repeated references.
 
 In one Insert File sample with two commented endnote references, Word 2016 printed both endnote texts. LibreOffice Writer printed only their numbers. In a comparison copy with the comment markers removed, Writer printed both texts.

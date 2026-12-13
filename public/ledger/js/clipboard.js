@@ -117,6 +117,16 @@
     }
     return html + '</table></body></html>';
   }
+  function hasFilteredRows(sh, rg) {
+    for (let r = rg.r1; r <= rg.r2 && r < sh.rows.length; r++) if (sh.rows[r]?.filtered) return true;
+    return false;
+  }
+  // A move redirects references to one rectangle. It cannot skip filtered rows.
+  function blockedMove(sh, rg) {
+    if (!hasFilteredRows(sh, rg)) return false;
+    L.ui.msg('Cannot move cells across filtered rows. Copy the cells or clear the filter first.', { icon: 'warn' });
+    return true;
+  }
   /** copy (or cut) the selection; e: the ClipboardEvent when available */
   CL.copy = function (e, cut) {
     const g = G(), sh = g.sheet(), s = g.sel();
@@ -130,7 +140,7 @@
     }
     const rg0 = s.ranges[s.active];
     const rg = { r1: rg0.r1, c1: rg0.c1, r2: rg0.r2 >= M.MAXR - 1 ? Math.max(rg0.r1, sh.maxR) : rg0.r2, c2: rg0.c2 >= M.MAXC - 1 ? Math.max(rg0.c1, sh.maxC) : rg0.c2 };
-    if (cut && g.guardProtect(null, true)) return;
+    if (cut && (g.guardProtect(null, true) || blockedMove(sh, rg))) return;
     const id = 'L' + Date.now().toString(36);
     clip = { id, wb: sh.wb, sh, range: rg, full: rg0, cut: !!cut, snap: snapshot(sh, rg, !cut), live: true };
     clip.text = asText(sh, rg, cut);
@@ -171,15 +181,51 @@
     } catch (err) { /* blocked */ }
     L.ui.msg('Use Ctrl+V to paste from other programs.', { icon: 'info' });
   };
-  /** paste destination range for a block of h×w at the selection (tiles when the selection is a multiple) */
+  /** Tile in visible row order. Each band's origin is the physical row where
+   * its first tile would start, so formulas and metadata use the same mapping. */
   function destFor(h, w) {
     const g = G(), s = g.sel();
     const rg = s.ranges[s.active];
     const sh = g.sheet();
-    const selH = rg.r2 - rg.r1 + 1, selW = rg.c2 - rg.c1 + 1;
-    if ((selH > 1 || selW > 1) && selH % h === 0 && selW % w === 0 && !(rg.r2 >= M.MAXR - 1 && h < M.MAXR) && !(rg.c2 >= M.MAXC - 1 && w < M.MAXC)) return { r1: rg.r1, c1: rg.c1, r2: rg.r2, c2: rg.c2, tile: true };
-    void sh;
-    return { r1: rg.r1, c1: rg.c1, r2: Math.min(M.MAXR - 1, rg.r1 + h - 1), c2: Math.min(M.MAXC - 1, rg.c1 + w - 1) };
+    if (!h || !w) return null;
+    let bands = O.visibleBands(sh, rg);
+    const selH = bands.reduce((n, b) => n + b.r2 - b.r1 + 1, 0), selW = rg.c2 - rg.c1 + 1;
+    if (!selH) return null;
+    const tile = (selH > 1 || selW > 1) && selH % h === 0 && selW % w === 0 &&
+      !(rg.r2 >= M.MAXR - 1 && h < M.MAXR) && !(rg.c2 >= M.MAXC - 1 && w < M.MAXC);
+    if (!tile) {
+      let end = rg.r1 + h - 1;
+      for (let r = rg.r1; r <= end && r < sh.rows.length; r++) if (sh.rows[r]?.filtered) end++;
+      const table = sh.wb.tableAt(sh, rg.r1, rg.c1), filter = table?.ref || sh.autoFilter?.ref;
+      const pastSelection = rg.r2 > rg.r1 && end > rg.r2;
+      const last = filter && filter.r2 - (table?.totals ? 1 : 0);
+      const inFilter = filter && rg.r1 <= last && M.rangeContains(filter, rg.r1, rg.c1);
+      // The last hidden row can be above the anchor. Do not overwrite a
+      // totals row just because the remaining visible records are contiguous.
+      if ((pastSelection || (inFilter && end > last) || end >= M.MAXR) &&
+          (end > rg.r1 + h - 1 || (inFilter && hasFilteredRows(sh, filter)))) {
+        L.ui.msg('There are not enough visible rows to paste these cells. Change the filter or select a larger range.', { icon: 'warn' });
+        return null;
+      }
+      bands = O.visibleBands(sh, { r1: rg.r1, c1: rg.c1, r2: Math.min(M.MAXR - 1, end), c2: Math.min(M.MAXC - 1, rg.c1 + w - 1) });
+    }
+    let offset = 0;
+    for (const b of bands) {
+      b.origin = b.r1 - offset % h;
+      offset += b.r2 - b.r1 + 1;
+    }
+    if (O.cutsArray(sh, bands)) { L.ui.msg('You cannot change part of an array.', { icon: 'warn' }); return null; }
+    return { r1: bands[0].r1, c1: rg.c1, r2: bands.at(-1).r2, c2: bands[0].c2, bands };
+  }
+  function splitsMerge(sh, dest, spans, transpose) {
+    const splitSource = dest.bands.slice(1).some(b => {
+      const split = b.r1 - b.origin;
+      return split && spans.some(m => transpose ? m.c1 < split && m.c2 >= split : m.r1 < split && m.r2 >= split);
+    });
+    if (!splitSource && !sh.merges.some(m => dest.bands.some(b => M.rangesOverlap(m, b) &&
+        !(M.rangeContains(b, m.r1, m.c1) && M.rangeContains(b, m.r2, m.c2))))) return false;
+    L.ui.msg('Cannot change part of a merged cell.', { icon: 'warn' });
+    return true;
   }
   CL.set = (c) => { clip = c; };
   CL.canPaste = () => !!clip || !!(L.drawing && L.drawing.clipboard);
@@ -197,7 +243,7 @@
       const s = g.sel();
       const rg = s.ranges[s.active];
       const to = { r1: rg.r1, c1: rg.c1, r2: rg.r1 + clip.range.r2 - clip.range.r1, c2: rg.c1 + clip.range.c2 - clip.range.c1 };
-      CL.moveRange(clip.sh, clip.range, to, false, sh);
+      if (CL.moveRange(clip.sh, clip.range, to, false, sh) === false) return;
       clip = null; g.state.marquee = null;
       g.selectRange(to);
       return;
@@ -206,16 +252,16 @@
     if (!snap.h) return;
     let H = opts.transpose ? snap.w : snap.h, W = opts.transpose ? snap.h : snap.w;
     const dest = destFor(H, W);
-    if (O.cutsArray(sh, [dest])) { L.ui.msg('You cannot change part of an array.', { icon: 'warn' }); return; }
-    if (what === 'all' && !dest.tile && sh.merges.some((m) => M.rangesOverlap(m, dest) && !(m.r1 >= dest.r1 && m.r2 <= dest.r2 && m.c1 >= dest.c1 && m.c2 <= dest.c2))) { L.ui.msg('Cannot change part of a merged cell.', { icon: 'warn' }); return; }
+    if (!dest) return;
+    if ((what === 'all' || what === 'formats') && splitsMerge(sh, dest, snap.merges, opts.transpose)) return;
     const srcWb = clip.wb;
     O.tx(sh.wb, opts.what || opts.op || opts.transpose ? 'Paste Special' : L.N('Paste'), () => {
       if (what === 'colWidths') {
         for (let j = 0; j < W && j < snap.colW.length; j++) { const o = snap.colW[opts.transpose ? 0 : j]; if (o && o.w != null) O.setColWidth(sh, [dest.c1 + j], o.w); }
         return;
       }
-      for (let r = dest.r1; r <= dest.r2; r++) for (let c = dest.c1; c <= dest.c2; c++) {
-        const i = (r - dest.r1) % H, j = (c - dest.c1) % W;
+      for (const band of dest.bands) for (let r = band.r1; r <= band.r2; r++) for (let c = dest.c1; c <= dest.c2; c++) {
+        const i = (r - band.origin) % H, j = (c - dest.c1) % W;
         const si = opts.transpose ? j : i, sj = opts.transpose ? i : j;
         const src = snap.rows[si] && snap.rows[si][sj];
         const srcR = snap.sourceRows[si], srcC = clip.range.c1 + sj;
@@ -267,42 +313,44 @@
         const empty = cell.v == null && cell.f == null && !cell.s;
         O.put(sh, r, c, empty ? null : cell);
       }
-      function place(ref, r, c) {
+      function place(ref, r, c, band) {
         const block = opts.transpose ? { r1: ref.c1, c1: ref.r1, r2: ref.c2, c2: ref.r2 } : ref;
-        return O.intersection(O.offsetRange(block, r, c), dest);
+        return O.intersection(O.offsetRange(block, r, c), band);
       }
       const merges = [], validations = [], links = [];
-      for (let r = dest.r1; r <= dest.r2; r += H) for (let c = dest.c1; c <= dest.c2; c += W) {
+      for (const band of dest.bands) for (let r = band.origin; r <= band.r2; r += H) for (let c = dest.c1; c <= dest.c2; c += W) {
         if (what === 'all' || what === 'formats') {
-          for (const ref of snap.merges) { const m = place(ref, r, c); if (m) merges.push(m); }
+          for (const ref of snap.merges) { const m = place(ref, r, c, band); if (m) merges.push(m); }
         }
         if (what === 'all' || what === 'comments') for (const cm of snap.comments) {
           const rr = r + (opts.transpose ? cm.dc : cm.dr), cc = c + (opts.transpose ? cm.dr : cm.dc);
-          if (M.rangeContains(dest, rr, cc)) O.setComment(sh, rr, cc, { ...L.threads.copy(cm, sh.wb), r: rr, c: cc });
+          if (M.rangeContains(band, rr, cc)) O.setComment(sh, rr, cc, { ...L.threads.copy(cm, sh.wb), r: rr, c: cc });
         }
         if (what === 'all' || what === 'validation') for (const d of snap.dv) {
-          const ranges = d.ranges.map(x => place(x, r, c)).filter(Boolean);
+          const ranges = d.ranges.map(x => place(x, r, c, band)).filter(Boolean);
           if (ranges.length) validations.push({ ...L.sheetExtensions.copy(d), ranges });
         }
         if (what === 'all') for (const link of snap.links) {
-          const ref = place(link.ref, r, c);
+          const ref = place(link.ref, r, c, band);
           if (ref) links.push({ ...link, ref });
         }
         if (what === 'all' && !opts.transpose && clip.full?.c2 === M.MAXC - 1 && clip.full.c1 === 0 && c === dest.c1) {
-          snap.rowH.forEach((ht, i) => { if (ht != null && r + i <= dest.r2) O.setRowHeight(sh, [r + i], ht); });
+          snap.rowH.forEach((ht, i) => { if (ht != null && r + i >= band.r1 && r + i <= band.r2) O.setRowHeight(sh, [r + i], ht); });
         }
       }
       if (merges.length || what === 'all') {
-        const keep = sh.merges.filter(m => what === 'all' ? !M.rangesOverlap(m, dest) : !merges.some(a => M.rangesOverlap(m, a)));
+        const keep = sh.merges.filter(m => !(what === 'all' ? dest.bands : merges).some(a => M.rangesOverlap(m, a)));
         if (merges.length || keep.length !== sh.merges.length) O.setMerges(sh, keep.concat(merges));
       }
       if (what === 'all' || what === 'validation') {
-        if (!opts.skipBlanks) O.removeRangeRules(sh, dest, 'dv');
+        if (!opts.skipBlanks) for (const b of dest.bands) O.removeRangeRules(sh, b, 'dv');
         if (validations.length) O.setDV(sh, sh.dv.concat(validations));
       }
       if (what === 'all' && !opts.link) {
-        const keep = sh.links.flatMap(link => O.subtractRange(link.ref, dest).map(ref => ({ ...link, ref })));
-        if (links.length || sh.links.some(link => M.rangesOverlap(link.ref, dest))) O.setLinks(sh, keep.concat(links));
+        let keep = sh.links;
+        for (const b of dest.bands) if (keep.some(l => M.rangesOverlap(l.ref, b)))
+          keep = keep.flatMap(link => O.subtractRange(link.ref, b).map(ref => ({ ...link, ref })));
+        if (links.length || keep !== sh.links) O.setLinks(sh, keep.concat(links));
       }
     });
     if (dest.r2 >= dest.r1) g.selectRange({ r1: dest.r1, c1: dest.c1, r2: dest.r2, c2: dest.c2 }, null, { noScroll: true });
@@ -315,10 +363,10 @@
     if (!rows.length) return;
     const W = Math.max(...rows.map((r) => r.length));
     const dest = destFor(rows.length, W);
-    if (O.cutsArray(sh, [dest])) { L.ui.msg('You cannot change part of an array.', { icon: 'warn' }); return; }
+    if (!dest) return;
     O.tx(sh.wb, L.N('Paste'), () => {
-      for (let r = dest.r1; r <= dest.r2; r++) for (let c = dest.c1; c <= dest.c2; c++) {
-        const t = (rows[(r - dest.r1) % rows.length] || [])[(c - dest.c1) % W];
+      for (const band of dest.bands) for (let r = band.r1; r <= band.r2; r++) for (let c = dest.c1; c <= dest.c2; c++) {
+        const t = rows[(r - band.origin) % rows.length][(c - dest.c1) % W];
         if (t == null) continue;
         try { O.enter(sh, r, c, t); } catch (e) { O.setValue(sh, r, c, t); }
       }
@@ -357,6 +405,7 @@
     });
     const H = grid.length, W = Math.max(...grid.map((r) => r.length));
     const dest = destFor(H, W);
+    if (!dest || splitsMerge(sh, dest, spans)) return;
     const cssStyle = (css) => {
       const d = {};
       const get = (k) => { const m = new RegExp('(?:^|;)\\s*' + k + '\\s*:\\s*([^;]+)', 'i').exec(css); return m ? m[1].trim() : null; };
@@ -375,15 +424,24 @@
       return Object.keys(d).length ? d : null;
     };
     O.tx(wb, L.N('Paste'), () => {
-      for (let r = dest.r1; r <= dest.r2; r++) for (let c = dest.c1; c <= dest.c2; c++) {
-        const it = (grid[(r - dest.r1) % H] || [])[(c - dest.c1) % W];
+      for (const band of dest.bands) for (let r = band.r1; r <= band.r2; r++) for (let c = dest.c1; c <= dest.c2; c++) {
+        const it = (grid[(r - band.origin) % H] || [])[(c - dest.c1) % W];
         if (it === null) continue;
         if (!it) { O.put(sh, r, c, null); continue; }
         try { if (it.num != null && !isNaN(it.num)) O.setValue(sh, r, c, it.num); else O.enter(sh, r, c, it.text); } catch (e) { O.setValue(sh, r, c, it.text); }
         const d = cssStyle(it.css);
         if (d) { const cell = Object.assign({}, sh.get(r, c) || { v: null }); cell.s = wb.styles.derive(cell.s || 0, d); O.put(sh, r, c, cell); }
       }
-      if (spans.length) O.setMerges(sh, sh.merges.concat(spans.map((m) => ({ r1: dest.r1 + m.r1, c1: dest.c1 + m.c1, r2: dest.r1 + m.r2, c2: dest.c1 + m.c2 }))));
+      if (spans.length) {
+        const merges = sh.merges.filter(m => !dest.bands.some(b => M.rangesOverlap(m, b)));
+        for (const band of dest.bands) for (let r = band.origin; r <= band.r2; r += H) for (let c = dest.c1; c <= dest.c2; c += W) {
+          for (const span of spans) {
+            const m = O.intersection(O.offsetRange(span, r, c), band);
+            if (m) merges.push(m);
+          }
+        }
+        O.setMerges(sh, merges);
+      }
     });
     g.selectRange({ r1: dest.r1, c1: dest.c1, r2: dest.r2, c2: dest.c2 }, null, { noScroll: true });
   }
@@ -427,7 +485,8 @@
       void keep;
       return;
     }
-    if (O.cutsArray(sh, [src]) || O.cutsArray(toSheet, [to])) { L.ui.msg('You cannot change part of an array.', { icon: 'warn' }); return; }
+    if (blockedMove(sh, src) || blockedMove(toSheet, to)) return false;
+    if (O.cutsArray(sh, [src]) || O.cutsArray(toSheet, [to])) { L.ui.msg('You cannot change part of an array.', { icon: 'warn' }); return false; }
     O.tx(wb, L.N('Move'), () => {
       const snap = snapshot(sh, src);
       const sameSheet = toSheet === sh;

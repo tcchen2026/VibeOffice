@@ -103,6 +103,79 @@ test('Filtered clipboard compresses rows in every flavour and preserves formula 
   assert.equal(other.get(9, 1).f, 'A10'); assert.equal(other.comments.get(M.key(9, 0)).text, 'last');
   assert.deepEqual(refs(other.dv), ['B9:B10']); assert.equal(F.rangeName(other.merges[0]), 'C8:C9'); assert.equal(other.rows[9].ht, 37);
 });
+test('Filtered destinations: Delete, text paste and Undo use the same rows as Copy', () => {
+  const { wb, sh, select, copy } = book();
+  const area = range('C3:C9'), names = ['Grace','Eli','Cara','Henry','Amy','Dana','Finn'];
+  names.forEach((name, i) => { sh.cell(i + 2, 2).v = name; });
+  for (const r of [3,5]) Object.assign(sh.rows[r], { hidden: true, filtered: true });
+  sh.rows[7].hidden = true; // Hand-hidden rows remain part of the selection.
+  const values = () => names.map((_, i) => sh.val(i + 2, 2) ?? null);
+  const data = copy(sh, area);
+  assert.equal(data['text/plain'], 'Grace\r\nCara\r\nAmy\r\nDana\r\nFinn\r\n');
+  O.clear(sh, [area], 'contents');
+  assert.deepEqual(values(), [null,'Eli',null,'Henry',null,null,null]);
+  wb.undo.undo(); assert.deepEqual(values(), names);
+  select(sh, area); CL.pasteText('Kelly\nLin\nMarvin\nNoah\nOlivia');
+  const expected = ['Kelly','Eli','Lin','Henry','Marvin','Noah','Olivia'];
+  assert.deepEqual(values(), expected);
+  wb.undo.undo(); assert.deepEqual(values(), names);
+  wb.undo.redo(); assert.deepEqual(values(), expected);
+  select(sh, area); CL.pasteText('New');
+  assert.deepEqual(values(), ['New','Eli','New','Henry','New','New','New']);
+});
+
+test('Filtered destinations: internal paste maps formulas, links and validation to visible rows only', () => {
+  const { wb, sh, other, select, copy } = book();
+  for (let r = 0; r < 3; r++) sh.cell(r, 0).f = 'B' + (r + 1);
+  sh.links = [{ ref: range('A1:A3'), target: 'source' }];
+  sh.dv = [{ type: 'whole', ranges: [range('A1:A3')] }];
+  other.cell(3, 2).v = 'Hidden'; Object.assign(other.rows[3], { filtered: true, hidden: true });
+  other.links = [{ ref: range('C3:C6'), target: 'existing' }];
+  other.dv = [{ type: 'list', ranges: [range('C3:C6')] }];
+  copy(sh, range('A1:A3')); select(other, range('C3')); CL.pasteInternal({});
+  assert.deepEqual([2,3,4,5].map(r => other.get(r, 2)?.f || other.val(r, 2)), ['D3','Hidden','D5','D6']);
+  assert.deepEqual(refs(other.links), ['C4','C3','C5:C6']);
+  assert.equal(other.links[0].target, 'existing');
+  assert.deepEqual(refs(other.dv), ['C4','C3','C5:C6']);
+  wb.undo.undo(); assert.deepEqual(refs(other.links), ['C3:C6']);
+  assert.deepEqual(refs(other.dv), ['C3:C6']);
+});
+
+test('Filtered destinations: an oversized paste, split merge or move cannot overwrite the next record', () => {
+  const { sh, other, select, copy } = book();
+  for (let r = 0; r < 4; r++) other.cell(r, 0).v = 'Row ' + r;
+  Object.assign(other.rows[1], { filtered: true, hidden: true });
+  other.autoFilter = { ref: range('A1:A3'), cols: [] };
+  sh.cell(0, 0).v = 'Merged'; sh.merges = [range('A1:A2')];
+  const messages = [], ui = L.ui;
+  L.ui = { msg: s => messages.push(s) };
+  try {
+    select(other, range('A1')); CL.pasteText('A\nB\nC');
+    copy(sh, range('A1:A2')); select(other, range('A1:A3')); CL.pasteInternal();
+    CL.moveRange(sh, range('A1:A2'), range('A1:A2'), false, other);
+  } finally { L.ui = ui; }
+  assert.deepEqual([0,1,2,3].map(r => other.val(r, 0)), ['Row 0','Row 1','Row 2','Row 3']);
+  assert.equal(sh.val(0, 0), 'Merged');
+  assert.deepEqual(other.merges, []);
+  assert.equal(messages.length, 3);
+});
+
+test('Filtered destinations: a paste starting below the last hidden row stops before totals', () => {
+  const { sh, select } = book();
+  for (let r = 0; r < 5; r++) sh.cell(r, 0).v = 'Item ' + r;
+  sh.cell(5, 0).v = 'Total';
+  sh.autoFilter = { ref: range('A1:A5'), cols: [] };
+  Object.assign(sh.rows[1], { filtered: true, hidden: true });
+  const ui = L.ui;
+  L.ui = { msg() {} };
+  try {
+    select(sh, range('A4:A5')); CL.pasteText('A\nB\nC');
+    assert.deepEqual([3,4,5].map(r => sh.val(r, 0)), ['Item 3','Item 4','Total']);
+    select(sh, range('A5')); CL.pasteText('A\nB');
+    assert.equal(sh.val(5, 0), 'Total');
+  } finally { L.ui = ui; }
+});
+
 test('CSV and text same-format settings retain delimiter, text qualifier and BOM, including UTF-16', async () => {
   for (const [name, enc, bom] of [['stock.csv', 'utf8', ''], ['stock.txt', 'utf16le', '\ufeff']]) {
     const text = "Item;Place\r\nBolts;'North;West'\r\n";

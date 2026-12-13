@@ -206,13 +206,25 @@
   L.bus.on('clip', (c) => { A.clipItems.unshift(c); A.clipItems.length = Math.min(A.clipItems.length, 24); if (L.panes && L.panes.task.current === 'clipboard') L.panes.task.show('clipboard'); });
   async function pasteCmd() {
     if (!E.sel) return;
-    if (E.clip) { E.pasteBlocks(E.clip.blocks, { bodies: E.clip.bodies }); return; }
+    const d = doc(), sel = E.sel;
+    let data;
     try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const t = await navigator.clipboard.readText();
-        if (t) { E.pasteText(t); return; }
-      }
+      const clipboard = navigator.clipboard;
+      if (clipboard?.read) {
+        const items = await clipboard.read();
+        const files = [];
+        let html, text;
+        for (const item of items) {
+          if (item.types.includes('text/html')) html = await (await item.getType('text/html')).text();
+          if (item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text();
+          const image = item.types.find(type => type.startsWith('image/'));
+          if (image) files.push(new File([await item.getType(image)], 'Clipboard.' + image.slice(6), { type: image }));
+        }
+        data = { files, html, text };
+      } else if (clipboard?.readText) data = { text: await clipboard.readText() };
     } catch (e) { /* reading the clipboard is often blocked */ }
+    if (d !== doc() || E.sel !== sel) return;
+    if (data) return E.pasteData(data);
     ui.msg('Your browser does not let pages read the clipboard from a menu.\nPress Ctrl+V to paste.', { icon: 'info' });
   }
   A.paste = pasteCmd;

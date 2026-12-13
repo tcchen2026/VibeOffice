@@ -224,10 +224,26 @@
     return { r1: rg.r1, c1: rg.c1, r2: Math.min(rg.r2, Math.max(rg.r1, sh.maxR)), c2: Math.min(rg.c2, Math.max(rg.c1, sh.maxC)) };
   };
 
+  /** Contiguous parts of a selection after excluding filtered rows. As for
+   * Copy, manually hidden rows remain in the selection. */
+  O.visibleBands = function (sh, rg) {
+    const out = [];
+    let first = rg.r1;
+    for (let r = first; r <= rg.r2 && r < sh.rows.length; r++) {
+      if (!sh.rows[r]?.filtered) continue;
+      if (r > first) out.push({ ...rg, r1: first, r2: r - 1 });
+      first = r + 1;
+    }
+    if (first <= rg.r2) out.push({ ...rg, r1: first });
+    return out;
+  };
+
   /* ------------------------------------------------------------ clear */
   O.clear = function (sh, ranges, what) {
     what = what || 'contents';
     const wb = sh.wb;
+    ranges = ranges.flatMap(rg => O.visibleBands(sh, rg));
+    if (!ranges.length) return;
     if (what !== 'formats' && what !== 'comments' && what !== 'hyperlinks') { const a = O.cutsArray(sh, ranges); if (a) throw Object.assign(new Error('You cannot change part of an array.'), { code: 'array' }); }
     O.tx(wb, what === 'all' ? N('Clear') : what === 'formats' ? 'Clear Formats' : what === 'comments' ? 'Clear Comments' : what === 'hyperlinks' ? 'Clear Hyperlinks' : 'Clear Contents', () => {
       for (const rg0 of ranges) {
@@ -257,8 +273,9 @@
           for (const cm of Array.from(sh.comments.values())) if (M.rangeContains(rg0, cm.r, cm.c)) O.setComment(sh, cm.r, cm.c, null);
         }
         if (what === 'all' || what === 'hyperlinks') {
-          const keep = sh.links.filter((l) => !M.rangesOverlap(l.ref, rg0));
-          if (keep.length !== sh.links.length) O.setLinks(sh, keep);
+          if (sh.links.some(l => M.rangesOverlap(l.ref, rg0))) {
+            O.setLinks(sh, sh.links.flatMap(l => O.subtractRange(l.ref, rg0).map(ref => ({ ...l, ref }))));
+          }
         }
       }
     });

@@ -148,7 +148,8 @@
     const d = doc();
     const labels = D.computeLists(d, [{ blocks }]);
     const html = blocksHTML(blocks, d, Object.assign({ baseR: null }, opts), labels);
-    return opts.clipboard ? `<meta charset="utf-8"><div>${html}</div>` : html;
+    const marker = opts.clipId ? ` data-quire-clip="${L.esc(opts.clipId)}"` : '';
+    return opts.clipboard ? `<meta charset="utf-8"><div${marker}>${html}</div>` : html;
   };
   /** Save as Web Page: one self-contained .htm with embedded pictures */
   H.webPage = async function (d, name) {

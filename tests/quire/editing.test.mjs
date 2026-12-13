@@ -11,6 +11,125 @@ async function run(fn) {
   return result;
 }
 
+test('Table clipboard: a reverse selection and Select Row export only the selected cells in every format', async () => {
+  const result = await run(() => {
+    const { D, ed: E } = L, d = D.newDoc(), t = D.simpleTable(4, 4, 400);
+    t.rows.forEach((r, i) => r.cells.forEach((c, j) => c.blocks[0].runs = [D.text('R' + i + 'C' + j)]));
+    t.rows[0].cells[0].blocks[0].runs.push(D.item('fn', { id: '1' }));
+    d.fn[1] = { kind: 'fn', id: '1', blocks: [D.para([D.text('Private')])] };
+    d.main.blocks = [t, D.para()]; L.app.loadDoc(d, 'Roster');
+    const pos = (r,c) => D.pos(t.rows[r].cells[c].blocks[0], 1);
+    function copy() {
+      const data = E.copyData(), grid = data.blocks[0];
+      const html = new DOMParser().parseFromString(data.html, 'text/html');
+      return [data.text, [...html.querySelectorAll('td')].map(td => td.textContent.trim()),
+        grid.rows.length, grid.grid.length, JSON.stringify(data).includes('R0C0'), Object.keys(data.bodies.fn)];
+    }
+    E.setSel(pos(2,2), pos(1,1));
+    const cells = copy();
+    E.setSel(pos(1,1)); L.tables.select('row');
+    return [cells, copy()];
+  });
+  assert.deepEqual(result, [
+    ['R1C1\tR1C2\r\nR2C1\tR2C2', ['R1C1','R1C2','R2C1','R2C2'], 2, 2, false, []],
+    ['R1C0\tR1C1\tR1C2\tR1C3', ['R1C0','R1C1','R1C2','R1C3'], 1, 4, false, []],
+  ]);
+});
+
+test('Table clipboard: a selection crossing a table edge copies exactly the rows that Cut removes', async () => {
+  const result = await run(() => {
+    const { D, ed: E } = L, d = D.newDoc(), t = D.simpleTable(3, 2, 240);
+    t.rows.forEach((r, i) => r.cells.forEach((c, j) => c.blocks[0].runs = [D.text('R' + i + 'C' + j)]));
+    const before = D.para([D.text('Before')]), after = D.para([D.text('After')]);
+    d.main.blocks = [before, t, after]; L.app.loadDoc(d, 'Contacts');
+    const pos = c => D.pos(t.rows[1].cells[c].blocks[0], 2);
+    function cut() {
+      const data = E.copyData();
+      const cells = data.blocks.find(b => b.t === 'tbl').rows.flatMap(r => r.cells.map(c => D.ptext(c.blocks[0])));
+      E.edit('Cut', () => E.deleteSelection({ wholeTable: true }));
+      const kept = D.ptext(t.rows[0].cells[0].blocks[0]);
+      D.undo();
+      return [cells, kept, data.text];
+    }
+    E.setSel(pos(1), D.pos(after, 2));
+    const down = cut();
+    E.setSel(pos(0), D.pos(before, 4));
+    return [down, cut()];
+  });
+  assert.deepEqual(result, [
+    [['R1C0','R1C1','R2C0','R2C1'], 'R0C0', 'R1C0\r\nR1C1\r\nR2C0\r\nR2C1\r\nAf'],
+    [['R0C0','R0C1','R1C0','R1C1'], 'R2C0', 're\r\nR0C0\r\nR0C1\r\nR1C0\r\nR1C1'],
+  ]);
+});
+
+test('Table clipboard: rich, HTML and text grids replace selected cells in one undoable edit', async () => {
+  const result = await run(async () => {
+    const { D, ed: E } = L, d = D.newDoc(), t = D.simpleTable(3, 3, 360);
+    t.rows.forEach((row, r) => row.cells.forEach((cell, c) => cell.blocks[0].runs = [D.text('' + r + c)]));
+    d.main.blocks = [t, D.para()]; L.app.loadDoc(d, 'Team');
+    const select = () => E.setSel(D.pos(t.rows[1].cells[1].blocks[0], 0), D.pos(t.rows[2].cells[2].blocks[0], 1));
+    const values = t => t.rows.map(row => row.cells.map(c => c.blocks.map(p => p.t === 'p' ? D.ptext(p) : p.t).join('/')));
+    const html = '<table><tr><td><b>North</b></td><td>Amy</td></tr><tr><td>West</td><td>Dana</td></tr></table>';
+    const blocks = await L.htmlio.htmlToBlocks(html);
+    select(); E.pasteBlocks(blocks);
+    const pasted = values(t), bold = t.rows[1].cells[1].blocks[0].runs[0]?.rPr.b;
+    D.undo(); const undo = values(t); D.redo(); const redo = values(t);
+    const saved = (await L.docx.read(new Uint8Array(await (await L.docx.write(d)).arrayBuffer()))).doc;
+    select(); const own = E.copyData(); E.pasteText('A\tB\r\nC\tD\r\n');
+    const text = values(t);
+    select(); E.pasteBlocks(own.blocks, { bodies: own.bodies });
+    return [pasted, bold, undo, redo, values(saved.main.blocks[0]), text, values(t)];
+  });
+  const orig = [['00','01','02'],['10','11','12'],['20','21','22']];
+  const pasted = [orig[0],['10','North','Amy'],['20','West','Dana']];
+  assert.deepEqual(result, [pasted,true,orig,pasted,pasted,[orig[0],['10','A','B'],['20','C','D']],pasted]);
+});
+
+test('Table clipboard: Paste reads the current system table instead of an older Quire copy', async () => {
+  const result = await run(async () => {
+    const { D, ed: E } = L, d = D.newDoc(), p = D.para([D.text('Old title')]), dest = D.para();
+    d.main.blocks = [p,dest]; L.app.loadDoc(d, 'Paste');
+    E.setSel(D.pos(p,0), D.pos(p,9)); E.clip = E.copyData(); E.setSel(D.pos(dest,0));
+    const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const html = '<table><tr><td>New</td><td>42</td></tr></table>';
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      read: async () => [{ types: ['text/html','text/plain'], getType: async type => new Blob([type === 'text/html' ? html : 'New\t42'], { type }) }],
+    } });
+    try { await L.app.paste(); }
+    finally { if (original) Object.defineProperty(navigator, 'clipboard', original); else delete navigator.clipboard; }
+    return d.main.blocks.filter(b => b.t === 'tbl').map(b => b.rows[0].cells.map(c => D.ptext(c.blocks[0])));
+  });
+  assert.deepEqual(result, [['New','42']]);
+});
+
+test('Table clipboard: incompatible grids and a denied clipboard read leave the selection intact', async () => {
+  const result = await run(async () => {
+    const { D, ed: E } = L, d = D.newDoc(), t = D.simpleTable(2, 2, 300);
+    t.rows[0].cells[0].blocks[0].runs = [D.text('Review')];
+    d.main.blocks = [t, D.para()]; L.app.loadDoc(d, 'Review');
+    E.setSel(D.pos(t.rows[0].cells[0].blocks[0], 0), D.pos(t.rows[1].cells[1].blocks[0], 0));
+    E.clip = E.copyData();
+    const before = JSON.stringify(t), original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    const messages = [], msg = L.ui.msg;
+    L.ui.msg = s => messages.push(s);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      read: async () => { throw new DOMException('Denied', 'NotAllowedError'); },
+    } });
+    try {
+      E.pasteText('A\tB\nC');
+      const src = D.simpleTable(2, 2, 300);
+      src.rows[0].cells[0].tcPr.vMerge = 'restart'; src.rows[1].cells[0].tcPr.vMerge = 'continue';
+      E.pasteBlocks([src]);
+      await L.app.paste();
+      return [JSON.stringify(t) === before, messages.length, E.cellSel?.cells.length, D.canUndo()];
+    } finally {
+      L.ui.msg = msg;
+      if (original) Object.defineProperty(navigator, 'clipboard', original); else delete navigator.clipboard;
+    }
+  });
+  assert.deepEqual(result, [true, 3, 4, false]);
+});
+
 test('pasting notes and comment threads clones their bodies and IDs in the same undo step, including Insert File', async () => {
   const rows = await run(async () => {
     const { D, ed: E } = L, rows = [];
