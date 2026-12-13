@@ -69,6 +69,7 @@ const RULES = [
   [/^public\/common\/spell\.js$/, ['tests/autocorrect.test.mjs']],
   [/^public\/common\/geometry\.js$|^public\/ledger\/js\/render\.js$|^tools\/patterns\//, ['tests/patterns.test.mjs']],
   [/^public\/common\/(xml|opc|opc-order)\.js$/, ['tests/ooxml/opc.test.mjs', 'tests/ooxml/check.test.mjs']],
+  [/^public\/(common\/(xml|opc|zip|dml)|\w+\/js\/(preserve|(docx|xlsx|pptx)-(read|write)))\.js$/, ['tests/ooxml/package-read.test.mjs']],
   [/^tools\/ooxml\/.*\.py$/, ['tests/ooxml/check.test.mjs', 'tests/ooxml/audit.test.mjs']],
   [/^public\/common\/scout\//, ['tests/scout.test.mjs']],
   [/^public\/[^/]+\/js\/painter\.js$/, ['tests/ui/painter.test.mjs']],

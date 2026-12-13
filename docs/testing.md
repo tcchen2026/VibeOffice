@@ -444,9 +444,17 @@ acknowledgement, property merging, Strict-to-Transitional conversion and Drawing
 geometry adapters. These tests do not replace real-file comparisons or Office acceptance. API contracts
 and edit-preservation rules are in [suite.md](suite.md#preservation).
 
+`node --test tests/ooxml/package-read.test.mjs` exercises the shared package index and all three
+readers. It checks parts at the ZIP root, case and separator differences, percent escapes, fragments,
+duplicate relationship IDs and recovery. The workbook cases edit a cell and reopen the save.
+The Quire and Lectern cases use Chromium.
+
 Load `common/xml.js`, `common/opc.js`, then `common/opc-order.js`. `L.xmlTree` supplies a portable tree;
-Ledger's small `js/xml.js` bridge exposes it as `L.xml`. `L.opc.open(zip)` keeps a separate immutable
-baseline; `attach(model, pkg)` makes `model.pkg` non-enumerable. `fragment(element, {pkg, part})` produces
+Ledger's small `js/xml.js` bridge exposes it as `L.xml`. `L.opc.open(zip)` supplies an immutable
+baseline to both the reader and writer. With `recover: true` a damaged entry leaves the intact ones
+readable. A package with `pkg.error` cannot be attached. With `defer: true` the package registers
+when attached or first identified. `attach(model, pkg)` makes `model.pkg` non-enumerable.
+`fragment(element, {pkg, part})` produces
 JSON-safe XML and dependency/identity references. Use an original baseline element when exact lexical
 XML is needed: `raw` reads its source range, not later mutations. `captureAC(dom, rawText)` makes its
 own original parse before the reader normalises the working DOM.

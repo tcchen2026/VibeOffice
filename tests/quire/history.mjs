@@ -25,7 +25,7 @@ try {
       const blob = await L.docx.write(doc);
       const zip = await L.zip.read(new Uint8Array(await blob.arrayBuffer()));
       for (const f of source.files) {
-        const part = f.path === source.path ? 'word/charts/chart1.xml' : f.path === L.dml.relsPath(source.path) ? 'word/charts/_rels/chart1.xml.rels' : f.path;
+        const part = f.path === source.path ? 'word/charts/chart1.xml' : f.path === L.opc.relsPath(source.path) ? 'word/charts/_rels/chart1.xml.rels' : f.path;
         const entry = zip.get(part);
         if (!entry) throw new Error('Missing ' + part);
         const bytes = await entry.bytes();

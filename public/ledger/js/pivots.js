@@ -69,7 +69,7 @@
     if (!pkg) return;
     const caches = [], tables = [];
     for (const el of kids(kid(pkg.xml(pkg.main), 'pivotCaches'), 'pivotCache')) {
-      const rel = pkg.rels(pkg.main).find(r => r.id === rid(el) && !r.external), root = rel && xmlPart(pkg, rel.part);
+      const rel = pkg.rel(pkg.main, rid(el)), root = rel && !rel.external && xmlPart(pkg, rel.part);
       if (!root) {
         // Damaged opaque cache bytes must not prevent opening the readable cells.
         if (rel && pkg.has(rel.part)) caches.push({ id: at(el, 'cacheId'), part: rel.part, kind: 'unknown', sources: [], fields: [], opaque: true });

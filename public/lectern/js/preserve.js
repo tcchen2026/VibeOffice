@@ -23,7 +23,7 @@
   P.values = pres => JSON.parse(JSON.stringify({ props: pres.props, W: pres.W, H: pres.H, firstNum: pres.firstNum, show: pres.show }));
   P.readSlideLists = function (pres) {
     const pkg = pres.pkg; if (!pkg) return;
-    const tree = pkg.xml(pkg.main), slides = pres.slides, rels = pkg.rels(pkg.main);
+    const tree = pkg.xml(pkg.main), slides = pres.slides;
     const sections = all(tree).filter(e => e.localName === 'section' && /powerpoint\/2010\/main$/.test(e.namespaceURI));
     pres.keep.sections = sections.map(section => {
       const id = section.getAttribute('id');
@@ -37,7 +37,7 @@
       id: show.getAttribute('id'), name: show.getAttribute('name'),
       slides: kids(kid(show, 'sldLst')).map(member => {
         const id = member.getAttributeNS(N.rel, 'id') || member.getAttributeNS(N.strictRel, 'id');
-        const part = rels.find(r => r.id === id)?.part;
+        const part = pkg.rel(pkg.main, id)?.part;
         return slides.find(s => s.keep?.part === part)?.id || null;
       }),
     }));

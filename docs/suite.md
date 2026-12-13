@@ -386,8 +386,21 @@ longer uses. Something the model never used, or still uses, is not explained thi
 signatures are removed and reported because a changed package cannot retain their validity; that notice
 accounts for the signature parts.
 
-Part names compare case-insensitively, as OPC defines them: a relationship to `docProps/thumbnail.jpeg`
-finds a stored `docProps/Thumbnail.jpeg`, and the save writes the stored name. A relationship to a part
+The three readers and the save code use the same package index. `pkg.find` prefers an exact part
+name and falls back to a unique case-insensitive match. A link to `docProps/thumbnail.jpeg` finds
+a stored `docProps/Thumbnail.jpeg`, and the save writes the stored name. ZIP separators are
+normalised and names are decoded once. A relationship's `target` retains the original spelling,
+`part` names its internal destination and `fragment` keeps any suffix beginning with `#`.
+External addresses stay intact.
+
+`pkg.rel(owner, id)` and `pkg.rels(owner)` refer to the same immutable records. When a damaged
+file assigns one ID to a picture and a font table, the picture keeps the explicit reference and the
+font table receives an unused ID. Ties keep the first relationship and assign fresh IDs to the rest.
+`pkg.problems()` records the conflict. The readers use `pkg.readLinks(owner)` to look up these
+records by ID. During recovery it can also supply links from a pre-release or damaged namespace
+if the owner has no standard relationships. Only standard relationships are eligible for preservation.
+
+A relationship to a part
 the original lacks no longer stops its owner from being carried: Office's own `Target="NULL"` (an image
 that isn't there, in Excel 2007 templates' themes and PowerPoint pictures) is written back as it was; one
 the owner's markup doesn't name (a glossary's web settings) is dropped; one only an optional element

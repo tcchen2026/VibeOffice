@@ -1223,9 +1223,9 @@
       if (src && src.files && src.files.length && !ch.it.dirtyChart && !ch.conversion) {
         /* copy the original chart part and everything it references */
         const base = src.path;
-        const relp = L.dml.relsPath(base);
+        const relp = L.opc.relsPath(base);
         for (const f of src.files) {
-          let name = f.path === base ? ch.path : f.path === relp ? L.dml.relsPath(ch.path) : f.path;
+          let name = f.path === base ? ch.path : f.path === relp ? L.opc.relsPath(ch.path) : f.path;
           if (!files.some((x) => x.name === name)) add(name, f.data);
           if (f.path === base) overrides.push([ch.path, CT.chart]);
           else if (/\/style\d*\.xml$/.test(f.path)) overrides.push([name, CT.chartStyle]);

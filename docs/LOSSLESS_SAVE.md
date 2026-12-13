@@ -156,13 +156,15 @@ These are in addition to AGENTS.md.
    original opens; rule `comment-shape`, which no original trips). Unedited
    saves losing a part the original used: Ledger 22 files → 1, Quire 31 → 2, Lectern 4 → 1, all damaged originals. The alarm now reports
    `unreferenced:` only for parts the original used (`orphan:` for the rest), so that count is direct.
+   The shared package reader also repairs the duplicate relationship IDs in `tdf93284.docx`.
+   The two picture references keep their IDs. The font table and theme receive unused IDs, and
+   both original WMF parts survive the save. This fixes the two missing parts in that sample.
+
    Still to do:
    - **Lectern ActiveX copies:** a copied control (the shape or its slide) is saved as its picture, with a notice;
      keeping it needs new ids across the slide, its VML drawing and its ActiveX parts, as Ledger does.
    - **Quire field codes** Word wouldn't write that way (one run, across paragraphs, around a bookmark) and
      **direction wrappers** (`w:dir`, `w:bdo`) are converted, now with a notice.
-   - `tdf93284.docx`: the original gives two relationships the same id (a picture and the font table); the save
-     keeps the picture's reference pointing at the font table.
    - Quire: text pasted as HTML, RTF or Markdown into a file from Word in another language keeps the built-in
      styles' ids (Heading 1, Table Grid, Quote); it is saved with the file's own style of that name, but Quire shows
      the built-in's look until the file is reopened.

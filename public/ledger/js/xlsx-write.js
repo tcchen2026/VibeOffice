@@ -47,9 +47,6 @@
   const attrs = (o) => { let s = ''; for (const k in o) { const v = o[k]; if (v === undefined || v === null || v === false) continue; s += ' ' + k + '="' + esc(v === true ? '1' : v) + '"'; } return s; };
   const numStr = (v) => { if (!isFinite(v)) return null; if (Object.is(v, -0)) return '0'; return String(v); };
 
-  /* ------------------------------------------------------------ package plumbing */
-  const relsPath = (p) => { const i = p.lastIndexOf('/'); return (i < 0 ? '' : p.slice(0, i + 1)) + '_rels/' + p.slice(i + 1) + '.rels'; };
-
   /* ------------------------------------------------------------ colours */
   function colorAttrs(c) {
     if (!c) return '';
@@ -793,7 +790,7 @@
         if (dr) body += `<drawing r:id="${esc(dr)}"/>`;
         body += '</chartsheet>';
         add(part, body, CT.chartsheet);
-        if (rels.list.length) add(relsPath(part), rels.xml());
+        if (rels.list.length) add(K.relsPath(part), rels.xml());
         sheetEntries.push({ sh, part, kind: 'chartsheet' });
         continue;
       }
@@ -878,7 +875,7 @@
       out.push(E.sheet(sh, L.slicers.sheet(sh, sparklineXml(sh, wb, extensions, pack.part(part)), slicers, pack.part(part)), extensions, pack.part(part)));
       out.push('</worksheet>');
       add(part, out.join(''), CT.sheet);
-      if (rels.list.length) add(relsPath(part), rels.xml());
+      if (rels.list.length) add(K.relsPath(part), rels.xml());
       sheetEntries.push({ sh, part, kind: 'worksheet' });
     }
 
@@ -980,7 +977,7 @@
               if (p.type === 'chartStyle') { const n = `xl/charts/style${nChart}.xml`; add(n, p.bytes, CT.chartStyle); crels.add('http://schemas.microsoft.com/office/2011/relationships/chartStyle', 'style' + nChart + '.xml'); }
               else if (p.type === 'chartColorStyle') { const n = `xl/charts/colors${nChart}.xml`; add(n, p.bytes, CT.chartColors); crels.add('http://schemas.microsoft.com/office/2011/relationships/chartColorStyle', 'colors' + nChart + '.xml'); }
             }
-            if (crels.list.length) add(relsPath(cPart), crels.xml());
+            if (crels.list.length) add(K.relsPath(cPart), crels.xml());
           }
           rid = drels.add('chart', '../charts/' + cPart.split('/').pop());
           }
@@ -1017,7 +1014,7 @@
       for (const k of alternates) if (k.at >= list.length) x += alternate(k);
       x += '</xdr:wsDr>';
       add(dPart, x, CT.drawing);
-      if (drels.list.length) add(relsPath(dPart), drels.xml());
+      if (drels.list.length) add(K.relsPath(dPart), drels.xml());
       return rels.add('drawing', '../drawings/' + dPart.split('/').pop());
     }
 
@@ -1043,7 +1040,7 @@
           const r = relsFor(p);
           const t = e.relType === 'xlPathMissing' ? 'http://schemas.microsoft.com/office/2006/relationships/xlExternalLinkPath/xlPathMissing' : e.relType || 'externalLinkPath';
           r.add(t, e.relTarget, e.relExternal !== false);
-          add(relsPath(p), r.xml());
+          add(K.relsPath(p), r.xml());
         }
         extRids.push(wbRels.add('externalLink', 'externalLinks/externalLink' + (i + 1) + '.xml'));
       });

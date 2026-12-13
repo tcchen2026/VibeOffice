@@ -69,17 +69,6 @@
   const NS_R_STRICT = 'http://purl.oclc.org/ooxml/officeDocument/relationships';
   X.rid = (el, n) => (el ? el.getAttributeNS(NS_R, n || 'id') || el.getAttributeNS(NS_R_STRICT, n || 'id') || el.getAttribute('r:' + (n || 'id')) : null);
   X.bool = (v, d) => (v == null ? d : v === '1' || v === 'true' || v === 'on' || v === 't');
-  X.resolvePath = function (base, target) {
-    if (/^\//.test(target)) return target.slice(1);
-    const parts = base.split('/');
-    parts.pop();
-    for (const seg of target.split('/')) {
-      if (seg === '..') parts.pop();
-      else if (seg !== '.' && seg !== '') parts.push(seg);
-    }
-    return parts.join('/');
-  };
-  X.relsPath = (p) => { const i = p.lastIndexOf('/'); return p.slice(0, i) + '/_rels/' + p.slice(i + 1) + '.rels'; };
 
   /* ---------- colours ---------- */
   const SYS = Object.freeze({ __proto__: null, windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' });

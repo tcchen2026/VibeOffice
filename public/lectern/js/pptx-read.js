@@ -50,18 +50,6 @@
   const num = (el, n, d) => { const v = at(el, n); return v == null || v === '' ? d : +v; };
   const rid = (el, n) => (el ? el.getAttributeNS(NS_R, n || 'id') || el.getAttribute('r:' + (n || 'id')) : null);
   const bool = (v) => v === '1' || v === 'true' || v === 'on';
-  function resolvePath(base, target) {
-    try { return L.opc.resolve(base, target).part; } catch (e) { /* retain the damaged-package reader's recovery path */ }
-    if (/^\//.test(target)) return target.slice(1);
-    const parts = base.split('/');
-    parts.pop();
-    for (const seg of target.split('/')) {
-      if (seg === '..') parts.pop();
-      else if (seg !== '.' && seg !== '') parts.push(seg);
-    }
-    return parts.join('/');
-  }
-  const relsPath = (p) => { const i = p.lastIndexOf('/'); return p.slice(0, i) + '/_rels/' + p.slice(i + 1) + '.rels'; };
 
   /* ---------- colours ---------- */
   const SYS = L.table({ windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' });
@@ -479,9 +467,8 @@
       password = opts.password;
     }
     const damaged = [];
-    const file = part => zip.get(part) || zip.get(L.opc.relative('', part));
-    let pkg = null, packageError = null;
-    try { pkg = await L.opc.open(zip); } catch (e) { packageError = e.message; }
+    const input = await K.open(zip, { recover: true });
+    const pkg = input.error ? null : input;
     const originals = new Map();
     const original = part => {
       if (!pkg) return null;
@@ -493,45 +480,18 @@
     const textCache = new Map();
     const getText = async (p) => {
       if (textCache.has(p)) return textCache.get(p);
-      const f = file(p);
       let t = null;
-      if (f) { try { t = pkg?.has(p) ? pkg.text(p) : L.xmlTree.decode(await f.bytes()); } catch (e) { damaged.push(p); } }
+      try { t = input.text(p); } catch (e) { damaged.push(p); }
       textCache.set(p, t);
       return t;
     };
     const xml = async (p) => { const t = await getText(p); if (!t) return null; try { return parse(t); } catch (e) { damaged.push(p); return null; } };
-    /* content types, for parts that are carried over unchanged (chart workbooks, chart styles) */
-    let ctTable = null;
-    const contentType = async (part) => {
-      if (!ctTable) {
-        ctTable = { ext: L.dict(), over: L.dict() };
-        const ct = await xml('[Content_Types].xml');
-        if (ct) for (const e of kids(ct)) {
-          if (e.localName === 'Default') ctTable.ext[String(at(e, 'Extension') || '').toLowerCase()] = at(e, 'ContentType');
-          else if (e.localName === 'Override') ctTable.over[String(at(e, 'PartName') || '').replace(/^\//, '').toLowerCase()] = at(e, 'ContentType');
-        }
-      }
-      return ctTable.over[part.toLowerCase()] || ctTable.ext[part.split('.').pop().toLowerCase()] || null;
-    };
-    const relsCache = new Map();
-    const rels = async (p) => {
-      if (relsCache.has(p)) return relsCache.get(p);
-      const r = await xml(relsPath(p));
-      const map = L.dict();
-      if (r) for (const e of kids(r, 'Relationship')) {
-        const ext = at(e, 'TargetMode') === 'External';
-        map[at(e, 'Id')] = { type: (at(e, 'Type') || '').split('/').pop(), fullType: at(e, 'Type') || '', target: ext ? at(e, 'Target') : resolvePath(p, at(e, 'Target')), external: ext };
-      }
-      relsCache.set(p, map);
-      return map;
-    };
     const mediaCache = new Map();
     const loadMedia = async (p) => {
       if (mediaCache.has(p)) return mediaCache.get(p);
-      const f = file(p);
-      if (!f) { mediaCache.set(p, null); return null; }
       let bytes;
-      try { bytes = await f.bytes(); } catch (e) { damaged.push(p); mediaCache.set(p, null); return null; }
+      try { bytes = input.bytes(p); } catch (e) { damaged.push(p); }
+      if (!bytes) { mediaCache.set(p, null); return null; }
       const ext = p.split('.').pop().toLowerCase();
       let view = null;
       if ((ext === 'wmf' || ext === 'emf') && L.metafile) view = await L.metafile.toPNG(bytes, ext);
@@ -542,37 +502,32 @@
       return id;
     };
 
-    const root = await rels('');
-    const rootRel = Object.values(await (async () => { const r = await xml('_rels/.rels'); const m = L.dict(); if (r) for (const e of kids(r, 'Relationship')) m[at(e, 'Id')] = { type: (at(e, 'Type') || '').split('/').pop(), target: resolvePath('', at(e, 'Target')) }; return m; })()).find((r) => r.type === 'officeDocument');
-    void root;
-    const presPath = rootRel ? rootRel.target : 'ppt/presentation.xml';
-    const presX = await xml(presPath);
+    const presPath = input.main || input.find('ppt/presentation.xml');
+    const presX = await xml(presPath), presRels = input.readLinks(presPath);
     /* table style definitions (PowerPoint embeds every style a table uses) */
     const tblStyles = new Map();
     let tableStylesPath;
     {
-      const pr = await rels(presPath);
-      const tsRel = Object.values(pr || {}).find((r) => r.type === 'tableStyles');
-      tableStylesPath = tsRel ? tsRel.target : 'ppt/tableStyles.xml';
+      const tsRel = Object.values(presRels).find((r) => K.relKind(r) === 'tableStyles');
+      tableStylesPath = tsRel ? tsRel.part : 'ppt/tableStyles.xml';
       const tsX = await xml(tableStylesPath);
       if (tsX) for (const st of kids(tsX, 'tblStyle')) tblStyles.set((at(st, 'styleId') || '').toUpperCase(), st);
     }
     if (!presX || presX.localName !== 'presentation') throw new Error(L.N('This file does not contain a PowerPoint presentation.'));
     const deckLang = String(at(path(presX, 'defaultTextStyle', 'lvl1pPr', 'defRPr') || presX, 'lang') || '').toLowerCase();
     const deckScript = /^ja/.test(deckLang) ? 'Jpan' : /^ko/.test(deckLang) ? 'Hang' : /^zh-(cn|sg)/.test(deckLang) ? 'Hans' : /^zh/.test(deckLang) ? 'Hant' : null;
-    const presRels = await rels(presPath);
     const sz = kid(presX, 'sldSz');
     const W = L.round(pt(num(sz, 'cx', 9144000)), 3), H = L.round(pt(num(sz, 'cy', 6858000)), 3);
     const pres = L.model.newPresentation({ w: W, h: H, empty: true, locale: false });
     if (deckLang) pres.lang = at(path(presX, 'defaultTextStyle', 'lvl1pPr', 'defRPr'), 'lang');   // new text's language (pptx-write.js)
     if (pkg) L.opc.attach(pres, pkg);
-    if (packageError) L.opc.loss(pres, { id: 'package:unreadable', what: L.N('Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.'), detail: String(packageError), where: presPath, action: 'drop', notify: true });
+    if (input.error) K.loss(pres, { id: 'package:unreadable', what: L.N('Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.'), detail: input.error.message, where: presPath, action: 'drop', notify: true });
     pres.designs = L.dict();
     pres.firstNum = num(presX, 'firstSlideNum', 1);
 
     /* document properties */
     try {
-      const propertyPart = (type, fallback) => pkg?.rels('').find(r => L.opc.relationshipType(r.type) === type)?.part || fallback;
+      const propertyPart = (type, fallback) => input.rels('').find(r => !r.external && K.relationshipType(r.type) === type)?.part || fallback;
       const core = await xml(propertyPart(L.opc.NS.pkg + '/metadata/core-properties', 'docProps/core.xml'));
       if (core) {
         const g = (n) => { const e = desc(core, n); return e ? e.textContent : ''; };
@@ -584,9 +539,9 @@
     } catch (e) { /* optional parts */ }
     /* show settings */
     try {
-      const pp = Object.values(presRels).find((r) => r.type === 'presProps');
+      const pp = Object.values(presRels).find((r) => K.relKind(r) === 'presProps');
       if (pp) {
-        const px = await xml(pp.target);
+        const px = await xml(pp.part);
         const sp = px && kid(px, 'showPr');
         if (sp) {
           pres.show.loop = bool(at(sp, 'loop'));
@@ -608,7 +563,7 @@
       const t = await xml(p);
       const theme = { colors: L.dict(L.model.COLOR_SCHEMES[0]), fonts: { major: 'Arial', minor: 'Arial' }, fills: [], lines: [], bgFills: [], effects: [], name: t ? at(t, 'name') : 'Theme' };
       if (!t) return theme;
-      theme.rels = await rels(p);
+      theme.rels = input.readLinks(p);
       const cs = desc(t, 'clrScheme');
       if (cs) for (const c of cs.children) { const v = color(colorEl(c), { design: null }); if (v) theme.colors[c.localName] = v.c[0] === '#' ? v.c : theme.colors[v.c] || '#000000'; }
       const fs = desc(t, 'fontScheme');
@@ -641,7 +596,7 @@
     function themeCtx(ctx, theme, phClr) {
       const trels = (theme && theme.rels) || {};
       const c = Object.assign({}, ctx, { phClr });
-      c.media = (id) => { const r = trels[id]; if (!r || r.external) return null; const m = mediaCache.get(r.target); if (m) return m; ctx.pendingMedia.add(r.target); return '__pending__:' + r.target; };
+      c.media = (id) => { const r = trels[id]; if (!r || r.external) return null; const m = mediaCache.get(r.part); if (m) return m; ctx.pendingMedia.add(r.part); return '__pending__:' + r.part; };
       return c;
     }
     function bgOf(cSld, ctx, theme) {
@@ -706,11 +661,11 @@
       if (masters.has(p)) return masters.get(p);
       const mx = await xml(p);
       if (!mx) throw new Error('Missing slide master: ' + p);
-      const mr = await rels(p);
-      const themeRel = Object.values(mr).find((r) => r.type === 'theme');
-      const theme = await loadTheme(themeRel ? themeRel.target : '');
+      const mr = input.readLinks(p);
+      const themeRel = Object.values(mr).find((r) => K.relKind(r) === 'theme');
+      const theme = await loadTheme(themeRel ? themeRel.part : '');
       const design = L.model.buildDesign('default', W, H);
-      design.keep = { source: pkg?.id, part: p, theme: themeRel?.target, layouts: L.dict(), layoutParts: [] };
+      design.keep = { source: pkg?.id, part: p, theme: themeRel?.part, layouts: L.dict(), layoutParts: [] };
       if (pkg?.has(p)) design.keep.master = K.fragment(pkg.xml(p), { pkg, part: p });
       design.name = theme.name || 'Imported Design';
       design.key = 'imported';
@@ -750,9 +705,9 @@
       if (layouts.has(p)) return layouts.get(p);
       const lx = await xml(p);
       if (!lx) throw new Error('Missing slide layout: ' + p);
-      const lr = await rels(p);
-      const mRel = Object.values(lr).find((r) => r.type === 'slideMaster');
-      const master = await loadMaster(mRel ? mRel.target : '');
+      const lr = input.readLinks(p);
+      const mRel = Object.values(lr).find((r) => K.relKind(r) === 'slideMaster');
+      const master = await loadMaster(mRel ? mRel.part : '');
       const ctx = mkCtx(p, lr, master.design, master.theme);
       /* a layout may remap colours (e.g. a dark variant: bg1→dk1, tx1→lt1); slides on it inherit that */
       const lovr = path(lx, 'clrMapOvr', 'overrideClrMapping');
@@ -791,12 +746,12 @@
     function mkCtx(partPath, partRels, design, theme) {
       const ctx = {
         pkg, design, theme, partPath, rels: partRels, phClr: null, clrMapOvr: null, mediaQueue: [],
-        media: (id) => { const r = partRels[id]; if (!r || r.external) return null; const m = mediaCache.get(r.target); if (m) return m; ctx.pendingMedia.add(r.target); return '__pending__:' + r.target; },
+        media: (id) => { const r = partRels[id]; if (!r || r.external) return null; const m = mediaCache.get(r.part); if (m) return m; ctx.pendingMedia.add(r.part); return '__pending__:' + r.part; },
         link: (el) => {
           const action = at(el, 'action') || '';
           const id = rid(el);
           const tip = at(el, 'tooltip') || undefined;
-          if (/hlinksldjump/.test(action)) { const r = partRels[id]; return r ? { slidePath: r.target } : null; }
+          if (/hlinksldjump/.test(action)) { const r = partRels[id]; return r ? { slidePath: r.part } : null; }
           const jm = /jump=(\w+)/.exec(action);
           if (jm) return { action: { __proto__: null, nextslide: 'next', previousslide: 'prev', firstslide: 'first', lastslide: 'last', lastslideviewed: 'lastViewed', endshow: 'end' }[jm[1]] || 'next' };
           if (/hlinkfile|program|macro|ole/.test(action)) return null;
@@ -1001,7 +956,7 @@
         if (/chart/.test(uri)) {
           const c = kids(gd).find((x) => x.localName === 'chart');
           const r = c ? ctx.rels[rid(c)] : null;
-          const model = r ? await chartFrom(r.target, ctx) : null;
+          const model = r ? await chartFrom(r.part, ctx) : null;
           /* a chart whose part is missing is kept as an empty frame rather than shown with made-up data */
           return Object.assign(base, { type: 'chart', chart: model || { v: 2, kind: 'col', empty: true, title: '', legend: 'none', cats: [], series: [], groups: [] } });
         }
@@ -1022,17 +977,17 @@
         const ole = desc(el, 'oleObj');
         const spid = ole && at(ole, 'spid');
         if (spid && ctx.rels) {
-          const vr = Object.values(ctx.rels).find((r) => r.type === 'vmlDrawing' && !r.external);
-          const vml = vr ? await getText(vr.target) : null;
+          const vr = Object.values(ctx.rels).find((r) => K.relKind(r) === 'vmlDrawing' && !r.external);
+          const vml = vr ? await getText(vr.part) : null;
           if (vml) {
             /* PowerPoint's VML names the shape by id="_x0000_s1038"; Word-style VML uses o:spid */
             const re = new RegExp('<v:shape\\b[^>]*\\b(?:o:spid|id)="' + spid.replace(/[^\w]/g, '') + '"[\\s\\S]*?</v:shape>');
             const m = re.exec(vml);
             const relid = m && /<v:imagedata\b[^>]*o:relid="([^"]+)"/.exec(m[0]);
             if (relid) {
-              const vrels = await rels(vr.target);
+              const vrels = input.readLinks(vr.part);
               const ir = vrels[relid[1]];
-              const mid = ir && !ir.external ? await loadMedia(ir.target) : null;
+              const mid = ir && !ir.external ? await loadMedia(ir.part) : null;
               if (mid) return Object.assign(base, { type: 'image', geom: 'rect', media: mid, crop: { l: 0, t: 0, r: 0, b: 0 }, line: { t: 'none' }, lockAspect: true, img: {} });
             }
           }
@@ -1286,10 +1241,10 @@
       /* a chart pasted with its source formatting carries its own theme colours and fonts */
       let cctx = ctx;
       try {
-        const tov = Object.values(await rels(p)).find((x) => x.type === 'themeOverride' && !x.external);
+        const tov = Object.values(input.readLinks(p)).find((x) => K.relKind(x) === 'themeOverride' && !x.external);
         if (tov) {
-          const tx = await xml(tov.target);
-          const th = tx ? await loadTheme(tov.target) : null;
+          const tx = await xml(tov.part);
+          const th = tx ? await loadTheme(tov.part) : null;
           if (th) {
             const d = Object.assign({}, ctx.design, { colors: Object.assign(L.dict(ctx.design && ctx.design.colors), desc(tx, 'clrScheme') ? th.colors : {}) });
             if (desc(tx, 'fontScheme')) d.fonts = Object.assign({}, (ctx.design && ctx.design.fonts) || {}, th.fonts);
@@ -1312,17 +1267,16 @@
          edited here is saved exactly as it came (PowerPoint can still open its data in Excel) */
       try {
         let text = await getText(p);
-        const r = await rels(p);
+        const r = input.readLinks(p);
         const parts = [];
         for (const [id, rel] of Object.entries(r)) {
           const ref = new RegExp('<(\\w+:)?(userShapes|externalData)\\b[^>]*?r:id="' + id.replace(/[^\w-]/g, '') + '"[^>]*?(?:/>|>[\\s\\S]*?</(\\w+:)?(userShapes|externalData)>)');
-          if (rel.type === 'chartUserShapes') { text = text.replace(ref, ''); continue; }
-          if (rel.external) { parts.push({ id, fullType: rel.fullType, target: rel.target, external: true }); continue; }
-          const f = file(rel.target);
-          if (!f) { text = text.replace(ref, ''); continue; }
+          if (K.relKind(rel) === 'chartUserShapes') { text = text.replace(ref, ''); continue; }
+          if (rel.external) { parts.push({ id, fullType: rel.type, target: rel.target, external: true }); continue; }
+          if (!input.has(rel.part)) { text = text.replace(ref, ''); continue; }
           let bytes;
-          try { bytes = await f.bytes(); } catch (e) { text = text.replace(ref, ''); continue; }
-          parts.push({ id, fullType: rel.fullType, type: rel.type, name: rel.target.split('/').pop(), bytes, ct: await contentType(rel.target) });
+          try { bytes = input.bytes(rel.part); } catch (e) { text = text.replace(ref, ''); continue; }
+          parts.push({ id, fullType: rel.type, type: K.relKind(rel), name: rel.part.split('/').pop(), bytes, ct: input.type(rel.part) });
         }
         /* The package writer carries the original graph, including Strict charts. */
         if (text) model.srcId = L.chart.keep({ xml: text, parts, source: pkg?.id, part: p, owner: ctx.partPath });
@@ -1339,7 +1293,7 @@
       const alternate = K.alternate(gd);
       if (alternate) for (const candidate of descAll(K.parse(alternate.xml), 'relIds')) {
         const data = ctx.rels[rid(candidate, 'dm')];
-        if (data && hasMath(await xml(data.target))) { relIds = candidate; dm = data; break; }
+        if (data && hasMath(await xml(data.part))) { relIds = candidate; dm = data; break; }
       }
       let drawingPath = null, sa = null, dataTree = null;
       const withSa = (g) => { if (g && sa) g.sa = sa; return g; };
@@ -1352,7 +1306,7 @@
         return withSa(await smartArtFromData(relIds, base, ctx));
       };
       if (dm) {
-        const dx = await xml(dm.target);
+        const dx = await xml(dm.part);
         dataTree = dx;
         /* a diagram Lectern wrote (our layout ids): editable again as SmartArt (js/diagram.js) */
         if (dx && L.saIO) try { sa = L.saIO.read(dx); } catch (e) { sa = null; }
@@ -1374,24 +1328,24 @@
           if (Object.keys(f).length) item.fmt = { node: f };
         }
         const ext = dx && desc(dx, 'dataModelExt');
-        if (ext && at(ext, 'relId') && ctx.rels[at(ext, 'relId')]) drawingPath = ctx.rels[at(ext, 'relId')].target;
+        if (ext && at(ext, 'relId') && ctx.rels[at(ext, 'relId')]) drawingPath = ctx.rels[at(ext, 'relId')].part;
       }
-      if (!drawingPath) { const r = Object.values(ctx.rels).find((x) => x.type === 'diagramDrawing'); if (r) drawingPath = r.target; }
+      if (!drawingPath) { const r = Object.values(ctx.rels).find((x) => K.relKind(x) === 'diagramDrawing'); if (r) drawingPath = r.part; }
       if (!drawingPath) return undrawn();
       const dx = await xml(drawingPath);
       if (hasMath(dx)) sa = null; // item text is plain; equations stay in the opaque group's runs
       const tree = dx && desc(dx, 'spTree');
       if (!tree) return undrawn();
-      const dRels = await rels(drawingPath);
+      const dRels = input.readLinks(drawingPath);
       const dctx = Object.assign({}, ctx, { rels: dRels, partPath: drawingPath, map: (b) => ({ x: base.x + b.x, y: base.y + b.y, w: b.w, h: b.h }), layout: null, pendingMedia: ctx.pendingMedia });
-      dctx.media = (id) => { const r = dRels[id]; if (!r || r.external) return null; const m = mediaCache.get(r.target); if (m) return m; ctx.pendingMedia.add(r.target); return '__pending__:' + r.target; };
+      dctx.media = (id) => { const r = dRels[id]; if (!r || r.external) return null; const m = mediaCache.get(r.part); if (m) return m; ctx.pendingMedia.add(r.part); return '__pending__:' + r.part; };
       const kidsS = await shapesFrom(tree, dctx, {});
       // The data is authoritative when an older drawing cache has no equation.
       // Office's presOf/presAssocID links identify its text shape; never match by text or position.
       if (hasMath(dataTree)) {
         const points = new Map(descAll(dataTree, 'pt').map(p => [at(p, 'modelId'), p]));
         const links = new Map(descAll(dataTree, 'cxn').filter(c => at(c, 'type') === 'presOf').map(c => [at(c, 'destId'), at(c, 'srcId')]));
-        const mctx = { ...ctx, partPath: dm.target, rels: await rels(dm.target) };
+        const mctx = { ...ctx, partPath: dm.part, rels: input.readLinks(dm.part) };
         L.model.walk(kidsS, shape => {
           const id = shape.keep?.diagramPoint, point = points.get(id);
           const source = points.get(at(kid(point, 'prSet'), 'presAssocID') || links.get(id)) || point;
@@ -1413,9 +1367,9 @@
      */
     async function smartArtFromData(relIds, base, ctx) {
       const dmRel = ctx.rels[rid(relIds, 'dm')], loRel = ctx.rels[rid(relIds, 'lo')];
-      const dm = dmRel ? await xml(dmRel.target) : null;
+      const dm = dmRel ? await xml(dmRel.part) : null;
       if (!dm) return null;
-      const lo = loRel ? await xml(loRel.target) : null;
+      const lo = loRel ? await xml(loRel.part) : null;
       const kind = String((lo && at(lo, 'uniqueId')) || '').toLowerCase();
       const pts = new Map();
       for (const p of descAll(dm, 'pt')) {
@@ -1423,7 +1377,7 @@
         if (type !== 'node' && type !== 'doc') continue;
         const tEl = kid(p, 't');
         const text = tEl ? kids(tEl, 'p').map((ap) => descAll(ap, 't').map((t) => t.textContent).join('')).join(' ').trim() : '';
-        const ps = hasMath(tEl) ? paragraphs(tEl, { ...ctx, partPath: dmRel.target, rels: await rels(dmRel.target) }) : null;
+        const ps = hasMath(tEl) ? paragraphs(tEl, { ...ctx, partPath: dmRel.part, rels: input.readLinks(dmRel.part) }) : null;
         pts.set(at(p, 'modelId'), { id: at(p, 'modelId'), type, text, ps, kids: [] });
       }
       const parent = new Map();
@@ -1439,7 +1393,7 @@
       const W = base.w, H = base.h, X = base.x, Y = base.y;
       /* colours of the diagram's colour style (node1: the main shapes) */
       const csRel = ctx.rels[rid(relIds, 'cs')];
-      const cs = csRel ? await xml(csRel.target) : null;
+      const cs = csRel ? await xml(csRel.part) : null;
       const lbl = (name) => cs && kids(cs, 'styleLbl').find((e) => at(e, 'name') === name);
       const clrList = (st, list) => (st ? kids(kid(st, list)).map((e) => color(e, ctx)).filter(Boolean) : []);
       const node1 = lbl('node1');
@@ -1592,7 +1546,7 @@
 
     /* ---- slides ---- */
     const sldIds = kids(kid(presX, 'sldIdLst'), 'sldId');
-    const slideRefs = sldIds.map(el => ({ el, path: presRels[rid(el)]?.target })).filter(s => s.path);
+    const slideRefs = sldIds.map(el => ({ el, path: presRels[rid(el)]?.part })).filter(s => s.path);
     const pathToId = new Map();
     const LAYOUT_MAP = L.table({ title: 'title', titleOnly: 'titleOnly', tx: 'text', twoColTx: 'twoText', blank: 'blank', objOnly: 'contentOnly', obj: 'content', twoObj: 'twoContent', fourObj: 'fourContent', txAndObj: 'textContent', objAndTx: 'contentText', txAndTwoObj: 'textTwoContent', twoObjAndTx: 'twoContentText', tbl: 'table', chart: 'chart', txOverObj: 'textOverContent', objOverTx: 'contentOverText', vertTx: 'vertText', vertTitleAndTx: 'vertTitleText', objAndTwoObj: 'contentTwoContent', twoObjAndObj: 'twoContentContent', secHead: 'titleOnly', twoTxTwoObj: 'twoContent', objTx: 'textContent', picTx: 'textContent', txAndChart: 'textContent', chartAndTx: 'contentText', txAndClipArt: 'textContent', clipArtAndTx: 'contentText', txAndMedia: 'textContent', mediaAndTx: 'contentText', dgm: 'content', txOverObj2: 'textOverContent' });
     let n = 0;
@@ -1601,20 +1555,20 @@
       n++;
       if (opts.progress) opts.progress(n, slideRefs.length);
       const sx = await xml(sp);
-      if (!sx) { if (file(sp)) damaged.push(sp); continue; }
+      if (!sx) { if (input.has(sp)) damaged.push(sp); continue; }
       try {
-      const sr = await rels(sp);
-      const layRel = Object.values(sr).find((r) => r.type === 'slideLayout');
-      const lay = layRel ? await loadLayout(layRel.target) : null;
-      const mRel = Object.values(presRels).find((r) => r.type === 'slideMaster');
-      const master = lay ? lay.master : mRel ? await loadMaster(mRel.target) : null;
+      const sr = input.readLinks(sp);
+      const layRel = Object.values(sr).find((r) => K.relKind(r) === 'slideLayout');
+      const lay = layRel ? await loadLayout(layRel.part) : null;
+      const mRel = Object.values(presRels).find((r) => K.relKind(r) === 'slideMaster');
+      const master = lay ? lay.master : mRel ? await loadMaster(mRel.part) : null;
       if (!master) throw new Error('slide has no master');
       /* a slide with colours of its own (a theme override, as PowerPoint writes for a slide whose colour scheme
          differs from its master's, and for every such slide of a 97-2003 file it converts) */
       let themeOverride = null;
-      const tovRel = Object.values(sr).find((r) => r.type === 'themeOverride' && !r.external);
+      const tovRel = Object.values(sr).find((r) => K.relKind(r) === 'themeOverride' && !r.external);
       if (tovRel) {
-        try { const tx = await xml(tovRel.target); if (tx && desc(tx, 'clrScheme')) themeOverride = (await loadTheme(tovRel.target)).colors; } catch (e) { /* the master's colours */ }
+        try { const tx = await xml(tovRel.part); if (tx && desc(tx, 'clrScheme')) themeOverride = (await loadTheme(tovRel.part)).colors; } catch (e) { /* the master's colours */ }
       }
       const design = themeOverride ? Object.assign({}, master.design, { colors: Object.assign(L.dict(master.design.colors), themeOverride) }) : master.design;
       const ctx = mkCtx(sp, sr, design, master.theme);
@@ -1647,15 +1601,15 @@
           let sh = pic ? await shapeFrom(pic, ctx, {}) : null;
           if (!sh && at(c, 'spid')) {
             /* the 2007 form: the preview lives in the legacy VML drawing */
-            const vr = Object.values(ctx.rels).find((r) => r.type === 'vmlDrawing' && !r.external);
-            const vml = vr ? await getText(vr.target) : null;
+            const vr = Object.values(ctx.rels).find((r) => K.relKind(r) === 'vmlDrawing' && !r.external);
+            const vml = vr ? await getText(vr.part) : null;
             const m = vml && new RegExp('<v:shape\\b[^>]*\\b(?:o:spid|id)=["\']_x0000_s' + String(at(c, 'spid')).replace(/[^\w]/g, '') + '["\'][\\s\\S]*?</v:shape>').exec(vml);
             const im = m && /<v:imagedata\b[^>]*o:relid=["']([^"']+)["']/.exec(m[0]);
             const st = m && /style=(["'])(.*?)\1/.exec(m[0]);
             if (im && st) {
-              const vrels = await rels(vr.target);
+              const vrels = input.readLinks(vr.part);
               const r = vrels[im[1]];
-              const mid = r && !r.external ? await loadMedia(r.target) : null;
+              const mid = r && !r.external ? await loadMedia(r.part) : null;
               const css = L.dict(); st[2].split(';').forEach((kv) => { const [k, v] = kv.split(':'); if (k && v) css[k.trim()] = v.trim(); });
               const ptv = (v) => (/pt$/.test(v) ? parseFloat(v) : /in$/.test(v) ? parseFloat(v) * 72 : /px$/.test(v) ? parseFloat(v) * 0.75 : parseFloat(v) || 0);
               if (mid) sh = { id: L.uid('s'), name: at(c, 'name') || 'Control', type: 'image', geom: 'rect', media: mid, x: ptv(css['margin-left'] || css.left), y: ptv(css['margin-top'] || css.top), w: ptv(css.width), h: ptv(css.height), rot: 0, crop: { l: 0, t: 0, r: 0, b: 0 }, line: { t: 'none' }, lockAspect: true, img: {} };
@@ -1672,14 +1626,14 @@
       await finalizeMedia(ctx, slide);
       /* slide-level text that is a dt/ftr/sldNum placeholder stays as shapes */
       /* notes */
-      const nr = Object.values(sr).find((r) => r.type === 'notesSlide');
+      const nr = Object.values(sr).find((r) => K.relKind(r) === 'notesSlide');
       if (nr) {
-        const nx = await xml(nr.target);
+        const nx = await xml(nr.part);
         if (nx) {
           const body = kids(desc(nx, 'spTree')).find((s) => { const ph = phOf(s); return ph && (ph.type === 'body' || (ph.type === 'obj' && ph.idx === 1)); });
           const tb = body && kid(body, 'txBody');
           if (tb) {
-            const nc = mkCtx(nr.target, await rels(nr.target), design, master.theme);
+            const nc = mkCtx(nr.part, input.readLinks(nr.part), design, master.theme);
             nc.notes = true;
             slide.notesTx = { ps: paragraphs(tb, nc) };
             slide.notesTx.ps.forEach((p, i) => { p.noteIndex = i; p.noteText = L.txt.paraText(p); });
@@ -1693,7 +1647,7 @@
       try { slide.anims = timingFrom(kid(sx, 'timing'), slide); } catch (e) { console.warn('timing skipped', e); slide.anims = []; }
       if (original(sp)) L.preserve.slide(slide, original(sp).tree, pkg, sp, at(sourceSlide.el, 'id'), sx);
       if (lay && design.keep) design.keep.layouts[slide.layout + (slide.lkey ? '|' + slide.lkey : '')] = lay.path;
-      if (nr && slide.keep) slide.keep.notes = { part: nr.target, text: slide.notes };
+      if (nr && slide.keep) slide.keep.notes = { part: nr.part, text: slide.notes };
       pathToId.set(sp, slide.id);
       pres.slides.push(slide);
       } catch (e) {
@@ -1703,13 +1657,13 @@
       }
     }
     // Unused masters and layouts are still part of the document's design library.
-    for (const ref of Object.values(presRels).filter(r => r.type === 'slideMaster')) {
+    for (const ref of Object.values(presRels).filter(r => K.relKind(r) === 'slideMaster')) {
       try {
-        const master = await loadMaster(ref.target);
-        for (const rel of Object.values(master.mr).filter(r => r.type === 'slideLayout')) {
-          try { await loadLayout(rel.target); } catch (_) { damaged.push(rel.target); }
+        const master = await loadMaster(ref.part);
+        for (const rel of Object.values(master.mr).filter(r => K.relKind(r) === 'slideLayout')) {
+          try { await loadLayout(rel.part); } catch (_) { damaged.push(rel.part); }
         }
-      } catch (_) { damaged.push(ref.target); }
+      } catch (_) { damaged.push(ref.part); }
     }
     for (const layout of layouts.values()) {
       const key = LAYOUT_MAP[layout.type] || (layout.phs.some(p => p.ph.type === 'ctrTitle') ? 'title' : layout.phs.some(p => p.ph.type === 'title') ? (layout.phs.length > 1 ? 'text' : 'titleOnly') : 'blank');
