@@ -47,7 +47,20 @@ async function exerciseCast() {
           throw new Error('The decoded TV picture contains the sender’s cast bar');
       }
       const center = 4 * (c.width * (c.height / 2) + c.width / 2);
-      return Array.from(pixels.slice(center, center + 3));
+      const rgb = Array.from(pixels.slice(center, center + 3));
+      if (app === 'lectern') {
+        // Each test slide is covered with one solid colour. A shrunken slide
+        // can still cover the centre, so check all four corners inside the bars.
+        const k = Math.min(c.width / L.pres.W, c.height / L.pres.H);
+        const dx = Math.round((c.width - L.pres.W * k) / 2) + 3;
+        const dy = Math.round((c.height - L.pres.H * k) / 2) + 3;
+        for (const y of [dy, c.height - 1 - dy]) for (const x of [dx, c.width - 1 - dx]) {
+          const pixel = 4 * (c.width * y + x);
+          if (rgb.some((v, i) => Math.abs(pixels[pixel + i] - v) > 24))
+            throw new Error('Cast slide does not fill the fitted frame at ' + x + ',' + y);
+        }
+      }
+      return rgb;
     } finally { if (decoder.state !== 'closed') decoder.close(); }
   };
   async function sample() {
@@ -78,6 +91,7 @@ async function exerciseCast() {
   if (document.querySelectorAll('.dlg select').length !== 1) throw new Error('Expected only the TV selector');
   document.querySelector('.dlg .primary').click();
   await wait(() => stubCast.plays === 1 && !document.querySelector('.dlg'));
+  if (stubCast.directFps !== 6) throw new Error('Expected direct streaming at 6 fps');
   checkBar(false);
   // A private overlay covers the sender. The TV must still see the document underneath it.
   const privateUI = cover(document.body, '#ff00ff');
@@ -134,5 +148,17 @@ async function exerciseCast() {
     throw new Error(app + ' unexpected cast output ' + JSON.stringify(result));
   await VO.settings.kept();
   if (VO.settings.get('vibeoffice.castTV') !== 'tv-1') throw new Error('Last TV was not saved');
+  if (app === 'lectern') {
+    L.ui.exec('castTV');
+    await wait(() => document.querySelector('#cast-tv')?.options.length);
+    document.querySelector('#cast-direct').click();
+    document.querySelector('.dlg .primary').click();
+    await wait(() => stubCast.plays === 2 && !document.querySelector('.dlg'));
+    if (stubCast.directFps != null) throw new Error('Expected HLS after clearing Direct stream');
+    bar().click();
+    document.querySelector('.dlg .primary').click();
+    await wait(() => stubCast.stops === 2);
+    if (VO.settings.get('vibeoffice.castDirect') !== 'false') throw new Error('HLS choice not saved');
+  }
   return app;
 }

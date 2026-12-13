@@ -1,4 +1,4 @@
-use crate::session::{FrameSink, Missing, StreamConfig, Timeline};
+use crate::session::{FrameSink, Missing, StreamConfig, Timeline, PART_WINDOW};
 use axum::{
     body::Body,
     extract::{ConnectInfo, Path, Query, State},
@@ -29,7 +29,7 @@ struct Hub {
     playlists: Mutex<HashMap<IpAddr, u64>>,
     clients: Arc<Semaphore>,
     requested: watch::Sender<bool>,
-    hls_type: String,
+    media_type: String,
 }
 
 /// A single cast session. Dropping this owner closes the listener and wakes outstanding requests.
@@ -46,12 +46,17 @@ impl MediaServer {
     }
 
     pub async fn bind_with_config(address: SocketAddr, config: StreamConfig) -> io::Result<Self> {
-        Self::bind_types(address, "application/vnd.apple.mpegurl", config).await
+        let mime = if config.direct {
+            "video/mp2t"
+        } else {
+            "application/vnd.apple.mpegurl"
+        };
+        Self::bind_types(address, mime, config).await
     }
 
     pub(crate) async fn bind_types(
         address: SocketAddr,
-        hls_type: &str,
+        media_type: &str,
         config: StreamConfig,
     ) -> io::Result<Self> {
         if address.ip().is_unspecified() {
@@ -68,7 +73,7 @@ impl MediaServer {
             playlists: Mutex::new(HashMap::new()),
             clients: Arc::new(Semaphore::new(32)),
             requested: watch::channel(false).0,
-            hls_type: hls_type.to_owned(),
+            media_type: media_type.to_owned(),
         });
         let files = Router::new()
             .route("/{name}", get(media))
@@ -95,6 +100,14 @@ impl MediaServer {
     pub fn playlist_url(&self) -> String {
         format!("{}/live.m3u8", self.base)
     }
+    /// The URL to hand to the player for the chosen transport.
+    pub fn media_url(&self) -> String {
+        if self.hub.timeline.config.direct {
+            format!("{}/live.ts", self.base)
+        } else {
+            self.playlist_url()
+        }
+    }
     pub fn session_id(&self) -> &str {
         self.base.rsplit('/').next().unwrap()
     }
@@ -115,8 +128,8 @@ impl MediaServer {
     pub fn frames(&self) -> FrameSink {
         FrameSink(self.hub.timeline.clone())
     }
-    pub(crate) fn hls_type(&self) -> &str {
-        &self.hub.hls_type
+    pub(crate) fn media_type(&self) -> &str {
+        &self.hub.media_type
     }
 }
 
@@ -133,6 +146,8 @@ impl Drop for MediaServer {
 struct PlaylistQuery {
     #[serde(rename = "_HLS_msn")]
     msn: Option<u64>,
+    #[serde(rename = "_HLS_part")]
+    part: Option<u64>,
 }
 
 fn empty(status: StatusCode) -> Reply {
@@ -168,8 +183,17 @@ async fn media(
     query: Result<Query<PlaylistQuery>, axum::extract::rejection::QueryRejection>,
     headers: HeaderMap,
 ) -> Reply {
-    let seq = name.strip_suffix(".ts").and_then(|s| s.parse::<u64>().ok());
-    if name != "live.m3u8" && seq.is_none() {
+    // The part and its parent share bytes, deadlines, range handling and retries.
+    let seq = name.strip_suffix(".ts").and_then(|stem| {
+        let number = if hub.timeline.single_picture_parts() {
+            stem.strip_suffix(".part").unwrap_or(stem)
+        } else {
+            stem
+        };
+        number.parse::<u64>().ok()
+    });
+    let direct = hub.timeline.config.direct;
+    if (direct && name != "live.ts") || (!direct && name != "live.m3u8" && seq.is_none()) {
         return empty(StatusCode::NOT_FOUND);
     }
     hub.requested.send_if_modified(|seen| {
@@ -177,18 +201,57 @@ async fn media(
         *seen = true;
         first
     });
+    if direct {
+        return live(hub);
+    }
     if let Some(seq) = seq {
         return segment(hub, seq, &headers);
     }
     match query {
-        Ok(Query(q)) => playlist(hub, peer.ip(), q.msn),
+        Ok(Query(q)) => playlist(hub, peer.ip(), q),
         Err(_) => empty(StatusCode::BAD_REQUEST),
     }
 }
 
-fn playlist(hub: Arc<Hub>, peer: IpAddr, msn: Option<u64>) -> Reply {
-    let response = builder(&hub.hls_type, "no-store");
+// Start each connection with the most recent IDR. A reader then gets one
+// picture at a time with continuous PTS and TS counters, without polling HLS.
+fn live(hub: Arc<Hub>) -> Reply {
+    let Ok(permit) = hub.clients.clone().try_acquire_owned() else {
+        return empty(StatusCode::SERVICE_UNAVAILABLE);
+    };
+    let response = builder(&hub.media_type, "no-store").header(header::ACCEPT_RANGES, "none");
+    let stream = async_stream::try_stream! {
+        let _permit = permit;
+        let mut seq = hub.timeline.latest().unwrap_or(0);
+        loop {
+            let deadline = Instant::now() + Duration::from_secs(15);
+            match hub.timeline.wait(seq, deadline).await {
+                Ok(frame) => {
+                    seq += 1;
+                    yield frame.bytes;
+                }
+                Err(Missing::Closed) => break,
+                Err(reason) => Err(io_error(reason))?,
+            }
+        }
+    };
+    response.body(body(stream)).unwrap()
+}
+
+fn playlist(hub: Arc<Hub>, peer: IpAddr, query: PlaylistQuery) -> Reply {
+    let response = builder(&hub.media_type, "no-store");
     let latest = hub.timeline.latest();
+    let msn = if let Some(part) = query.part.filter(|_| hub.timeline.single_picture_parts()) {
+        // Part zero completes the parent. A request past its last part
+        // blocks on part zero of the following segment (HLS 2nd ed. 6.2.5.2).
+        let target = query.msn.and_then(|n| n.checked_add(u64::from(part > 0)));
+        if target.is_none() || part > PART_WINDOW {
+            return empty(StatusCode::BAD_REQUEST);
+        }
+        target
+    } else {
+        query.msn
+    };
     let target = match msn {
         Some(seq) => {
             if matches!(hub.timeline.lookup(seq), Err(Missing::Future)) {

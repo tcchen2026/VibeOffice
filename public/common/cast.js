@@ -7,6 +7,7 @@
   ui.cmd('castTV', { label: L.N('Cast to TV...'), icon: 'cast', checked: () => !!active, run: host ? choose : offerDesktop });
   if (!host) return;
   const video = { width: 1280, height: 720, fps: 2 };
+  const directFps = 6;
   // Mount the empty live region before playback so its first message is announced.
   const editor = document.getElementById('app');
   const castStatus = h('div', { class: 'cast-status', role: 'status', 'aria-atomic': 'true' });
@@ -35,7 +36,7 @@
 
   // A view supplies its viewport and ordered document layers in screen coordinates.
   // Canvas layers can be copied directly. Snapshot DOM layers while their styles and
-  // animations are live, then draw a self-contained SVG at the output resolution.
+  // animations are live, then fit the snapshot just like a canvas layer.
   const properties = (
     'display position top right bottom left z-index box-sizing width height min-width max-width min-height max-height ' +
     'margin padding border border-radius border-collapse border-spacing table-layout vertical-align ' +
@@ -72,7 +73,7 @@
       return media.get(url.href);
     }
 
-    async function picture(source, w, height, crop, pixelWidth, pixelHeight) {
+    async function picture(source, w, height) {
       const pending = [], fonts = new Set();
       function copy(node) {
         if (node.nodeType !== Node.ELEMENT_NODE) return node.cloneNode(false);
@@ -121,8 +122,11 @@
       const fontCSS = fontCache.get(families);
       await Promise.all(pending);
       const markup = serializer.serializeToString(clone);
-      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + pixelWidth + '" height="' + pixelHeight
-        + '" viewBox="' + crop.join(' ') + '" preserveAspectRatio="none"><foreignObject width="' + w + '" height="' + height + '">'
+      // WebKit can paint positioned foreignObject descendants at their original
+      // size despite a scaled viewBox. Keep the SVG in layout pixels and let the
+      // destination canvas do all scaling and clipping.
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + height
+        + '"><foreignObject width="' + w + '" height="' + height + '">'
         + '<div xmlns="http://www.w3.org/1999/xhtml"><style>' + (await fontCSS) + '</style>' + markup + '</div></foreignObject></svg>';
       return L.loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
     }
@@ -148,21 +152,15 @@
           if (!el) continue;
           const r = el.getBoundingClientRect();
           if (!r.width || !r.height || r.right <= box.left || r.left >= box.right || r.bottom <= box.top || r.top >= box.bottom) continue;
-          if (el instanceof HTMLCanvasElement) {
-            ctx.drawImage(el, r.left - box.left, r.top - box.top, r.width, r.height);
-            continue;
+          let img = el;
+          if (!(el instanceof HTMLCanvasElement)) {
+            const w = el.offsetWidth || r.width, h = el.offsetHeight || r.height;
+            const reusable = !el.querySelector('canvas,video') && !el.getAnimations?.({ subtree: true }).some(a => a.playState === 'running');
+            const prior = reusable && version === revision && previous.get(el);
+            img = prior?.w === w && prior.h === h ? prior.img : await picture(el, w, h);
+            if (reusable && version === revision) cached.set(el, { w, h, img });
           }
-          const left = Math.max(r.left, box.left), top = Math.max(r.top, box.top);
-          const width = Math.min(r.right, box.right) - left, height = Math.min(r.bottom, box.bottom) - top;
-          const w = el.offsetWidth || r.width, h = el.offsetHeight || r.height;
-          const crop = [(left - r.left) * w / r.width, (top - r.top) * h / r.height, width * w / r.width, height * h / r.height];
-          const pw = Math.max(1, Math.ceil(width * k)), ph = Math.max(1, Math.ceil(height * k));
-          const key = [w, h, pw, ph, ...crop].join(',');
-          const reusable = !el.querySelector('canvas,video') && !el.getAnimations?.({ subtree: true }).some(a => a.playState === 'running');
-          const prior = reusable && version === revision && previous.get(el);
-          const img = prior?.key === key ? prior.img : await picture(el, w, h, crop, pw, ph);
-          if (reusable && version === revision) cached.set(el, { key, img });
-          ctx.drawImage(img, left - box.left, top - box.top, width, height);
+          ctx.drawImage(img, r.left - box.left, r.top - box.top, r.width, r.height);
         }
       } finally { ctx.restore(); }
     }
@@ -252,10 +250,13 @@
       return;
     }
     const tv = h('select', { id: 'cast-tv' });
+    const direct = h('input', { type: 'checkbox', id: 'cast-direct', checked: host.direct && VO.settings.get('vibeoffice.castDirect') !== 'false' });
     const mac = VO.host.platform === 'macos';
     const status = h('div', { role: 'status' });
     const accessHelp = mac ? h('div', { hidden: true, text: L.t('On macOS 15 or later, check VibeOffice in System Settings → Privacy & Security → Local Network, then choose Search again.') }) : null;
-    const body = h('div', { class: 'col' }, h('label', { for: 'cast-tv', text: L.t('TV') }), tv, status, accessHelp);
+    const body = h('div', { class: 'col' }, h('label', { for: 'cast-tv', text: L.t('TV') }), tv,
+      host.direct ? h('label', { for: 'cast-direct' }, direct, L.t('Direct stream (MPEG-TS)')) : null,
+      status, accessHelp);
     const preferred = VO.settings.get('vibeoffice.castTV');
     let selectionChanged = false;
     tv.addEventListener('change', () => { selectionChanged = true; });
@@ -295,7 +296,8 @@
       try {
         // Check the actual output configuration before discovery can request LAN access.
         const sdk = window.DLNAnything;
-        if (!supported) supported = sdk?.isSupported ? await sdk.isSupported(video) : !!(sdk && window.VideoEncoder && window.VideoFrame);
+        const format = direct.checked ? { ...video, fps: directFps } : video;
+        if (!supported) supported = sdk?.isSupported ? await sdk.isSupported(format) : !!(sdk && window.VideoEncoder && window.VideoFrame);
         if (!d.el.isConnected) return;
         if (!supported) { status.textContent = L.t('This webview cannot encode H.264 for casting.'); return; }
         retryOnFocus = mac;
@@ -369,18 +371,19 @@
       if (connecting || !tv.value) return;
       const id = tv.value;
       connecting = true;
-      d.buttons[0].disabled = d.buttons[1].disabled = tv.disabled = true;
+      d.buttons[0].disabled = d.buttons[1].disabled = tv.disabled = direct.disabled = true;
       status.textContent = L.t('Starting cast...');
       let session;
       try {
-        const key = await host.prepare(id);
+        const fps = direct.checked ? directFps : video.fps;
+        const key = await host.prepare(id, direct.checked ? fps : undefined);
         session = { key, name: tv.selectedOptions[0].text, capture: null };
         const canvas = document.createElement('canvas');
         canvas.width = video.width; canvas.height = video.height;
         if (!d.el.isConnected) { await host.stop(key); return; }
         active = session;
         session.painter = framePainter();
-        session.capture = await DLNAnything.startCanvas(canvas, { fps: video.fps, beforeFrame: session.painter.paint,
+        session.capture = await DLNAnything.startCanvas(canvas, { fps, independent: direct.checked, beforeFrame: session.painter.paint,
           sendFrame: bytes => host.frame(key, bytes), onError(e) {
             if (active !== session) return;
             stop(session).catch(() => {});
@@ -393,14 +396,17 @@
         if (active !== session) return;
         if (!d.el.isConnected) { await stop(session); return; }
         VO.settings.set('vibeoffice.castTV', id);
+        if (host.direct) VO.settings.set('vibeoffice.castDirect', direct.checked);
         showBar(session, d);
         await waitForTV(session);
       } catch (e) {
         if (session) await stop(session).catch(() => {});
         const pictureError = session && !session.capture && L.t('VibeOffice could not prepare the document picture. Try casting again.');
-        status.textContent = errorMessage(e, pictureError);
+        status.textContent = direct.checked && e?.kind === 'refused'
+          ? L.t('The TV declined to play this stream. Clear Direct stream (MPEG-TS) to try HLS.')
+          : errorMessage(e, pictureError);
         connecting = false;
-        d.buttons[0].disabled = d.buttons[1].disabled = tv.disabled = false;
+        d.buttons[0].disabled = d.buttons[1].disabled = tv.disabled = direct.disabled = false;
       }
     }
     scan();

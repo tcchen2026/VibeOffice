@@ -44,7 +44,7 @@
   if (/[?&]lite\b/.test(location.search)) sessionStorage.stubLite = '1';
   const lite = !!sessionStorage.stubLite;
   // ?sandboxed: the Mac App Sandbox, where a refused save may ask for the file's folder (host_allow_access)
-  window.__VO_HOST__ = Object.freeze({ platform: lite ? 'linux' : appStore ? 'macos' : 'windows', version: /[?&]cast\b/.test(location.search) ? 6 : 1, appVersion, edition: lite ? 'lite' : appStore ? 'appstore' : 'direct',
+  window.__VO_HOST__ = Object.freeze({ platform: lite ? 'linux' : appStore ? 'macos' : 'windows', version: /[?&]cast\b/.test(location.search) ? 7 : 1, appVersion, edition: lite ? 'lite' : appStore ? 'appstore' : 'direct',
     sandboxed: /[?&]sandboxed\b/.test(location.search),
     updates: updates || '/updater/current.json', whatsnew: ask ? json(news) : '/updater/whatsnew.json' });
   // the commands each kind of window may call (desktop/permissions/host.toml, desktop/capabilities/); the licences
@@ -105,7 +105,9 @@
       if (cmd === 'host_cast_scan') return { devices: [{ id: 'tv-1', name: 'Office TV' }], done: true };
       if (cmd === 'host_cast_prepare') {
         if (cast.key || args.id !== 'tv-1') throw 'Unknown or busy TV';
-        if (Object.keys(args).length !== 1) throw 'Expected only a TV id';
+        if (Object.keys(args).some(k => k !== 'id' && k !== 'directFps') ||
+            (args.directFps != null && args.directFps !== 6)) throw 'Unexpected casting options';
+        cast.directFps = args.directFps;
         return cast.key = 'session-1';
       }
       if (cmd === 'host_cast_frame') {

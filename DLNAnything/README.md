@@ -1,6 +1,6 @@
 # DLNAnything
 
-Cast a canvas from a native app to a UPnP AV/DLNA MediaRenderer on the same network. A vanilla JavaScript producer encodes H.264 with WebCodecs. A Rust library serves the pictures as an HLS playlist with MPEG-TS segments. The receiver gets one URL and one Play command per cast. Scrolling, editing and changing slides only update the video.
+Cast a canvas from a native app to a UPnP AV/DLNA MediaRenderer on the same network. A vanilla JavaScript producer encodes H.264 with WebCodecs. A Rust library serves the pictures as a continuous MPEG-TS response or an HLS playlist with MPEG-TS segments. The receiver gets one URL and one Play command per cast. Scrolling, editing and changing slides only update the video.
 
 ## Embed in a native app
 
@@ -31,8 +31,8 @@ async fn start(tv: &Renderer, server: &MediaServer) -> io::Result<()> {
 - Inject `dlnanything::CANVAS_JS` into your native webview, or load the same classic script from `web/canvas.js`. In a secure context, call `await DLNAnything.isSupported({width, height, fps})` to check the encoder before requesting local network access. The producer accepts both WebCodecs H.264 formats and delivers Annex B to the host.
 - Bridge each binary `sendFrame` call to `server.frames().push_annex_b(bytes)`. Retain the server for the cast and propagate a failed push back to the producer. Capture order is decode order.
 - Start capture before calling `play`. The producer resolves after its first encoded picture reaches the host. For a multi-picture segment the server can accept a receiver request while the remaining pictures arrive.
-- To attach a local player during development, bind a specific address with `MediaServer::bind_with_config` and read `playlist_url()`.
-- After Play, `server.wait_for_request(timeout).await` tells you whether the receiver has requested the playlist or a segment. It includes HEAD and remembers requests that arrived before Play returned.
+- To attach a local player during development, bind a specific address with `MediaServer::bind_with_config` and read `media_url()`.
+- After Play, `server.wait_for_request(timeout).await` tells you whether the receiver has requested the direct stream, the playlist or a segment. It includes HEAD and remembers requests that arrived before Play returned.
 - When the user ends a cast, stop the producer, call `tv.stop().await` and drop the server. Dropping the server also wakes waiting readers and invalidates existing frame handles.
 
 On macOS, set `NSLocalNetworkUsageDescription` in the host app’s Info.plist. A sandboxed host needs the outgoing and incoming network entitlements for discovery, playback control and serving the stream. macOS 15 and later can prompt on the first discovery packet and reject that packet while the user decides. Let the user search again after granting access. [Apple’s local network privacy guide](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)
@@ -52,7 +52,11 @@ await host.stop(session);
 
 An existing canvas can keep drawing on its own schedule. To render a document on demand, pass an async `beforeFrame(canvas)` callback. Optional `width` and `height` fix the encoded size and fit a resized source into it. Optional `codec` and `bitrate` configure the encoder. A rejected startup reports an unsupported encoder or a failed first frame. Later failures call `onError` and resolve `capture.finished` with the error.
 
-## Frame rate and segmentation
+## Direct MPEG-TS
+
+For a direct stream, pass `StreamConfig::direct(6)?` to `media_server_with_config` and use `fps: 6, independent: true` with `startCanvas`. Every frame includes the parameter sets and an IDR. The TV opens `live.ts` once. Each connection starts with the latest released picture and receives new pictures as they become due. The server advertises `video/mp2t` or `video/mpeg` according to the renderer’s advertised formats. Stopping the cast closes the response. A stalled producer times out after 15 seconds.
+
+## HLS frame rate and segmentation
 
 Set the same integer rate from 2 to 30 on the producer and the Rust session. Both default to 2. Each segment begins with SPS, PPS and an IDR and can be decoded on its own. Later pictures in the segment can use inter-frame prediction. Pictures are paced even when the canvas has not changed.
 
@@ -73,10 +77,19 @@ The playlist advertises complete, released segments. A client’s first ordinary
 
 A TV chooses its own startup and playback buffers. Approximately two seconds of glass-to-glass latency is a target for hardware testing.
 
+### Experimental live offsets
+
+The optional Cargo feature `experimental-ll-hls` changes the 2 fps playlist only. It sets `EXT-X-START` to one second before the end with `PRECISE=YES`, `PART-HOLD-BACK` to 1 second and `HOLD-BACK` to 3 seconds. These are alternative player hints. The server adds no sleep. The start offset deliberately leaves less headroom than the [usual three target durations](https://www.rfc-editor.org/rfc/rfc8216.html#section-4.3.5.2) to test interactive use. This can increase stalls.
+
+Each 500 ms IDR is both a complete segment and one independently decodable part. The last six parts have `EXT-X-PART` entries. A preload hint points to the next picture. The two URLs for a picture share the same MPEG-TS bytes and release time. A blocking reload with `_HLS_msn=N&_HLS_part=0` waits for picture N. Part 1 advances to the next picture. Higher frame rates keep their original full segments.
+
+The server uses HTTP/1.1. It does not meet the [Low-Latency HLS transport profile](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#appendix-B). Receivers may fall back to full segments. On macOS, AVPlayer reported error -15410 and continued playback with higher latency, so the feature is off by default.
+
 ## Checks
 
 ```sh
 cargo test
+cargo test --features experimental-ll-hls
 node --test tests/canvas.test.mjs
 ```
 

@@ -39,6 +39,59 @@ fn media_url(server: &MediaServer, path: &str) -> String {
     server.playlist_url().replace("live.m3u8", path)
 }
 
+#[cfg(feature = "experimental-ll-hls")]
+#[tokio::test]
+async fn live_canvas_advertises_playback_offsets_and_serves_the_hinted_picture() {
+    let server = MediaServer::bind("127.0.0.1:0".parse().unwrap())
+        .await
+        .unwrap();
+    let client = client();
+    let list = server.playlist_url();
+    let sink = server.frames();
+    let key = pictures()[0];
+    sink.push_annex_b(key).unwrap();
+    let initial = headers(&client, &list).await.text().await.unwrap();
+    assert!(initial.contains("#EXT-X-START:TIME-OFFSET=-1.0,PRECISE=YES\n"));
+    assert!(initial.contains("#EXT-X-PART-INF:PART-TARGET=0.5\n"));
+    assert!(initial
+        .contains("#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,HOLD-BACK=3.0,PART-HOLD-BACK=1.0\n"));
+    assert!(initial.contains(
+        "#EXT-X-PART:DURATION=0.500000,URI=\"0.part.ts\",INDEPENDENT=YES\n#EXTINF:0.500000,\n0.ts\n"
+    ));
+    assert!(initial.ends_with("#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"1.part.ts\"\n"));
+    assert!(!initial.contains("#EXT-X-ENDLIST"));
+
+    // One independently decodable picture per segment. Part 1 rolls over to the
+    // next segment's part 0. Both the reload and preload must wait for that frame.
+    let mut reload = headers(&client, &format!("{list}?_HLS_msn=0&_HLS_part=1")).await;
+    let mut preload = headers(&client, &media_url(&server, "1.part.ts")).await;
+    let quiet = Duration::from_millis(60);
+    let (a, b) = tokio::join!(
+        timeout(quiet, reload.chunk()),
+        timeout(quiet, preload.chunk())
+    );
+    assert!(a.is_err() && b.is_err());
+    sink.push_annex_b(key).unwrap();
+    let (manifest, part) = tokio::join!(reload.text(), preload.bytes());
+    let manifest = manifest.unwrap();
+    assert!(manifest.contains("URI=\"1.part.ts\",INDEPENDENT=YES"));
+    assert!(manifest.ends_with("#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"2.part.ts\"\n"));
+    let complete = headers(&client, &media_url(&server, "1.ts")).await;
+    let bytes = complete.bytes().await.unwrap();
+    assert_eq!(part.unwrap(), bytes);
+    assert_eq!(presentation_times(&bytes), [54000]);
+    let current = headers(&client, &format!("{list}?_HLS_msn=1&_HLS_part=0")).await;
+    assert_eq!(current.text().await.unwrap(), manifest);
+    for query in [
+        "_HLS_part=0",
+        "_HLS_msn=1&_HLS_part=99",
+        "_HLS_msn=18446744073709551615&_HLS_part=1",
+    ] {
+        let response = client.get(format!("{list}?{query}")).send().await.unwrap();
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+    }
+}
+
 #[tokio::test]
 async fn http_flushes_headers_and_releases_both_resources_only_when_ready_and_due() {
     let server = MediaServer::bind("127.0.0.1:0".parse().unwrap())
@@ -75,6 +128,12 @@ async fn http_flushes_headers_and_releases_both_resources_only_when_ready_and_du
     assert_eq!(sink.push_annex_b(key).unwrap(), 0);
     let manifest = initial.text().await.unwrap();
     assert!(manifest.contains("#EXTINF:0.500000,\n0.ts"));
+    if !cfg!(feature = "experimental-ll-hls") {
+        assert!(!manifest.contains("#EXT-X-START"));
+        assert!(!manifest.contains("#EXT-X-PART"));
+        assert!(!manifest.contains("HOLD-BACK"));
+        assert!(!manifest.contains("#EXT-X-PRELOAD-HINT"));
+    }
     let first_ts = segment.bytes().await.unwrap();
     assert_eq!(presentation_times(&first_ts), [9000]);
     let plain_url = media_url(&server, "1.ts");
@@ -314,11 +373,10 @@ async fn an_odd_frame_rate_completes_whole_pictures_before_publishing() {
         .await
         .is_err());
     sink.push_annex_b(frames[1]).unwrap();
-    assert!(list
-        .text()
-        .await
-        .unwrap()
-        .contains("#EXTINF:0.666667,\n0.ts"));
+    let manifest = list.text().await.unwrap();
+    assert!(manifest.contains("#EXTINF:0.666667,\n0.ts"));
+    assert!(!manifest.contains("#EXT-X-PART"));
+    assert!(!manifest.contains("PART-HOLD-BACK"));
     assert!(sink.push_annex_b(frames[2]).is_err());
     assert_eq!(sink.push_annex_b(frames[15]).unwrap(), 1);
     assert!(client
@@ -330,6 +388,59 @@ async fn an_odd_frame_rate_completes_whole_pictures_before_publishing() {
         .await
         .unwrap()
         .contains("#EXTINF:0.333333,\n1.ts"));
+}
+
+#[tokio::test]
+async fn direct_stream_joins_the_latest_picture_and_keeps_one_response_until_stop() {
+    let server = MediaServer::bind_with_config(
+        "127.0.0.1:0".parse().unwrap(),
+        StreamConfig::direct(6).unwrap(),
+    )
+    .await
+    .unwrap();
+    let client = client();
+    let url = server.media_url();
+    assert!(url.ends_with("/live.ts"));
+    assert_eq!(
+        client
+            .get(server.playlist_url())
+            .send()
+            .await
+            .unwrap()
+            .status(),
+        404
+    );
+    assert!(!server.wait_for_request(Duration::ZERO).await);
+    let sink = server.frames();
+    let key = pictures()[0];
+    sink.push_annex_b(key).unwrap();
+    sink.push_annex_b(key).unwrap();
+    sleep_until(Instant::now() + Duration::from_millis(200)).await;
+    let mut stream = headers(&client, &url).await;
+    assert!(server.wait_for_request(Duration::ZERO).await);
+    assert_eq!(stream.headers()["content-type"], "video/mp2t");
+    assert_eq!(stream.headers()["cache-control"], "no-store");
+    let first = stream.chunk().await.unwrap().unwrap();
+    assert_eq!(presentation_times(&first), [24000]);
+    assert!(timeout(Duration::from_millis(40), stream.chunk())
+        .await
+        .is_err());
+    assert!(sink.push_annex_b(pictures()[1]).is_err());
+    sink.push_annex_b(key).unwrap();
+    let second = timeout(Duration::from_secs(1), stream.chunk())
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+    let bytes = [first, second].concat();
+    assert_eq!(presentation_times(&bytes), [24000, 39000]);
+    decode_if_available(&bytes, 2);
+    drop(server);
+    assert!(timeout(Duration::from_secs(1), stream.chunk())
+        .await
+        .unwrap()
+        .unwrap()
+        .is_none());
 }
 
 #[tokio::test]
@@ -348,7 +459,7 @@ async fn renderer_sets_one_uri_and_plays_once_while_the_canvas_changes() {
       <service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><controlURL>/cm</controlURL></service>
       </serviceList></device></root>"#;
     const PROTOCOLS: &str = r#"<s:Envelope xmlns:s="urn:test"><s:Body><u:GetProtocolInfoResponse xmlns:u="urn:cm">
-      <Sink>http-get:*:application/x-mpegURL:*</Sink>
+      <Sink>http-get:*:application/x-mpegURL:*,http-get:*:video/mpeg:*</Sink>
       </u:GetProtocolInfoResponse></s:Body></s:Envelope>"#;
 
     let actions = Actions::default();
@@ -376,8 +487,17 @@ async fn renderer_sets_one_uri_and_plays_once_while_the_canvas_changes() {
         media.frames().push_annex_b(pictures()[0]).unwrap();
     }
     r.stop().await.unwrap();
+    let direct = r
+        .media_server_with_config(
+            &r.sink_protocols().await.unwrap(),
+            StreamConfig::direct(6).unwrap(),
+        )
+        .await
+        .unwrap();
+    r.play(&direct, "Live slides").await.unwrap();
+    r.stop().await.unwrap();
     let calls = actions.lock().unwrap();
-    assert_eq!(calls.len(), 3);
+    assert_eq!(calls.len(), 6);
     assert!(
         calls[0].0.ends_with("#SetAVTransportURI\"") && calls[0].1.contains(&media.playlist_url())
     );
@@ -386,6 +506,10 @@ async fn renderer_sets_one_uri_and_plays_once_while_the_canvas_changes() {
             && calls[0].1.contains("Slides &amp;amp; notes")
     );
     assert!(calls[1].0.ends_with("#Play\"") && calls[2].0.ends_with("#Stop\""));
+    assert!(
+        calls[3].1.contains(&direct.media_url()) && calls[3].1.contains("http-get:*:video/mpeg:*")
+    );
+    assert!(calls[4].0.ends_with("#Play\"") && calls[5].0.ends_with("#Stop\""));
     tv.abort();
 }
 

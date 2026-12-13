@@ -51,7 +51,7 @@ One interface between the pages and what runs them, so a page never asks which: 
 | `platform` | `'web'` | `'windows'`, `'macos'`, `'linux'` (Rust's `std::env::consts::OS`) |
 | `updates` | `true` (the page never checks) | `true`; `false` in the Mac App Store edition, which the store updates (the Start Center never reads `current.json`; old, it still shows Check for updates, for the App Store), and in the lite edition, which its package updates |
 | `lite` | `null` | `null`; the lite edition's `{ list, open, create, home, licenses, quit, show }` (`host_lite_*`: Lite edition, below) |
-| `version` | `0` | `host::VERSION`, raised when a command changes shape (6 added document casting) |
+| `version` | `0` | `host::VERSION`, raised when a command changes shape (6 added document casting, 7 adds the optional `directFps` argument to `host_cast_prepare`) |
 | `cast` | `null` | Document windows receive `scan`, `prepare`, `frame`, `play` and `stop`. The frame command accepts binary Annex B with the window’s session key. |
 | `onFiles(fn)` | `launchQueue` (the PWA's file handlers) | nothing: the native side opens the files the app is started with, or that another start (Windows) or Finder (macOS) hands over, each in a window of its own |
 | `openUrl(url)` | a new tab | `host_open_url`, from the Start Center: the update page and our GitHub only (Links, below), to the system (`ShellExecuteW`, `NSWorkspace openURL:`, `xdg-open`) |
@@ -255,7 +255,7 @@ Ctrl+P, Ctrl+F, Ctrl+S, the zoom keys); editing keys and the apps' own shortcuts
 
 ### Casting to a TV
 
-Choose **File ▸ Cast to TV** in Quire, Ledger or Lectern, or use the Cast button beside Print Preview on the Standard toolbar. Lectern also offers it in the Slide Show menu, the Paper 2016 Slide Show tab and the popup menu during a show. TVs appear as they answer searches on the computer’s private network interfaces. Select a TV and click **Cast** as soon as it appears. The picker remembers the last TV used across the three apps. The TV receives an HLS playlist. The desktop webview needs a working WebCodecs H.264 encoder.
+Choose **File ▸ Cast to TV** in Quire, Ledger or Lectern, or use the Cast button beside Print Preview on the Standard toolbar. Lectern also offers it in the Slide Show menu, the Paper 2016 Slide Show tab and the popup menu during a show. TVs appear as they answer searches on the computer’s private network interfaces. Select a TV and click **Cast** as soon as it appears. The picker remembers the last TV and stream choice across the three apps. **Direct stream (MPEG-TS)** starts checked. If the TV declines the stream or stays blank, stop casting, clear the checkbox and cast again to use HLS. The desktop webview needs a working WebCodecs H.264 encoder.
 
 Once the TV accepts Play, a red **Casting to TV Now** button appears at the top of the sending window. It stays on the presenter’s screen during a slide show. Click it, or focus it and press Enter or Space, to reopen the cast controls. Check **Freeze picture** to hold the last picture on the TV while editing privately. The button then reads **Casting to TV Now · Picture frozen**. Clear the checkbox to resume the live view. **Stop casting** ends the session and removes the button. Each new cast starts live.
 
@@ -265,11 +265,15 @@ If the Mac firewall asks whether VibeOffice may accept incoming connections, cho
 
 On Windows, Defender Firewall can prompt on the first cast. Allow VibeOffice on **Private** networks and set your home or office network to **Private**. A Private-only rule blocks the TV on a Public network. The per-user installer installs under the current account (HKCU) and cannot add a system firewall rule. [Windows Firewall settings](https://support.microsoft.com/en-us/windows/security/windows-security/firewall-and-network-protection-in-the-windows-security-app)
 
-After you choose **Cast**, the picker waits for the TV to open the HLS playlist or a segment. It closes on the first request. After ten seconds it shows network and firewall help. **Keep waiting** closes the picker and continues sending pictures. **Stop casting** ends the stream. TVs on a guest or isolated network may be unable to connect to the computer.
+After you choose **Cast**, the picker waits for the TV to request the direct stream, the HLS playlist or a segment. It closes on the first request. After ten seconds it shows network and firewall help. **Keep waiting** closes the picker and continues sending pictures. **Stop casting** ends the stream. TVs on a guest or isolated network may be unable to connect to the computer.
 
 Rust discovers MediaRenderers using SSDP, binds an ephemeral HTTP port on the interface that reaches the selected TV and sends its URL through AVTransport. Document pictures go to that local stream. The original file and application chrome stay on the sender. Each window owns its session. Closing or navigating the window releases it. The TV can continue reading the same URL through edits and slide changes.
 
-VibeOffice uses two pictures per second and one independently decodable picture per 500 ms segment. Early playlist and segment requests receive HTTP headers immediately, then wait for a complete segment and its deadline. The TV’s buffer determines the remaining delay. The reusable library also supports 2–30 fps. [DLNAnything](../DLNAnything/README.md)
+Both modes fit the document into 1280 × 720. Direct streaming uses six independently decodable pictures per second. Each connection starts with the latest released picture and stays open as the user edits or changes slides. HLS uses two pictures per second and one independently decodable picture per 500 ms segment. Early playlist and segment requests receive HTTP headers immediately, then wait for a complete segment and its deadline. The TV’s buffer determines the remaining delay. The reusable library also supports 2–30 fps. [DLNAnything](../DLNAnything/README.md)
+
+To compare HLS settings, clear **Direct stream (MPEG-TS)** and add `--features dlnanything/experimental-ll-hls` to the desktop Cargo build for each architecture. This keeps 1280 × 720 at 2 fps and the same DLNA media type. The [experimental playlist](../DLNAnything/README.md#experimental-live-offsets) suggests a start offset of −1 s, a part hold-back of 1 s and a segment hold-back of 3 s. HLS in normal builds keeps the full-segment playlist.
+
+On macOS 27.2.1, two builds served the same pre-encoded slide pictures to AVPlayer over loopback. The median time from publishing a changed picture to seeing it in decoded output (five changes per run) rose from 2.01 s to 2.52 s when joining at startup and from 2.31 s to 2.52 s when joining about five seconds later. AVPlayer reported that the HTTP transport did not meet its low-latency requirements. The measurement excludes document capture, encoding, Wi-Fi and the TV.
 
 ## Building
 

@@ -73,7 +73,7 @@
   // sendFrame receives exactly one Annex B access unit per call, in order.
   // Awaiting the transport applies backpressure to capture as well as IPC.
   async function startCanvas(canvas, { sendFrame, beforeFrame, onError, bitrate = 2500000,
-    codec, width, height, fps = defaultFps } = {}) {
+    codec, width, height, fps = defaultFps, independent = false } = {}) {
     const period = 1000 / fps;
     if (typeof sendFrame !== 'function') throw new TypeError('sendFrame is required');
     if (!canvas || !canvas.width || !canvas.height) throw new TypeError('A nonempty canvas is required');
@@ -116,7 +116,7 @@
       encoded = undefined;
       const timestamp = Math.round(index * 1000000 / fps);
       const duration = Math.round((index + 1) * 1000000 / fps) - timestamp;
-      keyFrame = index === 0 || Math.floor(index * 2 / fps) !== Math.floor((index - 1) * 2 / fps);
+      keyFrame = independent || index === 0 || Math.floor(index * 2 / fps) !== Math.floor((index - 1) * 2 / fps);
       const frame = new VideoFrame(source, { timestamp, duration });
       try { encoder.encode(frame, { keyFrame }); } finally { frame.close(); }
       await encoder.flush();

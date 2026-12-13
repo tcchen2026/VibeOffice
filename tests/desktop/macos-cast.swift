@@ -78,22 +78,24 @@ func script(_ name: String) -> String {
     }
 }
 
-let application = NSApplication.shared
-application.setActivationPolicy(.accessory)
-let config = WKWebViewConfiguration()
-config.websiteDataStore = .nonPersistent()
-config.setURLSchemeHandler(SuiteFiles(), forURLScheme: "tauri")
-for name in ["tests/desktop/host-stub.js", "DLNAnything/web/canvas.js"] {
-    config.userContentController.addUserScript(WKUserScript(source: script(name), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+MainActor.assumeIsolated {
+    let application = NSApplication.shared
+    application.setActivationPolicy(.accessory)
+    let config = WKWebViewConfiguration()
+    config.websiteDataStore = .nonPersistent()
+    config.setURLSchemeHandler(SuiteFiles(), forURLScheme: "tauri")
+    for name in ["tests/desktop/host-stub.js", "DLNAnything/web/canvas.js"] {
+        config.userContentController.addUserScript(WKUserScript(source: script(name), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+    let bounds = NSRect(x: 0, y: 0, width: 1280, height: 800)
+    let window = NSWindow(contentRect: bounds, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+    let view = WKWebView(frame: bounds, configuration: config)
+    let runner = Runner()
+    view.navigationDelegate = runner
+    window.contentView = view
+    window.makeKeyAndOrderFront(nil)
+    application.activate(ignoringOtherApps: true)
+    runner.next(view)
+    DispatchQueue.global().asyncAfter(deadline: .now() + 90) { fail("timed out waiting for WebKit") }
+    application.run()
 }
-let bounds = NSRect(x: 0, y: 0, width: 1280, height: 800)
-let window = NSWindow(contentRect: bounds, styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-let view = WKWebView(frame: bounds, configuration: config)
-let runner = Runner()
-view.navigationDelegate = runner
-window.contentView = view
-window.makeKeyAndOrderFront(nil)
-application.activate(ignoringOtherApps: true)
-runner.next(view)
-DispatchQueue.global().asyncAfter(deadline: .now() + 90) { fail("timed out waiting for WebKit") }
-application.run()

@@ -95,7 +95,8 @@
           since = devices.length;
         }
       },
-      prepare: id => call('host_cast_prepare', { id }),
+      direct: native.version >= 7,
+      prepare: (id, directFps) => call('host_cast_prepare', directFps && native.version >= 7 ? { id, directFps } : { id }),
       frame: (key, bytes) => call('host_cast_frame', bytes, { headers: { 'X-Cast-Session': key } }),
       play: key => call('host_cast_play', { key }),
       wait: key => call('host_cast_wait', { key }),

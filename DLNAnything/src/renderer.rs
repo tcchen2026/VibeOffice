@@ -293,13 +293,18 @@ impl Renderer {
             socket.connect(SocketAddr::new(self.peer, 1900)).await?;
             socket.local_addr()?.ip()
         };
-        MediaServer::bind_types(SocketAddr::new(local, 0), hls_type(protocols), config).await
+        MediaServer::bind_types(
+            SocketAddr::new(local, 0),
+            media_type(protocols, config.direct),
+            config,
+        )
+        .await
     }
 
     /// Select the session URL and start it once. Subsequent canvas updates use only HTTP.
     pub async fn play(&self, server: &MediaServer, title: &str) -> io::Result<()> {
-        let url = server.playlist_url();
-        let mime = server.hls_type();
+        let url = server.media_url();
+        let mime = server.media_type();
         let didl=format!("<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\"><item id=\"1\" parentID=\"0\" restricted=\"1\"><dc:title>{}</dc:title><upnp:class>object.item.videoItem</upnp:class><res protocolInfo=\"http-get:*:{mime}:*\">{}</res></item></DIDL-Lite>",escaped(title),escaped(&url));
         let args=format!("<InstanceID>0</InstanceID><CurrentURI>{}</CurrentURI><CurrentURIMetaData>{}</CurrentURIMetaData>",escaped(&url),escaped(&didl));
         self.av
@@ -323,7 +328,7 @@ impl Renderer {
     }
 }
 
-fn hls_type(protocols: &[String]) -> &'static str {
+fn media_type(protocols: &[String], direct: bool) -> &'static str {
     let has = |mime: &str| {
         protocols.iter().any(|p| {
             let mut fields = p.splitn(4, ':');
@@ -333,7 +338,13 @@ fn hls_type(protocols: &[String]) -> &'static str {
                 && fields.nth(1).is_some_and(|v| v.eq_ignore_ascii_case(mime))
         })
     };
-    if !has("application/vnd.apple.mpegurl") && has("application/x-mpegURL") {
+    if direct {
+        if !has("video/mp2t") && has("video/mpeg") {
+            "video/mpeg"
+        } else {
+            "video/mp2t"
+        }
+    } else if !has("application/vnd.apple.mpegurl") && has("application/x-mpegURL") {
         "application/x-mpegURL"
     } else {
         "application/vnd.apple.mpegurl"

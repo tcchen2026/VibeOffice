@@ -6,6 +6,10 @@ description = "Cast a canvas to a DLNA MediaRenderer with a paced local H.264 tr
 license = "Apache-2.0"
 include = ["src/**", "web/canvas.js", "README.md", "LICENSE*", "Cargo.toml"]
 
+[features]
+# Test the three live offset hints together on receivers that accept parts over HTTP/1.1.
+experimental-ll-hls = []
+
 [dependencies]
 async-stream = "0.3"
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }

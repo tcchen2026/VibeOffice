@@ -1,6 +1,6 @@
 //! Document windows own their selected renderer and local stream.
 use crate::doc;
-use dlnanything::{discover_with, MediaServer, Renderer};
+use dlnanything::{discover_with, MediaServer, Renderer, StreamConfig};
 use serde::Serialize;
 use std::io;
 use std::{
@@ -169,7 +169,12 @@ pub async fn host_cast_prepare(
     window: WebviewWindow,
     casts: State<'_, Casts>,
     id: String,
+    direct_fps: Option<u8>,
 ) -> Result<String, CastError> {
+    let config = match direct_fps {
+        Some(fps) => StreamConfig::direct(fps).map_err(|e| CastError::Picture(e.to_string()))?,
+        None => StreamConfig::default(),
+    };
     let owner = casts.owner(&window)?;
     let _control = casts.control.lock().await;
     if owner.session.lock().unwrap().is_some() {
@@ -194,7 +199,7 @@ pub async fn host_cast_prepare(
         .ok_or(CastError::Gone)?;
     let protocols = renderer.sink_protocols().await.unwrap_or_default();
     let server = renderer
-        .media_server(&protocols)
+        .media_server_with_config(&protocols, config)
         .await
         .map_err(CastError::network)?;
     let key = server.session_id().to_owned();

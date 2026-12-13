@@ -57,6 +57,16 @@ test('every supported fps rounds half-second boundaries to whole frames', async 
   }
 });
 
+test('a direct stream requests independent pictures between HLS boundaries', async () => {
+  const view = webview();
+  const capture = await view.api.startCanvas(canvas, { fps: 6, independent: true, sendFrame() {} });
+  for (let i = 1; i < 6; i++) await view.tick();
+  await capture.stop();
+  assert.equal(view.encoded.length, 6);
+  assert.ok(view.encoded.every(f => f.keyFrame));
+  assert.equal(view.encoded.at(-1).timestamp + view.encoded.at(-1).duration, 1000000);
+});
+
 test('a slow host has one outstanding frame and stop waits for its acknowledgement', async () => {
   const view = webview();
   let sent = 0, acknowledge;

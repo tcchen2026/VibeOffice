@@ -5891,7 +5891,7 @@
  },
  "All files VibeOffice opens": {
   "where": [
-   "common/suite.js:158"
+   "common/suite.js:159"
   ]
  },
  "All pages in range": {
@@ -5931,7 +5931,7 @@
  },
  "Allow VibeOffice through Windows Defender Firewall on Private networks. Set your home or office network to Private in Windows Settings.": {
   "where": [
-   "common/cast.js:225"
+   "common/cast.js:223"
   ]
  },
  "Allow all users of this worksheet to:": {
@@ -7206,18 +7206,18 @@
  },
  "Blank Document": {
   "where": [
-   "common/suite.js:360",
+   "common/suite.js:361",
    "quire/js/dialogs3.js:761"
   ]
  },
  "Blank Presentation": {
   "where": [
-   "common/suite.js:360"
+   "common/suite.js:361"
   ]
  },
  "Blank Workbook": {
   "where": [
-   "common/suite.js:360"
+   "common/suite.js:361"
   ]
  },
  "Blank document": {
@@ -8075,7 +8075,7 @@
  },
  "Cancel": {
   "where": [
-   "common/cast.js:272",
+   "common/cast.js:273",
    "common/charts.js:475",
    "common/core.js:395",
    "common/dialogs.js:116"
@@ -8194,15 +8194,15 @@
  },
  "Cast": {
   "where": [
-   "common/cast.js:265"
+   "common/cast.js:266"
   ]
  },
  "Cast to TV": {
   "where": [
-   "common/cast.js:212",
-   "common/cast.js:245",
-   "common/cast.js:264",
-   "common/cast.js:414"
+   "common/cast.js:210",
+   "common/cast.js:243",
+   "common/cast.js:265",
+   "common/cast.js:420"
   ]
  },
  "Cast to TV...": {
@@ -8212,28 +8212,28 @@
  },
  "Casting needs the VibeOffice desktop app because this web page cannot find or connect to TVs on your network.": {
   "where": [
-   "common/cast.js:413"
+   "common/cast.js:419"
   ]
  },
  "Casting stopped because the next picture could not be sent. Try casting again.": {
   "where": [
-   "common/cast.js:216",
-   "common/cast.js:388"
+   "common/cast.js:214",
+   "common/cast.js:391"
   ]
  },
  "Casting to TV Now": {
   "where": [
-   "common/cast.js:17"
+   "common/cast.js:18"
   ]
  },
  "Casting to TV Now · Picture frozen": {
   "where": [
-   "common/cast.js:17"
+   "common/cast.js:18"
   ]
  },
  "Casting to {0}": {
   "where": [
-   "common/cast.js:246"
+   "common/cast.js:244"
   ]
  },
  "Cat&egory:": {
@@ -8738,7 +8738,7 @@
  },
  "Check that your firewall (such as ufw or firewalld) allows the TV to connect to VibeOffice.": {
   "where": [
-   "common/cast.js:227"
+   "common/cast.js:225"
   ]
  },
  "Check the slides before you save over the original.": {
@@ -8896,7 +8896,7 @@
  },
  "Choose Blank or a template:": {
   "where": [
-   "common/suite.js:699"
+   "common/suite.js:700"
   ]
  },
  "Choose a Theme:": {
@@ -8974,7 +8974,7 @@
  },
  "Classic": {
   "where": [
-   "common/suite.js:361",
+   "common/suite.js:362",
    "quire/js/dialogs2.js:278"
   ]
  },
@@ -9223,7 +9223,7 @@
  },
  "Close": {
   "where": [
-   "common/cast.js:250",
+   "common/cast.js:248",
    "common/core.js:374",
    "common/ui.js:615",
    "common/ui.js:741"
@@ -11940,6 +11940,11 @@
    "common/dialogs.js:22"
   ]
  },
+ "Direct stream (MPEG-TS)": {
+  "where": [
+   "common/cast.js:258"
+  ]
+ },
  "Direction": {
   "where": [
    "ledger/js/dialogs2.js:397"
@@ -11962,7 +11967,7 @@
  },
  "Discard the changes": {
   "where": [
-   "common/suite.js:887"
+   "common/suite.js:888"
   ]
  },
  "Discard the unsaved changes": {
@@ -12261,7 +12266,7 @@
  },
  "Documents": {
   "where": [
-   "common/suite.js:158",
+   "common/suite.js:159",
    "start.js:130",
    "lite.html:57"
   ]
@@ -12430,7 +12435,7 @@
  },
  "Download": {
   "where": [
-   "common/cast.js:415",
+   "common/cast.js:421",
    "index.html:310"
   ]
  },
@@ -15219,7 +15224,7 @@
  },
  "Freeze picture": {
   "where": [
-   "common/cast.js:247"
+   "common/cast.js:245"
   ]
  },
  "French (Canada)": {
@@ -16417,7 +16422,7 @@
  },
  "In System Settings → Network → Firewall → Options, allow incoming connections to VibeOffice.": {
   "where": [
-   "common/cast.js:226"
+   "common/cast.js:224"
   ]
  },
  "In a document the arrows are {0}+{1} {2} {3} {4}; in a menu {1} {2} {3} {4} alone.": {
@@ -17510,7 +17515,7 @@
  },
  "Keep waiting": {
   "where": [
-   "common/cast.js:347"
+   "common/cast.js:349"
   ]
  },
  "Keep with ne&xt": {
@@ -17745,7 +17750,7 @@
  },
  "Later": {
   "where": [
-   "common/cast.js:416",
+   "common/cast.js:422",
    "index.html:310"
   ]
  },
@@ -18250,7 +18255,7 @@
  },
  "Light and calm: warm paper tones, one teal accent, rounded shapes.": {
   "where": [
-   "common/suite.js:362"
+   "common/suite.js:363"
   ]
  },
  "Light bulb": {
@@ -19752,7 +19757,7 @@
  },
  "New Document": {
   "where": [
-   "common/suite.js:701",
+   "common/suite.js:702",
    "quire/js/panes.js:81"
   ]
  },
@@ -19768,7 +19773,7 @@
  },
  "New Presentation": {
   "where": [
-   "common/suite.js:701",
+   "common/suite.js:702",
    "lectern/js/panes.js:630"
   ]
  },
@@ -19792,7 +19797,7 @@
  },
  "New Spreadsheet": {
   "where": [
-   "common/suite.js:701"
+   "common/suite.js:702"
   ]
  },
  "New Style": {
@@ -20059,7 +20064,7 @@
  },
  "No TVs found on this network.": {
   "where": [
-   "common/cast.js:324"
+   "common/cast.js:326"
   ]
  },
  "No Transition": {
@@ -20187,7 +20192,7 @@
  },
  "No unsaved versions are waiting.": {
   "where": [
-   "common/suite.js:891"
+   "common/suite.js:892"
   ]
  },
  "No-Width Non Break": {
@@ -20695,7 +20700,7 @@
  },
  "On macOS 15 or later, check VibeOffice in System Settings → Privacy & Security → Local Network, then choose Search again.": {
   "where": [
-   "common/cast.js:257"
+   "common/cast.js:256"
   ]
  },
  "On mouse click": {
@@ -20765,7 +20770,7 @@
  },
  "Open": {
   "where": [
-   "common/suite.js:158",
+   "common/suite.js:159",
    "lectern/js/commands.js:24",
    "lectern/js/panes.js:623",
    "ledger/js/panes.js:70"
@@ -20811,7 +20816,7 @@
  },
  "Open the unsaved version": {
   "where": [
-   "common/suite.js:884"
+   "common/suite.js:885"
   ]
  },
  "Open the version saved before the changes": {
@@ -21479,12 +21484,12 @@
  },
  "Paper": {
   "where": [
-   "common/suite.js:362"
+   "common/suite.js:363"
   ]
  },
  "Paper 2016": {
   "where": [
-   "common/suite.js:363"
+   "common/suite.js:364"
   ]
  },
  "Paper bag": {
@@ -21504,7 +21509,7 @@
  },
  "Paper with tabs of commands, grouped by task, instead of menus and toolbars.": {
   "where": [
-   "common/suite.js:363"
+   "common/suite.js:364"
   ]
  },
  "Paper:": {
@@ -22312,7 +22317,7 @@
  },
  "Presentations": {
   "where": [
-   "common/suite.js:158",
+   "common/suite.js:159",
    "start.js:130",
    "index.html:251"
   ]
@@ -23097,7 +23102,7 @@
  },
  "Recent &Files...": {
   "where": [
-   "common/suite.js:838"
+   "common/suite.js:839"
   ]
  },
  "Recent Files": {
@@ -23120,8 +23125,8 @@
  },
  "Recent Files...": {
   "where": [
-   "common/suite.js:846",
-   "common/suite.js:871"
+   "common/suite.js:847",
+   "common/suite.js:872"
   ]
  },
  "Recently Used Fonts": {
@@ -26205,7 +26210,7 @@
  },
  "Search again": {
   "where": [
-   "common/cast.js:269"
+   "common/cast.js:270"
   ]
  },
  "Search commands": {
@@ -26266,12 +26271,12 @@
  },
  "Searching for TVs. If macOS asks for Local Network access, choose Allow.": {
   "where": [
-   "common/cast.js:302"
+   "common/cast.js:304"
   ]
  },
  "Searching for TVs...": {
   "where": [
-   "common/cast.js:302"
+   "common/cast.js:304"
   ]
  },
  "Searching...": {
@@ -27219,7 +27224,7 @@
  },
  "Show your document, worksheet or slide show on a DLNA TV on the same network, without extra hardware or cables.": {
   "where": [
-   "common/cast.js:411"
+   "common/cast.js:417"
   ]
  },
  "Show/Hide Co&mment": {
@@ -28465,7 +28470,7 @@
  },
  "Spreadsheets": {
   "where": [
-   "common/suite.js:158",
+   "common/suite.js:159",
    "start.js:130"
   ]
  },
@@ -28651,7 +28656,7 @@
  },
  "Starting cast...": {
   "where": [
-   "common/cast.js:373"
+   "common/cast.js:375"
   ]
  },
  "Starting document": {
@@ -28784,9 +28789,9 @@
  },
  "Stop casting": {
   "where": [
-   "common/cast.js:233",
-   "common/cast.js:248",
-   "common/cast.js:348"
+   "common/cast.js:231",
+   "common/cast.js:246",
+   "common/cast.js:350"
   ]
  },
  "Straight Connector": {
@@ -29151,7 +29156,7 @@
  },
  "TV": {
   "where": [
-   "common/cast.js:258"
+   "common/cast.js:257"
   ]
  },
  "Ta&b leader:": {
@@ -29839,8 +29844,8 @@
  },
  "That file is no longer available here. Open it again from your computer.": {
   "where": [
-   "common/suite.js:555",
-   "common/suite.js:655"
+   "common/suite.js:556",
+   "common/suite.js:656"
   ]
  },
  "The Find What text contains a Pattern Match expression which is not valid.": {
@@ -29895,22 +29900,27 @@
  },
  "The TV declined to play this stream. Check that it supports HLS video, then try again.": {
   "where": [
-   "common/cast.js:215"
+   "common/cast.js:213"
+  ]
+ },
+ "The TV declined to play this stream. Clear Direct stream (MPEG-TS) to try HLS.": {
+  "where": [
+   "common/cast.js:406"
   ]
  },
  "The TV did not answer. Check that it is on and connected to the same network, then try again.": {
   "where": [
-   "common/cast.js:214"
+   "common/cast.js:212"
   ]
  },
  "The TV has not opened the stream. Check that the TV and this computer are on the same network. Guest Wi-Fi can keep devices apart.": {
   "where": [
-   "common/cast.js:359"
+   "common/cast.js:361"
   ]
  },
  "The TV updates as you scroll, edit or change slides.": {
   "where": [
-   "common/cast.js:412"
+   "common/cast.js:418"
   ]
  },
  "The Text Wizard has determined that your data is Delimited.": {
@@ -30018,7 +30028,7 @@
  },
  "The classic blue toolbars and menus.": {
   "where": [
-   "common/suite.js:361"
+   "common/suite.js:362"
   ]
  },
  "The comments from Document Properties": {
@@ -31132,12 +31142,12 @@
  },
  "This TV is already in use. Stop the other cast or choose another TV.": {
   "where": [
-   "common/cast.js:218"
+   "common/cast.js:216"
   ]
  },
  "This TV is no longer available. Choose Search again to find it.": {
   "where": [
-   "common/cast.js:217"
+   "common/cast.js:215"
   ]
  },
  "This browser blocked the image export.": {
@@ -31492,7 +31502,7 @@
  },
  "This webview cannot encode H.264 for casting.": {
   "where": [
-   "common/cast.js:300"
+   "common/cast.js:302"
   ]
  },
  "This workbook contains a sheet type that cannot be converted yet": {
@@ -32478,17 +32488,17 @@
  },
  "Unsaved changes are kept for each document in Recent Files, in the Start Center: open them from there, or discard them.": {
   "where": [
-   "common/suite.js:871"
+   "common/suite.js:872"
   ]
  },
  "Unsaved changes from {0}": {
   "where": [
-   "common/suite.js:880"
+   "common/suite.js:881"
   ]
  },
  "Unsaved changes from {0} (never saved)": {
   "where": [
-   "common/suite.js:880"
+   "common/suite.js:881"
   ]
  },
  "Unsupported bitmap encoding": {
@@ -32974,22 +32984,22 @@
  },
  "VibeOffice Lite doesn't keep unsaved changes: save your document to keep them.": {
   "where": [
-   "common/suite.js:870"
+   "common/suite.js:871"
   ]
  },
  "VibeOffice could not prepare the document picture. Try casting again.": {
   "where": [
-   "common/cast.js:400"
+   "common/cast.js:404"
   ]
  },
  "VibeOffice could not reach the local network. Check the connection and try again.": {
   "where": [
-   "common/cast.js:219"
+   "common/cast.js:217"
   ]
  },
  "VibeOffice stopped sending pictures. If the TV is still playing, stop playback with its remote.": {
   "where": [
-   "common/cast.js:234"
+   "common/cast.js:232"
   ]
  },
  "VibeOffice.work can't open “{0}”. It opens documents (.docx, .rtf), spreadsheets (.xlsx, .csv) and presentations (.pptx).": {
@@ -33080,7 +33090,7 @@
  },
  "Waiting for {0}...": {
   "where": [
-   "common/cast.js:345"
+   "common/cast.js:347"
   ]
  },
  "Walnut": {
@@ -34351,12 +34361,12 @@
  },
  "{0} (unsaved changes)": {
   "where": [
-   "common/suite.js:839"
+   "common/suite.js:840"
   ]
  },
  "{0} (unsaved)": {
   "where": [
-   "common/suite.js:857"
+   "common/suite.js:858"
   ]
  },
  "{0} ({1} seconds)": {
@@ -34518,7 +34528,7 @@
  },
  "{0} kept the unsaved changes of these documents. Open the ones you want to keep and save them; discard the rest.": {
   "where": [
-   "common/suite.js:895"
+   "common/suite.js:896"
   ]
  },
  "{0} key sentence highlighted. Undo to restore.": {
@@ -34658,17 +34668,17 @@
  },
  "{0} — open in another window": {
   "where": [
-   "common/suite.js:882"
+   "common/suite.js:883"
   ]
  },
  "{0} — open in this window": {
   "where": [
-   "common/suite.js:882"
+   "common/suite.js:883"
   ]
  },
  "{0} — unsaved changes from {1}": {
   "where": [
-   "common/suite.js:853"
+   "common/suite.js:854"
   ]
  },
  "{1} can't save “{0}”: it is read-only, or you don't have permission to change it. Your file hasn't changed.": {
@@ -34724,7 +34734,7 @@
  },
  "“{0}” is over 50 MB, so its changes aren't kept for recovery after a crash. Save it to keep them.": {
   "where": [
-   "common/suite.js:788"
+   "common/suite.js:789"
   ]
  },
  "“{0}” was changed by another program after you opened it. Replace it with this version, or save this version under another name?": {

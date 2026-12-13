@@ -2,6 +2,7 @@ use crate::ts::Muxer;
 use bytes::Bytes;
 use std::{
     collections::VecDeque,
+    fmt::Write,
     io,
     sync::{Arc, Mutex},
     time::Duration,
@@ -19,10 +20,14 @@ const MAX_SEGMENT_BYTES: usize = 12 * 1024 * 1024;
 #[derive(Clone, Copy, Debug)]
 pub struct StreamConfig {
     fps: u8,
+    pub(crate) direct: bool,
 }
 impl Default for StreamConfig {
     fn default() -> Self {
-        Self { fps: 2 }
+        Self {
+            fps: 2,
+            direct: false,
+        }
     }
 }
 impl StreamConfig {
@@ -33,15 +38,28 @@ impl StreamConfig {
                 "fps must be between 2 and 30",
             ));
         }
-        Ok(Self { fps })
+        Ok(Self { fps, direct: false })
+    }
+    /// A continuous MPEG-TS response. Each input picture must be independently decodable.
+    pub fn direct(fps: u8) -> io::Result<Self> {
+        Ok(Self {
+            direct: true,
+            ..Self::new(fps)?
+        })
     }
     pub fn fps(self) -> u8 {
         self.fps
     }
     fn segment(self, frame: u64) -> u64 {
+        if self.direct {
+            return frame;
+        }
         frame * 2 / u64::from(self.fps)
     }
     fn first_frame(self, seq: u64) -> u64 {
+        if self.direct {
+            return seq;
+        }
         (seq * u64::from(self.fps)).div_ceil(2)
     }
     fn clock(self, frame: u64) -> u64 {
@@ -51,6 +69,8 @@ impl StreamConfig {
 pub const MAX_FRAME_BYTES: usize = 4 * 1024 * 1024;
 pub(crate) const WINDOW: usize = 8;
 const RETAIN: usize = 20;
+// Three one-second target durations at two independent pictures per second.
+pub(crate) const PART_WINDOW: u64 = 6;
 
 #[derive(Clone)]
 pub(crate) struct Segment {
@@ -71,7 +91,7 @@ struct History {
 
 #[derive(Default)]
 pub(crate) struct Timeline {
-    config: StreamConfig,
+    pub(crate) config: StreamConfig,
     history: Mutex<History>,
     change: watch::Sender<u64>,
 }
@@ -157,6 +177,11 @@ impl Timeline {
             ..Self::default()
         }
     }
+    // At 2 fps a single IDR is both the smallest playable part and the entire
+    // segment. Faster encoders can produce dependent pictures within a segment.
+    pub fn single_picture_parts(&self) -> bool {
+        cfg!(feature = "experimental-ll-hls") && self.config.fps == 2
+    }
     fn wake(&self) {
         self.change.send_modify(|n| *n = n.wrapping_add(1));
     }
@@ -222,18 +247,44 @@ impl Timeline {
         let first = last
             .saturating_sub(WINDOW as u64 - 1)
             .max(h.segments.front()?.seq);
-        let mut text=format!("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:1\n#EXT-X-INDEPENDENT-SEGMENTS\n#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES\n#EXT-X-MEDIA-SEQUENCE:{first}\n");
+        let parts = self.single_picture_parts();
+        let version = if parts { 6 } else { 3 };
+        let mut text = format!(
+            "#EXTM3U\n#EXT-X-VERSION:{version}\n#EXT-X-TARGETDURATION:1\n#EXT-X-INDEPENDENT-SEGMENTS\n"
+        );
+        if parts {
+            // Prefer two pictures of headroom for interactive casting. The
+            // ordinary segment hold-back must be at least three target durations.
+            text.push_str(
+                "#EXT-X-START:TIME-OFFSET=-1.0,PRECISE=YES\n\
+                 #EXT-X-PART-INF:PART-TARGET=0.5\n\
+                 #EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,HOLD-BACK=3.0,PART-HOLD-BACK=1.0\n",
+            );
+        } else {
+            text.push_str("#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES\n");
+        }
+        writeln!(text, "#EXT-X-MEDIA-SEQUENCE:{first}").unwrap();
         for segment in h
             .segments
             .iter()
             .filter(|s| (first..=last).contains(&s.seq))
         {
-            use std::fmt::Write;
+            let seq = segment.seq;
+            let duration = segment.duration.as_secs_f64();
+            if parts && last - seq < PART_WINDOW {
+                writeln!(
+                    text,
+                    "#EXT-X-PART:DURATION={duration:.6},URI=\"{seq}.part.ts\",INDEPENDENT=YES"
+                )
+                .unwrap();
+            }
+            writeln!(text, "#EXTINF:{duration:.6},\n{seq}.ts").unwrap();
+        }
+        if parts {
             writeln!(
                 text,
-                "#EXTINF:{:.6},\n{}.ts",
-                segment.duration.as_secs_f64(),
-                segment.seq
+                "#EXT-X-PRELOAD-HINT:TYPE=PART,URI=\"{}.part.ts\"",
+                last + 1
             )
             .unwrap();
         }

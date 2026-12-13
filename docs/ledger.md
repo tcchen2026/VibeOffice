@@ -15,7 +15,7 @@ Setup, Sort, Chart Wizard, Insert Function, Text Import Wizard and some forty mo
 
 Choose **Cast to TV** from **File** or beside **Print Preview** on the Standard toolbar. In the web edition, the dialog explains casting and offers **Download** for the desktop app or **Later** to return to the worksheet.
 
-The desktop app shows the current worksheet viewport, including visible charts and drawing objects, on a local DLNA MediaRenderer. Scrolling or switching worksheets updates the same stream. Click the red **Casting to TV Now** bar at the top of the sending window and check **Freeze picture** to keep the TV on the current view while working elsewhere in the workbook. The bar adds **· Picture frozen** until you clear the checkbox. Choose **Stop casting** when finished.
+The desktop app shows the current worksheet viewport, including visible charts and drawing objects, on a local DLNA MediaRenderer. Scrolling or switching worksheets updates the same stream. **Direct stream (MPEG-TS)** sends six pictures per second. Clear it to use HLS if your TV cannot play the direct stream. Click the red **Casting to TV Now** bar at the top of the sending window and check **Freeze picture** to keep the TV on the current view while working elsewhere in the workbook. The bar adds **· Picture frozen** until you clear the checkbox. Choose **Stop casting** when finished.
 
 Open https://vibeoffice.work/ledger/. The app is `public/ledger/`; paths below are relative to it unless
 they start with `tools/`. To run it locally, see [testing.md](testing.md). Everything runs in the browser; there is no back end and no network
