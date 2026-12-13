@@ -12,11 +12,14 @@ issues and all three P1 issues are fixed.
 | --- | --- | --- |
 | P0 | In Ledger, select G2 with `=D2*E2`, rename the sheet with Enter and click another cell. | G2 still evaluates to 855. The total is 3,965. One Undo reverts the rename. |
 | P1 | Filter to Open, select C3:C9, delete, undo, paste five owners, save and reopen. | The five visible owners change in order. Show All reveals the original three closed tickets. A paste that would run past the filtered data leaves the totals intact. |
+| P2 | In Ledger, change D3 from 8 to 10 and press Ctrl+S before pressing Enter. Repeat in the formula bar. | Reopen the saved workbook. D3 contains the new entry and the cost at 85 per hour is 850. The selection stayed on D3 during the save. |
 | P0 | In Quire, drag across two regions and owners in a six-row, seven-column table. Copy into Ledger and a new paragraph in Quire. Repeat with Table ▸ Select ▸ Row. | Both destinations receive four cells, or seven for the selected row. Plain text, HTML and the rich copy agree. Unselected notes stay out of the clipboard. |
 | P1 | Copy a two-by-two block in Ledger, select four cells in reverse order in Quire and paste. Undo, redo, save and reopen. | Four cells change in place. The widths, surrounding cells and second table stay intact. There is no nested table. Incompatible selections leave the document unchanged. |
 | P1 | Copy a Quire title, then a Ledger summary. Paste with Ctrl+V, undo and click Paste. | Both commands insert the latest summary. If clipboard access is denied, the button suggests Ctrl+V and leaves the document unchanged. |
 
-Ten regression tests reproduced the failures on `9463df8`. The checks live in
+Ten regression tests reproduced the original failures on `9463df8`. The follow-up
+Ctrl+S test failed on `0585ff0` and now checks the saved XLSX and its formula results.
+The checks live in
 `tests/ledger/editing.test.js`, `tests/ui/ledger.test.mjs` and `tests/quire/editing.test.mjs`.
 Two saved workbooks and one saved brief passed package and Open XML SDK validation.
 LibreOffice opened all three and exported them to PDF. Desktop Excel and Word remain unverified.
@@ -24,7 +27,6 @@ LibreOffice opened all three and exported them to PDF. Desktop Excel and Word re
 ### Open P2 items
 
 - [ ] Ledger should warn before sorting a single column within a larger record set.
-- [ ] In Ledger, Ctrl+S during cell editing should save the value still in the editor.
 - [ ] In Quire, applying a heading after a manual page break should leave the preceding note unchanged.
 - [ ] Both apps should clear the modified flag when Undo or Redo returns to the saved state.
 

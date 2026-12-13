@@ -36,6 +36,8 @@ Invoice, Timecard, Personal Monthly Budget, Task Tracker, Shopping List, Weekly 
 *File formats*, Save as Web Page, Page Setup, Print Area, Print Preview, Print (to PDF), Send To,
 Properties. Several workbooks can be open at once (Window menu). A new workbook follows the UI's
 language: A4, and Japanese, Korean or Chinese defaults for font and row height ([i18n.md](i18n.md), Defaults).
+While editing a cell or the formula bar, Ctrl+S (Command+S on macOS) checks the entry and saves
+it without moving to another cell. If the entry needs correction, resolve it and save again.
 
 **Edit.** Multi-level Undo and Redo, including structural changes (inserting or deleting rows,
 sorting, moving sheets). Cut, Copy, Paste, Paste Special (values, formulas, formats, comments,

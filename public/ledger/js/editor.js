@@ -366,6 +366,12 @@
   E.key = function (e) {
     const k = e.key, ctrl = e.ctrlKey || e.metaKey, shift = e.shiftKey, alt = e.altKey;
     if (e.isComposing) return;
+    // Both editing surfaces bypass grid shortcuts. Save commits and validates the edit first.
+    if (ctrl && !shift && !alt && (k === 's' || k === 'S')) {
+      e.preventDefault();
+      L.ui.exec('save');
+      return;
+    }
     if (acList && (k === 'ArrowDown' || k === 'ArrowUp' || (k === 'Enter' && acList._sel != null) || k === 'Escape')) { acKey(e); return; }
     const g = G();
     const moveAfter = (dr, dc) => { const ok = E.commit(); if (ok) { if (dr || dc) { const s = g.sel(); const rg = s.ranges[s.active]; if (s.ranges.length > 1 || rg.r1 !== rg.r2 || rg.c1 !== rg.c2) g.moveInSelection(dr, dc); else g.move(dr, dc); } } };
