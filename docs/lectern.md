@@ -60,8 +60,10 @@ under 7 settings, Lectern's greys agree with PowerPoint 2016's within 1 of 255 (
 with Quire).
 
 East Asian text is drawn with the run's East Asian font (`a:ea`, or the theme's for the presentation's
-language), and a run's font change keeps its `a:ea`. A new presentation follows the UI's language: its
-text language and, in Japanese, Korean and Chinese, the theme's East Asian font ([i18n.md](i18n.md)).
+language), and a run's font change keeps its `a:ea`. Blank presentations, templates and the
+sample use the [UI language’s default font](i18n.md#defaults-for-new-documents) for both
+headings and body text, including Latin letters and numbers. Changing the slide design
+keeps the first selected slide's theme fonts and preserves direct text formatting.
 
 **Password-protected presentations** ask for the password, as PowerPoint does, and say so when it is wrong. Decryption happens in the browser (Agile encryption from Office 2010 on, Standard encryption from Office 2007). A presentation opened with a password is saved with the same password; Tools ▸ Options ▸ Security sets, changes or removes it (AES-256 with SHA-512, the scheme PowerPoint 2013 and later use).
 

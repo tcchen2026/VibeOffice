@@ -34,8 +34,9 @@ script list in `tools/ledger/build/make.py`, then run `python3 tools/ledger/buil
 **File.** New (blank, or from eight built-in templates: Loan Amortization, Expense Statement, Sales
 Invoice, Timecard, Personal Monthly Budget, Task Tracker, Shopping List, Weekly Schedule), Open, Close, Save, Save As with every format listed under
 *File formats*, Save as Web Page, Page Setup, Print Area, Print Preview, Print (to PDF), Send To,
-Properties. Several workbooks can be open at once (Window menu). A new workbook follows the UI's
-language: A4, and Japanese, Korean or Chinese defaults for font and row height ([i18n.md](i18n.md), Defaults).
+Properties. Several workbooks can be open at once (Window menu). Blank workbooks, templates and
+the sample share the [UI language’s default font](i18n.md#defaults-for-new-documents), paper
+size and row height at creation. Switching languages leaves open workbooks unchanged.
 While editing a cell or the formula bar, Ctrl+S (Command+S on macOS) checks the entry and saves
 it without moving to another cell. If the entry needs correction, resolve it and save again.
 

@@ -28,45 +28,43 @@
   const L = root.L || (root.L = {});
   const A4 = { pgW: 595.3, pgH: 841.9, paperCode: 9 };
   const tw = (t) => t / 20;   // twentieths of a point (as the files have them) → points
+  // Latin letters and numbers in a new file use the same face as East Asian text.
+  const textDefaults = (font, sz, langEA) => ({ font, fontEA: font, sz, lang: 'en-US', langEA });
   const LOCALES = {
     en: {},
     ja: {
       unit: 'cm',
       sect: Object.assign({}, A4, { mt: tw(1985), mr: tw(1701), mb: tw(1701), ml: tw(1701), hdr: tw(851), ftr: tw(992), docGrid: { type: 'lines', linePitch: 360 } }),
-      rPr: { font: 'Century', fontEA: 'ＭＳ 明朝', sz: 10.5, lang: 'en-US', langEA: 'ja-JP' },
+      rPr: textDefaults('ＭＳ 明朝', 10.5, 'ja-JP'),
       pPr: { jc: 'both', widow: false },
       defTab: tw(840), charSpacing: 'compressPunctuation', themeLang: { val: 'en-US', eastAsia: 'ja-JP' },
-      themeEA: { minor: 'ＭＳ 明朝', major: 'ＭＳ ゴシック' },
       sheet: { font: 'ＭＳ Ｐゴシック', sz: 11, charset: 128, family: 3, paper: 9 },
       slide: { fontEA: 'ＭＳ Ｐゴシック', lang: 'ja-JP' },
     },
     ko: {
       unit: 'cm',
       sect: Object.assign({}, A4, { mt: tw(1701), mr: tw(1440), mb: tw(1440), ml: tw(1440), hdr: tw(851), ftr: tw(992) }),
-      rPr: { font: '맑은 고딕', fontEA: '맑은 고딕', sz: 10, lang: 'en-US', langEA: 'ko-KR' },
+      rPr: textDefaults('맑은 고딕', 10, 'ko-KR'),
       pPr: { jc: 'both', widow: false },
       defTab: tw(800), themeLang: { val: 'en-US', eastAsia: 'ko-KR' },
-      themeEA: { minor: '맑은 고딕', major: '맑은 고딕' },
       sheet: { font: '맑은 고딕', sz: 11, charset: 129, family: 3, paper: 9 },
       slide: { fontEA: '맑은 고딕', lang: 'ko-KR' },
     },
     'zh-CN': {
       unit: 'cm',
       sect: Object.assign({}, A4, { mt: tw(1440), mr: tw(1800), mb: tw(1440), ml: tw(1800), hdr: tw(851), ftr: tw(992), docGrid: { type: 'lines', linePitch: 312 } }),
-      rPr: { font: 'Times New Roman', fontEA: '宋体', sz: 10.5, lang: 'en-US', langEA: 'zh-CN' },
+      rPr: textDefaults('宋体', 10.5, 'zh-CN'),
       pPr: { jc: 'both', widow: false },
       defTab: tw(420), charSpacing: 'compressPunctuation', themeLang: { val: 'en-US', eastAsia: 'zh-CN' },
-      themeEA: { minor: '宋体', major: '宋体' },
       sheet: { font: '宋体', sz: 11, charset: 134, family: 2, paper: 9 },
       slide: { fontEA: '宋体', lang: 'zh-CN' },
     },
     'zh-Hant': {
       unit: 'cm',
       sect: Object.assign({}, A4, { mt: tw(1440), mr: tw(1800), mb: tw(1440), ml: tw(1800), hdr: tw(851), ftr: tw(992), docGrid: { type: 'lines', linePitch: 360 } }),
-      rPr: { font: 'Times New Roman', fontEA: '新細明體', sz: 12, lang: 'en-US', langEA: 'zh-HK' },
+      rPr: textDefaults('新細明體', 12, 'zh-HK'),
       pPr: { widow: false },
       defTab: tw(480), charSpacing: 'compressPunctuation', themeLang: { val: 'en-US', eastAsia: 'zh-HK' },
-      themeEA: { minor: '新細明體', major: '新細明體' },
       sheet: { font: '新細明體', sz: 11, charset: 136, family: 2, paper: 9 },
       slide: { fontEA: '新細明體', lang: 'zh-HK' },
     },

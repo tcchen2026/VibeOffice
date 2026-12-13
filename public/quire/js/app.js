@@ -741,12 +741,12 @@
     }
   };
   /** a blank document as the Office of the UI's language makes it (common/locales.js) */
-  const blank = () => D.applyLocale(D.newDoc(), L.locale && L.locale.get());
+  const blank = opts => D.applyLocale(D.newDoc(opts));
   A.newDocument = async function (opts) {
     /* the desktop app: a blank document in a window of its own (one with content goes through loadDoc) */
     if (!opts && !pristine() && window.VO && VO.oneDocument) return VO.go(VO.url('quire', { new: true })).catch((e) => ui.msg(String(e), { icon: 'error' }));
     A.untitled++;
-    const d = opts && opts.modern ? D.newDoc({ modern: true }) : blank();
+    const d = blank(opts);
     if (opts && opts.build) opts.build(d);
     /* a new document opens in its own window, as in Word; an untouched blank one is simply replaced */
     A.loadDoc(d, 'Document' + A.untitled, { newWindow: !pristine() });
@@ -1449,7 +1449,7 @@
 
   /* ================= sample document ================= */
   A.buildSample = function () {
-    const d = D.newDoc();
+    const d = blank();
     const P = (text, pPr, rPr) => D.para(text ? [D.text(text, rPr || {})] : [], pPr || {});
     const bl = d.main.blocks;
     bl.length = 0;

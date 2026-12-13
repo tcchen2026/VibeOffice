@@ -835,27 +835,38 @@
   /* ================= Theme ================= */
   const THEMES = [
     [L.N('(No Theme)'), null],
-    [L.N('Blends'), { body: 'Trebuchet MS', head: 'Trebuchet MS', hc: '003366', bg: 'EAF1DD' }], [L.N('Blueprint'), { body: 'Verdana', head: 'Verdana', hc: '1F497D', bg: 'DBE5F1' }], [L.N('Capsules'), { body: 'Arial', head: 'Arial Black', hc: '993300', bg: 'FFF8E1' }],
-    [L.N('Compass'), { body: 'Book Antiqua', head: 'Book Antiqua', hc: '663300', bg: 'F5F0E1' }], [L.N('Edge'), { body: 'Tahoma', head: 'Tahoma', hc: '333399', bg: null }], [L.N('Expedition'), { body: 'Book Antiqua', head: 'Book Antiqua', hc: '4F6228', bg: 'F2F2E6' }],
-    [L.N('Industrial'), { body: 'Verdana', head: 'Arial Black', hc: '595959', bg: 'F2F2F2' }], [L.N('Journal'), { body: 'Georgia', head: 'Georgia', hc: '7F0000', bg: 'FDFAF2' }], [L.N('Network'), { body: 'Verdana', head: 'Verdana', hc: '00557F', bg: null }],
-    [L.N('Rice Paper'), { body: 'Garamond', head: 'Garamond', hc: '5C4033', bg: 'FBF6E9' }], [L.N('Sumi Painting'), { body: 'Palatino Linotype', head: 'Palatino Linotype', hc: '262626', bg: 'FAFAF5' }], [L.N('Willow'), { body: 'Georgia', head: 'Trebuchet MS', hc: '336600', bg: 'F3F8EC' }],
+    [L.N('Blends'), { hc: '003366', bg: 'EAF1DD' }], [L.N('Blueprint'), { hc: '1F497D', bg: 'DBE5F1' }], [L.N('Capsules'), { hc: '993300', bg: 'FFF8E1' }],
+    [L.N('Compass'), { hc: '663300', bg: 'F5F0E1' }], [L.N('Edge'), { hc: '333399', bg: null }], [L.N('Expedition'), { hc: '4F6228', bg: 'F2F2E6' }],
+    [L.N('Industrial'), { hc: '595959', bg: 'F2F2F2' }], [L.N('Journal'), { hc: '7F0000', bg: 'FDFAF2' }], [L.N('Network'), { hc: '00557F', bg: null }],
+    [L.N('Rice Paper'), { hc: '5C4033', bg: 'FBF6E9' }], [L.N('Sumi Painting'), { hc: '262626', bg: 'FAFAF5' }], [L.N('Willow'), { hc: '336600', bg: 'F3F8EC' }],
   ];
   G.theme = function () {
     let pick = null;
+    const d = doc();
+    const font = id => {
+      const r = D.styleProps(d, d.styles[id]?.sameAs || id).rPr;
+      return L.fontStack(r.font, r.fontEA);
+    };
     const pv = h('div', { class: 'preview-box', style: 'width:260px;height:180px;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:12px;gap:6px' });
-    const draw = (t) => { L.clear(pv); pv.style.background = t && t.bg ? '#' + t.bg : '#fff'; pv.append(h('div', { text: 'Heading 1 style', style: `font:bold 18px ${L.fontStack(t ? t.head : 'Arial')};color:#${t ? t.hc : '000'}` }), h('div', { text: 'Heading 2 style', style: `font:bold 14px ${L.fontStack(t ? t.head : 'Arial')};color:#${t ? t.hc : '000'}` }), h('div', { text: 'Regular Text Sample — the quick brown fox jumps over the lazy dog.', style: `font:12px ${L.fontStack(t ? t.body : 'Times New Roman')}` }), h('div', { style: 'font-size:12px' }, h('u', { style: 'color:#00f', text: 'Hyperlink' }))); };
+    const draw = t => {
+      L.clear(pv);
+      pv.style.background = t && t.bg ? '#' + t.bg : '#fff';
+      pv.append(h('div', { text: 'Heading 1 style', style: `font:bold 18px ${font('Heading1')};color:#${t ? t.hc : '000'}` }),
+        h('div', { text: 'Heading 2 style', style: `font:bold 14px ${font('Heading2')};color:#${t ? t.hc : '000'}` }),
+        h('div', { text: 'Regular Text Sample — the quick brown fox jumps over the lazy dog.', style: `font:12px ${font('Normal')}` }),
+        h('div', { style: `font:12px ${font('Normal')}` }, h('u', { style: 'color:#00f', text: 'Hyperlink' })));
+    };
     const lb = G.listBox(THEMES.map((x) => x[0]), '(No Theme)', { height: 200, onChange: (v) => { pick = THEMES.find((x) => x[0] === v); draw(pick && pick[1]); } });
     draw(null);
     ui.dialog({ title: 'Theme', width: 470, body: G.row(h('div', { class: 'col', style: 'width:150px' }, h('label', { text: 'Choose a Theme:' }), lb), pv), buttons: [{ label: 'OK', primary: true, onClick: () => {
       if (!pick) return;
       const t = pick[1];
-      const d = doc();
       E.edit(L.N('Theme'), () => {
         D.touchKey(d, 'styles'); D.touchKey(d, 'bg');
-        const base = D.builtinStyles();
-        for (let i = 1; i <= 3; i++) { const id = D.useStyle(d, 'Heading' + i); d.styles[id].rPr = Object.assign({}, d.styles[id].rPr, { font: t ? t.head : base['Heading' + i].rPr.font, color: t ? t.hc : undefined }); }
-        d.styles.Normal.rPr = Object.assign({}, d.styles.Normal.rPr, { font: t ? t.body : undefined });
-        if (!t) delete d.styles.Normal.rPr.font;
+        for (let i = 1; i <= 3; i++) {
+          const id = D.useStyle(d, 'Heading' + i);
+          d.styles[id].rPr = Object.assign({}, d.styles[id].rPr, { color: t?.hc });
+        }
         d.bg = t ? t.bg : null;
         D.stylesChanged();
         return E.sel;

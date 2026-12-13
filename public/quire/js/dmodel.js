@@ -353,30 +353,20 @@
   /** a new document as the Office of a language makes it (loc: common/locales.js, L.locale.get()): page, line grid,
       fonts, languages, the Normal style, tab stops, punctuation compression; the user's own Default… page setup
       (L.store 'defaultSect') comes first. Only for a document the user starts, never for one that is opened. */
-  D.applyLocale = function (doc, loc) {
-    if (!loc || !loc.sect) return doc;
-    Object.assign(doc.sect, L.clone(loc.sect), L.store.get('defaultSect', null) || {});
+  D.applyLocale = function (doc, loc = L.locale?.get() || {}) {
+    if (loc.sect) Object.assign(doc.sect, L.clone(loc.sect), L.store.get('defaultSect', null) || {});
     if (loc.rPr) Object.assign(doc.defaults.rPr, loc.rPr);
     if (loc.pPr && doc.styles.Normal) doc.styles.Normal.pPr = Object.assign({}, doc.styles.Normal.pPr, loc.pPr);
     if (loc.defTab) doc.settings.defTab = loc.defTab;
     if (loc.charSpacing) doc.settings.charSpacing = loc.charSpacing;
     if (loc.themeLang) doc.settings.themeLang = Object.assign({}, loc.themeLang);
-    if (loc.themeEA) Object.assign(doc.theme, { minorEA: loc.themeEA.minor, majorEA: loc.themeEA.major });
-    D.applyStyleLocale(doc, loc);
+    // Built-in styles also seed the file readers. Only new documents should
+    // inherit the language font throughout, including titles and headings.
+    const { font, fontEA } = doc.defaults.rPr;
+    doc.theme.major = doc.theme.minor = font;
+    if (fontEA) doc.theme.majorEA = doc.theme.minorEA = fontEA;
+    for (const s of Object.values(doc.styles)) if (s.rPr) delete s.rPr.font;
     return doc;
-  };
-  D.applyStyleLocale = function (doc, loc) {
-    /* a style with a font of its own takes the language's East Asian font beside it where that differs from
-       the text's: the theme's heading font beside Arial and Tahoma (headings, Title, Balloon Text…), as that Office's
-       styles take +見出し (majorEastAsia: Japanese ＭＳ ゴシック), its body font beside the others (Courier New). In the
-       corpus (tools/locale-defaults.py) Japanese themes have ＭＳ ゴシック for headings in 8 files of 9 and Balloon Text
-       takes it in 3; Korean and Chinese themes have the text's font for both, so their styles get none */
-    if (loc?.themeEA && loc.rPr) for (const s of Object.values(doc.styles)) {
-      const f = s.rPr && s.rPr.font;
-      if (!f || s.rPr.fontEA) continue;
-      const ea = /^(Arial|Tahoma)$/.test(f) ? loc.themeEA.major : loc.themeEA.minor;
-      if (ea !== loc.rPr.fontEA) s.rPr = Object.assign({}, s.rPr, { fontEA: ea });
-    }
   };
 
   /* ================= property resolution ================= */

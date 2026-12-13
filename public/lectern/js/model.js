@@ -79,11 +79,10 @@
   const DESIGNS = [];
   const defDesign = (key, name, o) => DESIGNS.push(Object.assign({ key, name }, o));
 
-  defDesign('default', 'Default Design', { colors: M.COLOR_SCHEMES[0], fonts: { major: 'Arial', minor: 'Arial' }, bg: solid('bg1') });
+  defDesign('default', 'Default Design', { colors: M.COLOR_SCHEMES[0], bg: solid('bg1') });
 
   defDesign('azure', 'Azure Horizon', {
     colors: scheme('#FFFFFF', '#1B2A41', '#7F93B2', '#FFFFFF', '#4A7BC8', '#E0A526', '#2D6BB5', '#8E7CC3', '#9BB7E3', '#1F3A6E', '#F2C76E', '#5C88C5'),
-    fonts: { major: 'Trebuchet MS', minor: 'Verdana' },
     bg: grad([[0, '#FFFFFF'], [1, '#DCE8F7']], 90),
     deco: (W, H) => [deco('rect', 0, 0, W, H * 0.2, grad([[0, '#2A4E8F'], [1, '#1F3A6E']], 90)), deco('rect', 0, H * 0.2, W, H * 0.008, solid('accent2'))],
     titleDeco: (W, H) => [deco('rect', 0, H * 0.3, W, H * 0.26, grad([[0, '#2A4E8F'], [1, '#1F3A6E']], 90)), deco('rect', 0, H * 0.56, W, H * 0.008, solid('accent2'))],
@@ -93,7 +92,6 @@
 
   defDesign('night', 'Night Sky', {
     colors: scheme('#0B1633', '#FFFFFF', '#06102A', '#FFE599', '#3D6CB3', '#FFD966', '#9FC5F8', '#C9DAF8', '#6D9EEB', '#B4A7D6', '#F6B26B', '#93C47D'),
-    fonts: { major: 'Georgia', minor: 'Verdana' },
     bg: grad([[0, '#0B1633'], [1, '#22427A']], 90),
     deco: (W, H) => {
       const stars = [[0.82, 0.06, 0.022], [0.9, 0.14, 0.014], [0.76, 0.16, 0.01], [0.94, 0.05, 0.012], [0.68, 0.05, 0.008], [0.87, 0.24, 0.009], [0.06, 0.92, 0.01], [0.13, 0.86, 0.007]];
@@ -107,7 +105,6 @@
 
   defDesign('meadow', N('Meadow'), {
     colors: scheme('#F7FBEF', '#22331A', '#A7C08F', '#2F5E1E', '#7DB04B', '#E7A93B', '#3B7D2A', '#8A9A5B', '#B9D88F', '#4E7A33', '#F3D27A', '#6A9C89'),
-    fonts: { major: 'Century Gothic', minor: 'Century Gothic' },
     bg: solid('bg1'),
     deco: (W, H) => [
       custom(0, H * 0.78, W, H * 0.22, [['M', 0, H * 0.12], ['C', W * 0.25, -H * 0.02, W * 0.45, H * 0.18, W * 0.7, H * 0.06], ['C', W * 0.85, 0, W * 0.95, H * 0.04, W, H * 0.07], ['L', W, H * 0.22], ['L', 0, H * 0.22], ['Z']], solid('#9CCB5E', 0.55)),
@@ -119,7 +116,6 @@
 
   defDesign('ember', N('Ember'), {
     colors: scheme('#FFF8F0', '#3A2414', '#C9A88C', '#8C2D04', '#E8641C', '#C1272D', '#B5651D', '#8E6C4F', '#F4A259', '#5B3A29', '#F7C59F', '#A23B05'),
-    fonts: { major: 'Franklin Gothic Medium', minor: 'Arial' },
     bg: solid('bg1'),
     deco: (W, H) => [
       deco('rect', 0, H * 0.94, W, H * 0.06, grad([[0, '#C1272D'], [1, '#F39C12']], 0)),
@@ -138,7 +134,6 @@
 
   defDesign('graphite', N('Graphite'), {
     colors: scheme('#2B2D31', '#E8EAED', '#17181B', '#FFFFFF', '#F28C28', '#58A6FF', '#79C0FF', '#B1BAC4', '#FFB86B', '#8B949E', '#3FB950', '#D2A8FF'),
-    fonts: { major: 'Arial', minor: 'Arial' },
     bg: grad([[0, '#34373D'], [1, '#232428']], 90),
     deco: (W, H) => [
       deco('parallelogram', -W * 0.04, H * 0.03, W * 0.24, H * 0.022, solid('accent1'), { adj: { adj: 60000 } }),
@@ -149,7 +144,6 @@
 
   defDesign('blueprint', N('Blueprint'), {
     colors: scheme('#1D4E89', '#E8F1FB', '#123359', '#FFFFFF', '#7FB3E6', '#FFD24D', '#B3D4F5', '#9DBCE0', '#4A86C5', '#C9DDF2', '#FFE699', '#5FA0DA'),
-    fonts: { major: 'Courier New', minor: 'Arial' },
     bg: solid('bg1'),
     deco: (W, H) => [
       deco('rect', 0, 0, W, H, { t: 'patt', prst: 'smGrid', fg: '#3D6FA8', bg: '#1D4E89' }),
@@ -160,7 +154,6 @@
 
   defDesign('capsule', N('Capsule'), {
     colors: scheme('#FFFFFF', '#1E2D33', '#9FB4BA', '#21545F', '#2BA6A0', '#9BC53D', '#1F7A8C', '#7E9C9F', '#7FD1C8', '#33658A', '#E3D96E', '#F26B38'),
-    fonts: { major: 'Trebuchet MS', minor: 'Trebuchet MS' },
     bg: solid('bg1'),
     deco: (W, H) => [
       deco('roundRect', W * 0.68, H * 0.035, W * 0.2, H * 0.05, solid('accent1'), { adj: { adj: 50000 } }),
@@ -174,7 +167,6 @@
 
   defDesign('ocean', 'Ocean Wave', {
     colors: scheme('#EEF8FB', '#0E2F3A', '#8FB9C4', '#0E4C5C', '#2A9D8F', '#F4A261', '#1D7C99', '#7A9EA8', '#8ECAE6', '#264653', '#E9C46A', '#219EBC'),
-    fonts: { major: 'Tahoma', minor: 'Tahoma' },
     bg: grad([[0, '#F4FBFD'], [1, '#C7E6EE']], 90),
     deco: (W, H) => [
       custom(0, H * 0.84, W, H * 0.16, [['M', 0, H * 0.06], ['C', W * 0.2, -H * 0.03, W * 0.35, H * 0.12, W * 0.55, H * 0.05], ['C', W * 0.75, -H * 0.02, W * 0.88, H * 0.08, W, H * 0.03], ['L', W, H * 0.16], ['L', 0, H * 0.16], ['Z']], solid('#2A9D8F', 0.45)),
@@ -186,7 +178,6 @@
 
   defDesign('parchment', N('Parchment'), {
     colors: scheme('#F4ECD8', '#3B2A1A', '#B8A27F', '#5A3A1A', '#C8A96B', '#8C5A2B', '#7B3F00', '#8A7A60', '#E1CDA0', '#6B4F2E', '#A77B4F', '#556B2F'),
-    fonts: { major: 'Book Antiqua', minor: 'Georgia' },
     bg: grad([[0, '#F7F0DE'], [1, '#E6D7B5']], 0, 'circle'),
     deco: (W, H) => [
       deco('rect', W * 0.05, H * 0.205, W * 0.9, H * 0.0035, solid('accent2')),
@@ -198,7 +189,6 @@
 
   defDesign('pixel', 'Pixel Mosaic', {
     colors: scheme('#FFFFFF', '#1A2733', '#A0AEBB', '#1F4E79', '#2E86C1', '#28B463', '#1B4F72', '#7F8C8D', '#85C1E9', '#17A589', '#F4D03F', '#AF7AC5'),
-    fonts: { major: 'Verdana', minor: 'Verdana' },
     bg: solid('bg1'),
     deco: (W, H) => {
       const cells = [[0, 0, 'accent1'], [1, 0, 'accent3'], [2, 0, 'accent2'], [3, 0, 'accent1'], [1, 1, 'accent1'], [2, 1, 'accent6'], [3, 1, 'accent3'], [2, 2, 'accent2'], [3, 2, 'accent1'], [3, 3, 'accent3']];
@@ -211,7 +201,6 @@
 
   defDesign('crimson', 'Crimson Edge', {
     colors: scheme('#FFFFFF', '#262626', '#A6A6A6', '#A4161A', '#A4161A', '#495057', '#0B6E99', '#6C757D', '#E5383B', '#343A40', '#F4ACB7', '#ADB5BD'),
-    fonts: { major: 'Georgia', minor: 'Arial' },
     bg: solid('bg1'),
     deco: (W, H) => [deco('rect', 0, 0, W * 0.03, H, solid('accent1')), deco('rect', W * 0.08, H * 0.205, W * 0.87, H * 0.0025, solid('accent1'))],
     titleDeco: (W, H) => [deco('rect', 0, 0, W * 0.03, H, solid('accent1')), deco('rect', W * 0.03, H * 0.6, W * 0.97, H * 0.006, solid('accent1'))],
@@ -221,7 +210,6 @@
 
   defDesign('glass', 'Layered Glass', {
     colors: scheme('#3A6EA5', '#FFFFFF', '#244A73', '#FFFFFF', '#9CC3EB', '#FFD166', '#CFE4FA', '#B8D0EA', '#5D93CC', '#E3F0FF', '#FFE29A', '#7AB3E6'),
-    fonts: { major: 'Tahoma', minor: 'Tahoma' },
     bg: grad([[0, '#2F5F94'], [1, '#6A9FD4']], 45),
     deco: (W, H) => [
       deco('rect', W * 0.55, -H * 0.1, W * 0.6, H * 0.7, solid('#FFFFFF', 0.08), { rot: 18 }),
@@ -233,7 +221,6 @@
 
   defDesign('radial', 'Radial Glow', {
     colors: scheme('#0D1F3C', '#DCE6F2', '#081428', '#FFFFFF', '#7FB3FF', '#FFC857', '#A9CBFF', '#8FA3BF', '#4F7CC2', '#C3D5EE', '#FF8C42', '#6FD6C6'),
-    fonts: { major: 'Arial', minor: 'Arial' },
     bg: grad([[0, '#2E5C9A'], [1, '#0D1F3C']], 0, 'circle'),
     deco: (W, H) => [deco('ellipse', W * 0.3, H * 0.95, W * 0.4, H * 0.012, solid('#7FB3FF', 0.35))],
     tx: { body: { bu: { c: 'accent1' } } },
@@ -241,7 +228,6 @@
 
   defDesign('evergreen', N('Evergreen'), {
     colors: scheme('#FBF8F3', '#2B2622', '#E9E2D7', '#1F4038', '#2F6B5B', '#C9803A', '#3F6E8C', '#8C7A66', '#93B7A8', '#5E5A55', '#E8C590', '#A8503E'),
-    fonts: { major: 'Georgia', minor: 'Calibri' },
     bg: solid('bg1'),
     /* a copper rule over the title, a hairline over the footer */
     deco: (W, H) => [deco('rect', W * 0.05, H * 0.07, W * 0.05, H * 0.008, solid('accent2')), deco('rect', W * 0.05, H * 0.905, W * 0.9, H * 0.002, solid('lt2'))],
@@ -255,8 +241,9 @@
   /** a design's name as shown: ours in the UI's language, a file's own as it is */
   M.designName = (d) => (!d ? '' : DESIGNS.some((x) => x.key === d.key && x.name === d.name) && L.t ? L.t(d.name) : d.name);
 
-  /** Build a concrete design object (data only) for a slide size. */
-  M.buildDesign = function (key, W, H) {
+  /** A design supplies artwork and sizes. New files supply their language
+   * font, while the reader gets a neutral base for the file's own theme. */
+  M.buildDesign = function (key, W, H, fontEA) {
     const t = DESIGNS.find((d) => d.key === key) || DESIGNS[0];
     decoId = 0;
     const phFrac = Object.assign({}, PH, t.ph || {});
@@ -276,7 +263,8 @@
     }
     const d = {
       id: L.uid('dsn'), key: t.key, name: t.name,
-      colors: L.clone(t.colors), fonts: L.clone(t.fonts),
+      colors: L.clone(t.colors),
+      fonts: fontEA ? { major: fontEA, minor: fontEA, majorEA: fontEA, minorEA: fontEA } : { major: 'Arial', minor: 'Arial' },
       bg: L.clone(t.bg), deco: t.deco ? t.deco(W, H) : [],
       titleDeco: t.titleDeco ? t.titleDeco(W, H) : null, titleBg: t.titleBg ? L.clone(t.titleBg) : null,
       ph, tx: txs, footer,
@@ -530,7 +518,8 @@
   M.newPresentation = function (opts) {
     opts = opts || {};
     const W = opts.w || M.DEFAULT_SIZE.w, H = opts.h || M.DEFAULT_SIZE.h;
-    const design = M.buildDesign(opts.design || 'default', W, H);
+    const loc = opts.locale === false ? null : L.locale?.get().slide;
+    const design = M.buildDesign(opts.design || 'default', W, H, loc?.fontEA);
     const pres = {
       W, H, firstNum: 1, title: opts.title || '',
       designs: L.dict({ [design.id]: design }), slides: [],
@@ -538,10 +527,7 @@
       hf: { dt: false, dtAuto: true, dtFmt: 'datetime1', dtText: '', num: false, ftr: false, ftrText: '', notOnTitle: false },
       props: { author: '', subject: '', keywords: '', comments: '', company: '', category: '', created: new Date().toISOString() },
     };
-    /* the text language and East Asian font of the UI's language, as its PowerPoint makes a new presentation
-       (common/locales.js); not for a file being read (pptx-read.js: locale false) */
-    const loc = opts.locale !== false && L.locale && L.locale.get().slide;
-    if (loc) { pres.lang = loc.lang; if (loc.fontEA) Object.assign(design.fonts, { majorEA: loc.fontEA, minorEA: loc.fontEA }); }
+    if (loc) pres.lang = loc.lang;
     if (opts.empty !== true) pres.slides.push(M.newSlide(pres, 'title', design.id));
     return pres;
   };
@@ -632,15 +618,11 @@
 
   /** Apply a design template to slides (or all). Returns new design id. */
   M.applyDesign = function (pres, key, slides, opts) {
-    const d = M.buildDesign(key, pres.W, pres.H);
+    const d = M.buildDesign(key, pres.W, pres.H, L.locale?.get().slide?.fontEA);
     if (opts && opts.keepColors) d.colors = opts.keepColors;
     const targets = slides || pres.slides;
     const previous = pres.designs[targets[0]?.design]?.fonts;
-    const fallback = L.locale?.get().slide?.fontEA;
-    for (const role of ['majorEA', 'minorEA']) {
-      const font = previous?.[role] || fallback;
-      if (font) d.fonts[role] = font;
-    }
+    for (const role of ['major', 'minor', 'majorEA', 'minorEA']) if (previous?.[role]) d.fonts[role] = previous[role];
     pres.designs[d.id] = d;
     for (const s of targets) {
       const old = pres.designs[s.design];

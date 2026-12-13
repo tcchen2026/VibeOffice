@@ -40,7 +40,9 @@ which Quire doesn't do), Order, Text Wrapping, Set AutoShape Defaults, Caption, 
 for the one at the caret) and New Comment; in a table, Text Direction, AutoFit and Caption. Word's Select
 Text with Similar Formatting needs a selection of several separate pieces, which Quire doesn't have.
 
-File ▸ New and Start Center templates use the selected language’s paper, line grid and text fonts. Each template keeps its own margins and heading styles.
+Blank documents, Start Center templates and the sample use the [UI language’s default font](i18n.md#defaults-for-new-documents)
+for headings, body text, placeholders and tables. Templates keep their sizes, emphasis,
+spacing and margins. Applying or removing a theme changes colours and keeps your fonts.
 
 Copy or Cut a rectangle of table cells to send just those cells to another document or spreadsheet.
 The clipboard includes a formatted table and tab-separated text. To replace existing cells, select

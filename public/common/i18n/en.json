@@ -127,7 +127,7 @@
  },
  "&Add to template": {
   "where": [
-   "quire/js/dialogs.js:911"
+   "quire/js/dialogs.js:922"
   ]
  },
  "&Add...": {
@@ -494,7 +494,7 @@
  },
  "&Border...": {
   "where": [
-   "quire/js/dialogs.js:917"
+   "quire/js/dialogs.js:928"
   ]
  },
  "&Borders": {
@@ -967,7 +967,7 @@
   "where": [
    "quire/js/dialogs.js:159",
    "quire/js/dialogs.js:702",
-   "quire/js/dialogs.js:955",
+   "quire/js/dialogs.js:966",
    "quire/js/dialogs2.js:120"
   ]
  },
@@ -1085,7 +1085,7 @@
  },
  "&Do not check spelling or grammar": {
   "where": [
-   "quire/js/dialogs.js:951"
+   "quire/js/dialogs.js:962"
   ]
  },
  "&Document Map": {
@@ -2003,7 +2003,7 @@
  },
  "&Language...": {
   "where": [
-   "quire/js/dialogs.js:918"
+   "quire/js/dialogs.js:929"
   ]
  },
  "&Language:": {
@@ -2387,7 +2387,7 @@
    "common/dialogs.js:394",
    "common/dialogs.js:458",
    "lectern/js/dialogs.js:930",
-   "quire/js/dialogs.js:924"
+   "quire/js/dialogs.js:935"
   ]
  },
  "&New Drawing": {
@@ -2523,7 +2523,7 @@
  },
  "&Numbering...": {
   "where": [
-   "quire/js/dialogs.js:919"
+   "quire/js/dialogs.js:930"
   ]
  },
  "&Object": {
@@ -2712,7 +2712,7 @@
  "&Paragraph...": {
   "where": [
    "quire/js/commands.js:325",
-   "quire/js/dialogs.js:915"
+   "quire/js/dialogs.js:926"
   ]
  },
  "&Paragraphs": {
@@ -3520,7 +3520,7 @@
  },
  "&Style for following paragraph:": {
   "where": [
-   "quire/js/dialogs.js:888"
+   "quire/js/dialogs.js:899"
   ]
  },
  "&Style name:": {
@@ -3654,7 +3654,7 @@
   "where": [
    "quire/js/commands.js:329",
    "quire/js/dialogs.js:232",
-   "quire/js/dialogs.js:916"
+   "quire/js/dialogs.js:927"
   ]
  },
  "&Text": {
@@ -4196,7 +4196,7 @@
  "(No Theme)": {
   "where": [
    "quire/js/dialogs.js:837",
-   "quire/js/dialogs.js:847"
+   "quire/js/dialogs.js:859"
   ]
  },
  "(No headings)": {
@@ -4272,8 +4272,8 @@
  "(no style)": {
   "where": [
    "quire/js/dialogs.js:499",
-   "quire/js/dialogs.js:885",
-   "quire/js/dialogs.js:887"
+   "quire/js/dialogs.js:896",
+   "quire/js/dialogs.js:898"
   ]
  },
  "(none)": {
@@ -4301,7 +4301,7 @@
  },
  "(this style)": {
   "where": [
-   "quire/js/dialogs.js:886"
+   "quire/js/dialogs.js:897"
   ]
  },
  "(unchanged)": {
@@ -4528,7 +4528,7 @@
  },
  "35mm Slides": {
   "where": [
-   "lectern/js/model.js:522"
+   "lectern/js/model.js:510"
   ]
  },
  "3D Effects 1": {
@@ -5121,7 +5121,7 @@
  },
  "A style named {0} already exists.": {
   "where": [
-   "quire/js/dialogs.js:929"
+   "quire/js/dialogs.js:940"
   ]
  },
  "A table nested too deeply was replaced with its cell text": {
@@ -5257,7 +5257,7 @@
  },
  "A4 Paper (210x297 mm)": {
   "where": [
-   "lectern/js/model.js:521"
+   "lectern/js/model.js:509"
   ]
  },
  "AaBbCcYyZz": {
@@ -5319,17 +5319,17 @@
  },
  "Accent": {
   "where": [
-   "lectern/js/model.js:307"
+   "lectern/js/model.js:295"
   ]
  },
  "Accent and followed hyperlink": {
   "where": [
-   "lectern/js/model.js:307"
+   "lectern/js/model.js:295"
   ]
  },
  "Accent and hyperlink": {
   "where": [
-   "lectern/js/model.js:307"
+   "lectern/js/model.js:295"
   ]
  },
  "Accept": {
@@ -5810,13 +5810,13 @@
  "Align Left": {
   "where": [
    "quire/js/commands.js:368",
-   "quire/js/dialogs.js:896"
+   "quire/js/dialogs.js:907"
   ]
  },
  "Align Right": {
   "where": [
    "quire/js/commands.js:370",
-   "quire/js/dialogs.js:896"
+   "quire/js/dialogs.js:907"
   ]
  },
  "Align Top": {
@@ -6337,7 +6337,7 @@
  },
  "Apply numbering to text, then use Update to Match Selection to add it to the style.": {
   "where": [
-   "quire/js/dialogs.js:919"
+   "quire/js/dialogs.js:930"
   ]
  },
  "Apply slide layout:": {
@@ -6457,7 +6457,7 @@
    "common/core.js:790",
    "lectern/js/dialogs.js:1027",
    "lectern/js/dialogs.js:1046",
-   "quire/js/dialogs.js:838"
+   "quire/js/drawing.js:133"
   ]
  },
  "Aro&und": {
@@ -6854,7 +6854,7 @@
  },
  "Automatically &update": {
   "where": [
-   "quire/js/dialogs.js:912"
+   "quire/js/dialogs.js:923"
   ]
  },
  "Automatically &update document styles": {
@@ -7003,7 +7003,7 @@
   "where": [
    "lectern/js/dialogs.js:539",
    "lectern/js/dialogs.js:546",
-   "lectern/js/model.js:307",
+   "lectern/js/model.js:295",
    "ledger/js/app.js:1371"
   ]
  },
@@ -7024,7 +7024,7 @@
  },
  "Banner": {
   "where": [
-   "lectern/js/model.js:524"
+   "lectern/js/model.js:512"
   ]
  },
  "Bar Tab": {
@@ -7201,7 +7201,7 @@
  },
  "Blank": {
   "where": [
-   "lectern/js/model.js:435"
+   "lectern/js/model.js:423"
   ]
  },
  "Blank Document": {
@@ -7310,7 +7310,7 @@
  },
  "Blueprint": {
   "where": [
-   "lectern/js/model.js:150",
+   "lectern/js/model.js:145",
    "quire/js/dialogs.js:838"
   ]
  },
@@ -7365,12 +7365,6 @@
  "Book": {
   "where": [
    "common/clipart.js:28"
-  ]
- },
- "Book Antiqua": {
-  "where": [
-   "lectern/js/model.js:189",
-   "quire/js/dialogs.js:839"
   ]
  },
  "Book fold": {
@@ -8148,7 +8142,7 @@
  },
  "Capsule": {
   "where": [
-   "lectern/js/model.js:161"
+   "lectern/js/model.js:155"
   ]
  },
  "Capsules": {
@@ -8414,8 +8408,7 @@
  },
  "Century Gothic": {
   "where": [
-   "common/core.js:790",
-   "lectern/js/model.js:110"
+   "common/core.js:790"
   ]
  },
  "Ch&art...": {
@@ -8546,7 +8539,7 @@
  },
  "Character": {
   "where": [
-   "quire/js/dialogs.js:883",
+   "quire/js/dialogs.js:894",
    "quire/js/dialogs3.js:61",
    "quire/js/dialogs3.js:716"
   ]
@@ -8628,7 +8621,7 @@
  },
  "Chart Placeholder": {
   "where": [
-   "lectern/js/model.js:511"
+   "lectern/js/model.js:499"
   ]
  },
  "Chart Source Data": {
@@ -8906,7 +8899,7 @@
  },
  "Choose a Theme:": {
   "where": [
-   "quire/js/dialogs.js:849"
+   "quire/js/dialogs.js:861"
   ]
  },
  "Choose a restriction first.": {
@@ -9131,7 +9124,7 @@
  },
  "Click icon to add picture": {
   "where": [
-   "lectern/js/model.js:495"
+   "lectern/js/model.js:483"
   ]
  },
  "Click on diagram or use buttons to apply borders": {
@@ -9166,18 +9159,18 @@
  },
  "Click to add subtitle": {
   "where": [
-   "lectern/js/model.js:495"
+   "lectern/js/model.js:483"
   ]
  },
  "Click to add text": {
   "where": [
-   "lectern/js/model.js:495",
+   "lectern/js/model.js:483",
    "lectern/js/render.js:671"
   ]
  },
  "Click to add title": {
   "where": [
-   "lectern/js/model.js:495"
+   "lectern/js/model.js:483"
   ]
  },
  "Click to edit Master subtitle style": {
@@ -9892,7 +9885,7 @@
  },
  "Content": {
   "where": [
-   "lectern/js/model.js:436"
+   "lectern/js/model.js:424"
   ]
  },
  "Content Control &Value...": {
@@ -9902,10 +9895,10 @@
  },
  "Content Layouts": {
   "where": [
-   "lectern/js/model.js:435",
-   "lectern/js/model.js:436",
-   "lectern/js/model.js:437",
-   "lectern/js/model.js:438"
+   "lectern/js/model.js:423",
+   "lectern/js/model.js:424",
+   "lectern/js/model.js:425",
+   "lectern/js/model.js:426"
   ]
  },
  "Content Layouts:": {
@@ -9915,7 +9908,7 @@
  },
  "Content Placeholder": {
   "where": [
-   "lectern/js/model.js:511"
+   "lectern/js/model.js:499"
   ]
  },
  "Contents": {
@@ -10343,8 +10336,8 @@
   "where": [
    "common/core.js:702",
    "common/core.js:791",
-   "lectern/js/model.js:152",
-   "quire/js/autocorrect.js:230"
+   "quire/js/autocorrect.js:230",
+   "quire/js/dialogs.js:424"
   ]
  },
  "Courtesy copies (cc):": {
@@ -10502,7 +10495,7 @@
  },
  "Crimson Edge": {
   "where": [
-   "lectern/js/model.js:212"
+   "lectern/js/model.js:202"
   ]
  },
  "Criteria": {
@@ -10937,7 +10930,7 @@
   "where": [
    "common/dialogs.js:457",
    "common/ui.js:1208",
-   "lectern/js/model.js:525",
+   "lectern/js/model.js:513",
    "ledger/js/dialogs2.js:94"
   ]
  },
@@ -11369,7 +11362,7 @@
  },
  "Date Placeholder": {
   "where": [
-   "lectern/js/model.js:511"
+   "lectern/js/model.js:499"
   ]
  },
  "Date and &Time...": {
@@ -11499,7 +11492,7 @@
  },
  "Default Language": {
   "where": [
-   "quire/js/dialogs.js:955"
+   "quire/js/dialogs.js:966"
   ]
  },
  "Default Tabs": {
@@ -11813,7 +11806,7 @@
  },
  "Detect &language automatically": {
   "where": [
-   "quire/js/dialogs.js:952"
+   "quire/js/dialogs.js:963"
   ]
  },
  "Detect automatically ({0})": {
@@ -12161,7 +12154,7 @@
  },
  "Do you want to change the default language to {0}?": {
   "where": [
-   "quire/js/dialogs.js:955"
+   "quire/js/dialogs.js:966"
   ]
  },
  "Do you want to change the default settings for page setup?\nThis change will affect all new documents.": {
@@ -12390,12 +12383,12 @@
  },
  "Double click to add chart": {
   "where": [
-   "lectern/js/model.js:495"
+   "lectern/js/model.js:483"
   ]
  },
  "Double click to add table": {
   "where": [
-   "lectern/js/model.js:495"
+   "lectern/js/model.js:483"
   ]
  },
  "Double strikethrou&gh": {
@@ -12751,7 +12744,7 @@
  "Edit": {
   "where": [
    "lectern/js/dialogs.js:931",
-   "lectern/js/model.js:865",
+   "lectern/js/model.js:847",
    "ledger/js/dialogs.js:805",
    "quire/js/dialogs3.js:578"
   ]
@@ -13000,7 +12993,7 @@
  },
  "Ember": {
   "where": [
-   "lectern/js/model.js:120"
+   "lectern/js/model.js:117"
   ]
  },
  "En Dash": {
@@ -13533,7 +13526,7 @@
  },
  "Evergreen": {
   "where": [
-   "lectern/js/model.js:242"
+   "lectern/js/model.js:229"
   ]
  },
  "Everything runs in your browser; documents are opened and saved on your own computer. The Recent Files list keeps a copy of each file in this browser so it can be reopened; Clear Recent Documents removes them.": {
@@ -13752,8 +13745,8 @@
  },
  "F&ormat ▾": {
   "where": [
-   "quire/js/dialogs.js:921",
-   "quire/js/dialogs.js:925",
+   "quire/js/dialogs.js:932",
+   "quire/js/dialogs.js:936",
    "quire/js/find.js:356"
   ]
  },
@@ -14120,7 +14113,7 @@
  },
  "Fills": {
   "where": [
-   "lectern/js/model.js:307"
+   "lectern/js/model.js:295"
   ]
  },
  "Filter": {
@@ -14657,7 +14650,7 @@
  },
  "Font color: #{0}": {
   "where": [
-   "quire/js/dialogs.js:906",
+   "quire/js/dialogs.js:917",
    "quire/js/panes.js:378"
   ]
  },
@@ -14708,7 +14701,7 @@
  },
  "Font: {0}": {
   "where": [
-   "quire/js/dialogs.js:906",
+   "quire/js/dialogs.js:917",
    "quire/js/find.js:418",
    "quire/js/review.js:431"
   ]
@@ -14742,7 +14735,7 @@
  },
  "Footer Placeholder": {
   "where": [
-   "lectern/js/model.js:511"
+   "lectern/js/model.js:499"
   ]
  },
  "Footnote": {
@@ -15204,11 +15197,6 @@
    "lectern/js/panes.js:511"
   ]
  },
- "Franklin Gothic Medium": {
-  "where": [
-   "lectern/js/model.js:122"
-  ]
- },
  "Free Ro&tate": {
   "where": [
    "lectern/js/commands.js:182"
@@ -15661,7 +15649,7 @@
  },
  "Graphite": {
   "where": [
-   "lectern/js/model.js:139"
+   "lectern/js/model.js:135"
   ]
  },
  "Gray-25%": {
@@ -15974,7 +15962,7 @@
  },
  "Heading 1 style": {
   "where": [
-   "quire/js/dialogs.js:846"
+   "quire/js/dialogs.js:854"
   ]
  },
  "Heading 1, 2, 3": {
@@ -15990,7 +15978,7 @@
  },
  "Heading 2 style": {
   "where": [
-   "quire/js/dialogs.js:846"
+   "quire/js/dialogs.js:855"
   ]
  },
  "Heading 3": {
@@ -17643,8 +17631,8 @@
  "Language": {
   "where": [
    "quire/js/app.js:442",
-   "quire/js/dialogs.js:954",
-   "quire/js/dialogs.js:955",
+   "quire/js/dialogs.js:965",
+   "quire/js/dialogs.js:966",
    "quire/js/ribbon.js:64"
   ]
  },
@@ -17776,7 +17764,7 @@
  },
  "Layered Glass": {
   "where": [
-   "lectern/js/model.js:222"
+   "lectern/js/model.js:211"
   ]
  },
  "Layout": {
@@ -18096,7 +18084,7 @@
  },
  "Letter Paper (8.5x11 in)": {
   "where": [
-   "lectern/js/model.js:520"
+   "lectern/js/model.js:508"
   ]
  },
  "Letter Wizard": {
@@ -18481,7 +18469,7 @@
    "common/smartart.js:465",
    "ledger/js/app.js:615",
    "ledger/js/dialogs2.js:94",
-   "quire/js/dialogs.js:883"
+   "quire/js/dialogs.js:894"
   ]
  },
  "List 1": {
@@ -18985,7 +18973,7 @@
  },
  "Mark selected text as:": {
   "where": [
-   "quire/js/dialogs.js:954"
+   "quire/js/dialogs.js:965"
   ]
  },
  "Markdown (*.md)": {
@@ -19083,7 +19071,7 @@
  },
  "Meadow": {
   "where": [
-   "lectern/js/model.js:108"
+   "lectern/js/model.js:106"
   ]
  },
  "Measure in:": {
@@ -19326,8 +19314,8 @@
  "Modify Style": {
   "where": [
    "ledger/js/dialogs2.js:603",
-   "quire/js/dialogs.js:923",
-   "quire/js/dialogs.js:931"
+   "quire/js/dialogs.js:934",
+   "quire/js/dialogs.js:942"
   ]
  },
  "Modify effect": {
@@ -19808,8 +19796,8 @@
  "New Style": {
   "where": [
    "quire/js/app.js:382",
-   "quire/js/dialogs.js:923",
-   "quire/js/dialogs.js:931"
+   "quire/js/dialogs.js:934",
+   "quire/js/dialogs.js:942"
   ]
  },
  "New Style...": {
@@ -19970,7 +19958,7 @@
  },
  "Night Sky": {
   "where": [
-   "lectern/js/model.js:94"
+   "lectern/js/model.js:93"
   ]
  },
  "Nightfall": {
@@ -20273,7 +20261,7 @@
  },
  "Not Bold": {
   "where": [
-   "quire/js/dialogs.js:906",
+   "quire/js/dialogs.js:917",
    "quire/js/find.js:418"
   ]
  },
@@ -20284,7 +20272,7 @@
  },
  "Not Italic": {
   "where": [
-   "quire/js/dialogs.js:906",
+   "quire/js/dialogs.js:917",
    "quire/js/find.js:418"
   ]
  },
@@ -20626,7 +20614,7 @@
  },
  "Ocean Wave": {
   "where": [
-   "lectern/js/model.js:175"
+   "lectern/js/model.js:168"
   ]
  },
  "Octagon": {
@@ -20720,17 +20708,17 @@
  },
  "On-screen Show (16:10)": {
   "where": [
-   "lectern/js/model.js:519"
+   "lectern/js/model.js:507"
   ]
  },
  "On-screen Show (16:9), 10 x 5.63 in": {
   "where": [
-   "lectern/js/model.js:518"
+   "lectern/js/model.js:506"
   ]
  },
  "On-screen Show (4:3)": {
   "where": [
-   "lectern/js/model.js:516"
+   "lectern/js/model.js:504"
   ]
  },
  "One Page": {
@@ -20994,10 +20982,10 @@
  },
  "Other Layouts": {
   "where": [
-   "lectern/js/model.js:446",
-   "lectern/js/model.js:447",
-   "lectern/js/model.js:448",
-   "lectern/js/model.js:449"
+   "lectern/js/model.js:434",
+   "lectern/js/model.js:435",
+   "lectern/js/model.js:436",
+   "lectern/js/model.js:437"
   ]
  },
  "Other Layouts:": {
@@ -21155,7 +21143,7 @@
  },
  "Overhead": {
   "where": [
-   "lectern/js/model.js:523"
+   "lectern/js/model.js:511"
   ]
  },
  "Overlapping circles for ideas that share something.": {
@@ -21473,8 +21461,7 @@
  },
  "Palatino Linotype": {
   "where": [
-   "common/core.js:791",
-   "quire/js/dialogs.js:841"
+   "common/core.js:791"
   ]
  },
  "Pale Blue": {
@@ -21607,7 +21594,7 @@
   "where": [
    "lectern/js/dialogs.js:232",
    "lectern/js/dialogs.js:242",
-   "lectern/js/model.js:187"
+   "lectern/js/model.js:179"
   ]
  },
  "Part of this file couldn't be read. Anything in it that VibeOffice can't edit itself, such as macros or embedded objects, won't be saved.": {
@@ -22064,7 +22051,7 @@
  },
  "Pixel Mosaic": {
   "where": [
-   "lectern/js/model.js:199"
+   "lectern/js/model.js:190"
   ]
  },
  "Pla&ceholder...": {
@@ -22110,7 +22097,7 @@
  },
  "Please enter a name for the style.": {
   "where": [
-   "quire/js/dialogs.js:927"
+   "quire/js/dialogs.js:938"
   ]
  },
  "Please select a document type to help improve the formatting process:": {
@@ -22656,7 +22643,7 @@
    "lectern/js/dialogs.js:977",
    "ledger/js/dialogs.js:704",
    "ledger/js/drawing.js:528",
-   "quire/js/dialogs.js:924"
+   "quire/js/dialogs.js:935"
   ]
  },
  "Properties:": {
@@ -22973,7 +22960,7 @@
  },
  "Radial Glow": {
   "where": [
-   "lectern/js/model.js:234"
+   "lectern/js/model.js:222"
   ]
  },
  "Rainbow": {
@@ -23350,7 +23337,7 @@
  },
  "Regular Text Sample — the quick brown fox jumps over the lazy dog.": {
   "where": [
-   "quire/js/dialogs.js:846"
+   "quire/js/dialogs.js:856"
   ]
  },
  "Rehearsal": {
@@ -25933,7 +25920,7 @@
  },
  "Sample Text Sample Text Sample Text Sample Text": {
   "where": [
-   "quire/js/dialogs.js:903"
+   "quire/js/dialogs.js:914"
   ]
  },
  "Sample document": {
@@ -26495,7 +26482,7 @@
  },
  "Select a text box or table cell first.": {
   "where": [
-   "quire/js/dialogs.js:870"
+   "quire/js/dialogs.js:881"
   ]
  },
  "Select all": {
@@ -26847,7 +26834,7 @@
  },
  "Shadows": {
   "where": [
-   "lectern/js/model.js:307"
+   "lectern/js/model.js:295"
   ]
  },
  "Shape Circle": {
@@ -27564,7 +27551,7 @@
  },
  "Slide Number Placeholder": {
   "where": [
-   "lectern/js/model.js:511"
+   "lectern/js/model.js:499"
   ]
  },
  "Slide Sho&w": {
@@ -28867,12 +28854,12 @@
  },
  "Style &based on:": {
   "where": [
-   "quire/js/dialogs.js:924"
+   "quire/js/dialogs.js:935"
   ]
  },
  "Style &type:": {
   "where": [
-   "quire/js/dialogs.js:924"
+   "quire/js/dialogs.js:935"
   ]
  },
  "Style box": {
@@ -29281,7 +29268,7 @@
  },
  "Table Placeholder": {
   "where": [
-   "lectern/js/model.js:511"
+   "lectern/js/model.js:499"
   ]
  },
  "Table Properties": {
@@ -29658,13 +29645,13 @@
   "where": [
    "lectern/js/app.js:208",
    "lectern/js/ribbon.js:118",
-   "quire/js/dialogs.js:870",
+   "quire/js/dialogs.js:881",
    "quire/js/tables.js:645"
   ]
  },
  "Text Direction - Text Box": {
   "where": [
-   "quire/js/dialogs.js:870"
+   "quire/js/dialogs.js:881"
   ]
  },
  "Text Import Wizard - Step {0} of {1}": {
@@ -29677,10 +29664,10 @@
  },
  "Text Layouts": {
   "where": [
-   "lectern/js/model.js:431",
-   "lectern/js/model.js:432",
-   "lectern/js/model.js:433",
-   "lectern/js/model.js:434"
+   "lectern/js/model.js:419",
+   "lectern/js/model.js:420",
+   "lectern/js/model.js:421",
+   "lectern/js/model.js:422"
   ]
  },
  "Text Layouts:": {
@@ -29695,7 +29682,7 @@
  },
  "Text Placeholder": {
   "where": [
-   "lectern/js/model.js:511"
+   "lectern/js/model.js:499"
   ]
  },
  "Text W&rapping": {
@@ -29724,10 +29711,10 @@
  },
  "Text and Content Layouts": {
   "where": [
-   "lectern/js/model.js:442",
-   "lectern/js/model.js:443",
-   "lectern/js/model.js:444",
-   "lectern/js/model.js:445"
+   "lectern/js/model.js:430",
+   "lectern/js/model.js:431",
+   "lectern/js/model.js:432",
+   "lectern/js/model.js:433"
   ]
  },
  "Text and Content Layouts:": {
@@ -29737,7 +29724,7 @@
  },
  "Text and lines": {
   "where": [
-   "lectern/js/model.js:307"
+   "lectern/js/model.js:295"
   ]
  },
  "Text beyond the 32,767-character cell limit was not kept": {
@@ -29762,7 +29749,7 @@
  },
  "Text direction applies to text boxes and table cells.": {
   "where": [
-   "quire/js/dialogs.js:870"
+   "quire/js/dialogs.js:881"
   ]
  },
  "Text format cells are treated as text even when a number is in the cell. The cell is displayed exactly as entered.": {
@@ -30695,7 +30682,7 @@
  },
  "The speller and other proofing tools use the dictionaries of the selected language.": {
   "where": [
-   "quire/js/dialogs.js:954"
+   "quire/js/dialogs.js:965"
   ]
  },
  "The spelling and grammar check is complete.": {
@@ -30871,8 +30858,8 @@
  },
  "Theme": {
   "where": [
-   "quire/js/dialogs.js:849",
-   "quire/js/dialogs.js:853"
+   "quire/js/dialogs.js:861",
+   "quire/js/dialogs.js:864"
   ]
  },
  "Theme Fonts": {
@@ -31630,7 +31617,7 @@
  },
  "Title": {
   "where": [
-   "lectern/js/model.js:511",
+   "lectern/js/model.js:499",
    "lectern/js/panes.js:746"
   ]
  },
@@ -31642,62 +31629,62 @@
  },
  "Title Only": {
   "where": [
-   "lectern/js/model.js:432"
+   "lectern/js/model.js:420"
   ]
  },
  "Title Slide": {
   "where": [
-   "lectern/js/model.js:431"
+   "lectern/js/model.js:419"
   ]
  },
  "Title and 2 Content": {
   "where": [
-   "lectern/js/model.js:438"
+   "lectern/js/model.js:426"
   ]
  },
  "Title and 2-Column Text": {
   "where": [
-   "lectern/js/model.js:434"
+   "lectern/js/model.js:422"
   ]
  },
  "Title and 4 Content": {
   "where": [
-   "lectern/js/model.js:441"
+   "lectern/js/model.js:429"
   ]
  },
  "Title and Chart": {
   "where": [
-   "lectern/js/model.js:447"
+   "lectern/js/model.js:435"
   ]
  },
  "Title and Content": {
   "where": [
-   "lectern/js/model.js:437"
+   "lectern/js/model.js:425"
   ]
  },
  "Title and Content over Text": {
   "where": [
-   "lectern/js/model.js:449"
+   "lectern/js/model.js:437"
   ]
  },
  "Title and Table": {
   "where": [
-   "lectern/js/model.js:446"
+   "lectern/js/model.js:434"
   ]
  },
  "Title and Text": {
   "where": [
-   "lectern/js/model.js:433"
+   "lectern/js/model.js:421"
   ]
  },
  "Title and Text over Content": {
   "where": [
-   "lectern/js/model.js:448"
+   "lectern/js/model.js:436"
   ]
  },
  "Title and Vertical Text": {
   "where": [
-   "lectern/js/model.js:450"
+   "lectern/js/model.js:438"
   ]
  },
  "Title case": {
@@ -31707,37 +31694,37 @@
  },
  "Title text": {
   "where": [
-   "lectern/js/model.js:307"
+   "lectern/js/model.js:295"
   ]
  },
  "Title, 2 Content and Content": {
   "where": [
-   "lectern/js/model.js:440"
+   "lectern/js/model.js:428"
   ]
  },
  "Title, 2 Content and Text": {
   "where": [
-   "lectern/js/model.js:445"
+   "lectern/js/model.js:433"
   ]
  },
  "Title, Content and 2 Content": {
   "where": [
-   "lectern/js/model.js:439"
+   "lectern/js/model.js:427"
   ]
  },
  "Title, Content and Text": {
   "where": [
-   "lectern/js/model.js:443"
+   "lectern/js/model.js:431"
   ]
  },
  "Title, Text, and 2 Content": {
   "where": [
-   "lectern/js/model.js:444"
+   "lectern/js/model.js:432"
   ]
  },
  "Title, Text, and Content": {
   "where": [
-   "lectern/js/model.js:442"
+   "lectern/js/model.js:430"
   ]
  },
  "Titles": {
@@ -32127,9 +32114,7 @@
  "Trebuchet MS": {
   "where": [
    "common/core.js:791",
-   "lectern/js/dialogs.js:1027",
-   "lectern/js/model.js:86",
-   "lectern/js/model.js:163"
+   "lectern/js/dialogs.js:1027"
   ]
  },
  "Trellis": {
@@ -32352,7 +32337,7 @@
  },
  "Underline: {0}": {
   "where": [
-   "quire/js/dialogs.js:906",
+   "quire/js/dialogs.js:917",
    "quire/js/review.js:431"
   ]
  },
@@ -32919,12 +32904,12 @@
  },
  "Vertical (bottom to top)": {
   "where": [
-   "quire/js/dialogs.js:869"
+   "quire/js/dialogs.js:880"
   ]
  },
  "Vertical (top to bottom)": {
   "where": [
-   "quire/js/dialogs.js:869"
+   "quire/js/dialogs.js:880"
   ]
  },
  "Vertical Box List": {
@@ -32964,7 +32949,7 @@
  },
  "Vertical Title and Text": {
   "where": [
-   "lectern/js/model.js:451"
+   "lectern/js/model.js:439"
   ]
  },
  "Vertical alignment": {
@@ -33402,7 +33387,7 @@
  },
  "Widescreen (16:9), 13.33 x 7.5 in": {
   "where": [
-   "lectern/js/model.js:517"
+   "lectern/js/model.js:505"
   ]
  },
  "Width and spacing": {

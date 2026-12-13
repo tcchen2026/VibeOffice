@@ -47,13 +47,13 @@
   const B = L.table({
     letter(d) {
       d.sect.mt = 72; d.sect.ml = d.sect.mr = 90;
-      style(d, 'CompanyName', 'Company Name', { pPr: { sp: { a: 24 }, borders: { bottom: { val: 'single', sz: 0.75, color: '808080', space: 4 } } }, rPr: { font: 'Arial Black', sz: 16, spacing: -0.5 } });
-      style(d, 'ReturnAddress', 'Return Address', { pPr: { jc: 'right' }, rPr: { font: 'Arial', sz: 8 } });
-      style(d, 'InsideAddress', 'Inside Address', { rPr: { font: 'Arial', sz: 10 } });
-      style(d, 'BodyTextLetter', 'Body Text Letter', { pPr: { sp: { a: 12, line: 1.15, rule: 'auto' }, jc: 'both' }, rPr: { font: 'Arial', sz: 10 } });
+      style(d, 'CompanyName', 'Company Name', { pPr: { sp: { a: 24 }, borders: { bottom: { val: 'single', sz: 0.75, color: '808080', space: 4 } } }, rPr: { sz: 16, spacing: -0.5 } });
+      style(d, 'ReturnAddress', 'Return Address', { pPr: { jc: 'right' }, rPr: { sz: 8 } });
+      style(d, 'InsideAddress', 'Inside Address', { rPr: { sz: 10 } });
+      style(d, 'BodyTextLetter', 'Body Text Letter', { pPr: { sp: { a: 12, line: 1.15, rule: 'auto' }, jc: 'both' }, rPr: { sz: 10 } });
       d.main.blocks = [
         P(ph('Type return address'), { style: 'ReturnAddress' }),
-        P(ph('Company Name Here', { font: 'Arial Black' }), { style: 'CompanyName' }),
+        P(ph('Company Name Here'), { style: 'CompanyName' }),
         P(field('DATE \\@ "MMMM d, yyyy"', today()), { style: 'InsideAddress', sp: { a: 24 } }),
         P(ph('Type recipient’s address'), { style: 'InsideAddress', sp: { a: 24 } }),
         P([t('Dear '), ...ph('Recipient'), t(':')], { style: 'BodyTextLetter' }),
@@ -65,9 +65,9 @@
       ];
     },
     memo(d) {
-      style(d, 'MemoTitle', 'Memo Title', { pPr: { sp: { a: 24 }, borders: { bottom: { val: 'single', sz: 3, color: '000000', space: 6 } } }, rPr: { font: 'Arial Black', sz: 36, spacing: -1.5 } });
-      style(d, 'MessageHeader', 'Message Header', { pPr: { sp: { a: 6 }, ind: { l: 1080, fl: -1080 }, tabs: [{ pos: 72, al: 'left' }] }, rPr: { font: 'Arial', sz: 10 } });
-      style(d, 'MemoBody', 'Memo Body', { pPr: { sp: { a: 12 } }, rPr: { font: 'Arial', sz: 10 } });
+      style(d, 'MemoTitle', 'Memo Title', { pPr: { sp: { a: 24 }, borders: { bottom: { val: 'single', sz: 3, color: '000000', space: 6 } } }, rPr: { sz: 36, spacing: -1.5 } });
+      style(d, 'MessageHeader', 'Message Header', { pPr: { sp: { a: 6 }, ind: { l: 1080, fl: -1080 }, tabs: [{ pos: 72, al: 'left' }] }, rPr: { sz: 10 } });
+      style(d, 'MemoBody', 'Memo Body', { pPr: { sp: { a: 12 } }, rPr: { sz: 10 } });
       d.styles.MessageHeader.pPr.ind = { l: 72, fl: -72 };
       const label = (s) => t(s, { b: true, caps: true });
       d.main.blocks = [
@@ -84,26 +84,26 @@
       ];
     },
     fax(d) {
-      style(d, 'FaxTitle', 'Fax Title', { pPr: { jc: 'center', sp: { b: 24, a: 24 } }, rPr: { font: 'Garamond', sz: 36, caps: true, spacing: 6 } });
-      style(d, 'FaxLabel', 'Fax Label', { rPr: { font: 'Garamond', sz: 10, caps: true, b: true } });
-      d.main.blocks = [P(ph('Company Name'), { jc: 'center' }, { font: 'Garamond', sz: 14, smallCaps: true }), P([t('Facsimile Transmittal')], { style: 'FaxTitle' })];
+      style(d, 'FaxTitle', 'Fax Title', { pPr: { jc: 'center', sp: { b: 24, a: 24 } }, rPr: { sz: 36, caps: true, spacing: 6 } });
+      style(d, 'FaxLabel', 'Fax Label', { rPr: { sz: 10, caps: true, b: true } });
+      d.main.blocks = [P(ph('Company Name'), { jc: 'center' }, { sz: 14, smallCaps: true }), P([t('Facsimile Transmittal')], { style: 'FaxTitle' })];
       const tb = D.simpleTable(4, 4, 432, { tblPr: { style: 'TableNormal' } });
       const cells = [['To:', 'Click here and type name', 'From:', 'Click here and type name'], ['Fax:', 'Click here and type fax number', 'Pages:', 'Click here and type number of pages'], ['Phone:', 'Click here and type phone number', 'Date:', null], ['Re:', 'Click here and type subject of fax', 'CC:', 'Click here and type name']];
-      cells.forEach((r, ri) => r.forEach((v, ci) => { const p = tb.rows[ri].cells[ci].blocks[0]; if (ci % 2 === 0) { p.runs = [t(v)]; p.pPr.style = 'FaxLabel'; } else p.runs = v ? ph(v, { font: 'Garamond' }) : field('DATE \\@ "MMMM d, yyyy"', today(), { font: 'Garamond' }); }));
+      cells.forEach((r, ri) => r.forEach((v, ci) => { const p = tb.rows[ri].cells[ci].blocks[0]; if (ci % 2 === 0) { p.runs = [t(v)]; p.pPr.style = 'FaxLabel'; } else p.runs = v ? ph(v) : field('DATE \\@ "MMMM d, yyyy"', today()); }));
       tb.grid = [60, 156, 60, 156];
       L.tables && L.tables.fixWidths(tb);
-      d.main.blocks.push(tb, P([t('☐ Urgent   ☐ For Review   ☐ Please Comment   ☐ Please Reply   ☐ Please Recycle', { font: 'Garamond', sz: 10 })], { sp: { b: 18, a: 18 }, borders: { top: { val: 'single', sz: 0.75, color: '000000', space: 6 }, bottom: { val: 'single', sz: 0.75, color: '000000', space: 6 } } }),
-        P([t('Comments: ', { b: true, caps: true, font: 'Garamond' }), ...ph('Type any comments', { font: 'Garamond' })], { sp: { b: 12 } }));
+      d.main.blocks.push(tb, P([t('☐ Urgent   ☐ For Review   ☐ Please Comment   ☐ Please Reply   ☐ Please Recycle', { sz: 10 })], { sp: { b: 18, a: 18 }, borders: { top: { val: 'single', sz: 0.75, color: '000000', space: 6 }, bottom: { val: 'single', sz: 0.75, color: '000000', space: 6 } } }),
+        P([t('Comments: ', { b: true, caps: true }), ...ph('Type any comments')], { sp: { b: 12 } }));
     },
     resume(d) {
       d.sect.ml = d.sect.mr = 90;
-      style(d, 'Name', 'Name', { pPr: { sp: { a: 6 }, borders: { bottom: { val: 'single', sz: 1.5, color: '000000', space: 6 } } }, rPr: { font: 'Arial', sz: 22, b: true, spacing: -1 } });
-      style(d, 'Address1', 'Address 1', { pPr: { jc: 'right' }, rPr: { font: 'Arial', sz: 8 } });
-      style(d, 'SectionTitle', 'Section Title', { pPr: { sp: { b: 18, a: 6 }, keepNext: true }, rPr: { font: 'Arial', sz: 10, b: true, caps: true, spacing: 1 } });
-      style(d, 'Objective', 'Objective', { pPr: { sp: { a: 12 } }, rPr: { font: 'Arial', sz: 10 } });
-      style(d, 'CompanyNameRes', 'Company Name (Résumé)', { pPr: { tabs: [{ pos: 160, al: 'left' }, { pos: 432, al: 'right' }], sp: { b: 6 } }, rPr: { font: 'Arial', sz: 10 } });
-      style(d, 'JobTitle', 'Job Title', { pPr: { sp: { a: 4 } }, rPr: { font: 'Arial Black', sz: 9 } });
-      style(d, 'Achievement', 'Achievement', { pPr: { ind: { l: 18, fl: -18 }, sp: { a: 3 } }, rPr: { font: 'Arial', sz: 10 } });
+      style(d, 'Name', 'Name', { pPr: { sp: { a: 6 }, borders: { bottom: { val: 'single', sz: 1.5, color: '000000', space: 6 } } }, rPr: { sz: 22, b: true, spacing: -1 } });
+      style(d, 'Address1', 'Address 1', { pPr: { jc: 'right' }, rPr: { sz: 8 } });
+      style(d, 'SectionTitle', 'Section Title', { pPr: { sp: { b: 18, a: 6 }, keepNext: true }, rPr: { sz: 10, b: true, caps: true, spacing: 1 } });
+      style(d, 'Objective', 'Objective', { pPr: { sp: { a: 12 } }, rPr: { sz: 10 } });
+      style(d, 'CompanyNameRes', 'Company Name (Résumé)', { pPr: { tabs: [{ pos: 160, al: 'left' }, { pos: 432, al: 'right' }], sp: { b: 6 } }, rPr: { sz: 10 } });
+      style(d, 'JobTitle', 'Job Title', { pPr: { sp: { a: 4 } }, rPr: { sz: 9 } });
+      style(d, 'Achievement', 'Achievement', { pPr: { ind: { l: 18, fl: -18 }, sp: { a: 3 } }, rPr: { sz: 10 } });
       const absId = D.addNum(d, D.makeBulletAbs('•', 'Symbol', ''));
       const ach = (s) => P([t(s)], { style: 'Achievement', num: { id: absId, lvl: 0 } });
       d.main.blocks = [
@@ -122,17 +122,17 @@
       ];
     },
     report(d) {
-      d.styles.Title.rPr = { font: 'Arial Black', sz: 32, b: false, kern: 14 };
+      d.styles.Title.rPr = { sz: 32, b: false, kern: 14 };
       d.styles.Title.pPr = { jc: 'left', sp: { b: 180, a: 12 }, outline: 0, borders: { bottom: { val: 'single', sz: 3, color: '000000', space: 6 } } };
-      d.styles.Subtitle.rPr = { font: 'Arial', sz: 14, i: false, color: '595959' };
+      d.styles.Subtitle.rPr = { sz: 14, i: false, color: '595959' };
       d.styles.Subtitle.pPr = { jc: 'left', sp: { a: 120 } };
-      d.styles.Heading1.rPr = { font: 'Arial Black', sz: 16, b: false };
+      d.styles.Heading1.rPr = { sz: 16, b: false };
       d.styles.Heading1.pPr = Object.assign({}, d.styles.Heading1.pPr, { pageBreakBefore: false, sp: { b: 24, a: 6 } });
-      d.styles.Heading2.rPr = { font: 'Arial', sz: 13, b: true };
-      d.styles.Normal.rPr = { font: 'Garamond', sz: 11 };
+      d.styles.Heading2.rPr = { sz: 13, b: true };
+      d.styles.Normal.rPr = { sz: 11 };
       d.styles.Normal.pPr = D.mergePPr(d.styles.Normal.pPr, { sp: { a: 8, line: 1.15, rule: 'auto' } });
       d.main.blocks = [
-        P(ph('Company Name'), { jc: 'left' }, { font: 'Arial', sz: 10, caps: true, b: true }),
+        P(ph('Company Name'), { jc: 'left' }, { sz: 10, caps: true, b: true }),
         P(ph('Type Report Title Here'), { style: 'Title' }),
         P([t('A Professional Report')], { style: 'Subtitle' }),
         P([...field('DATE \\@ "MMMM d, yyyy"', today())], {}, {}),
@@ -153,9 +153,9 @@
       d.styles.TOCHeading = d.styles.TOCHeading || D.builtinStyles().TOCHeading;
     },
     agenda(d) {
-      style(d, 'AgendaTitle', 'Agenda Title', { pPr: { jc: 'center', sp: { a: 6 } }, rPr: { font: 'Tahoma', sz: 26, b: true, color: '1F3864' } });
-      style(d, 'AgendaItem', 'Agenda Item', { pPr: { tabs: [{ pos: 360, al: 'left' }], sp: { a: 6 } }, rPr: { font: 'Tahoma', sz: 10 } });
-      d.main.blocks = [P(ph('Meeting Title'), { style: 'AgendaTitle' }), P([...field('DATE \\@ "dddd, MMMM d, yyyy"', L.fields ? L.fields.formatDate(new Date(), 'dddd, MMMM d, yyyy') : ''), t('  •  '), ...ph('Time'), t('  •  '), ...ph('Location')], { jc: 'center', sp: { a: 18 } }, { font: 'Tahoma', sz: 10 })];
+      style(d, 'AgendaTitle', 'Agenda Title', { pPr: { jc: 'center', sp: { a: 6 } }, rPr: { sz: 26, b: true, color: '1F3864' } });
+      style(d, 'AgendaItem', 'Agenda Item', { pPr: { tabs: [{ pos: 360, al: 'left' }], sp: { a: 6 } }, rPr: { sz: 10 } });
+      d.main.blocks = [P(ph('Meeting Title'), { style: 'AgendaTitle' }), P([...field('DATE \\@ "dddd, MMMM d, yyyy"', L.fields ? L.fields.formatDate(new Date(), 'dddd, MMMM d, yyyy') : ''), t('  •  '), ...ph('Time'), t('  •  '), ...ph('Location')], { jc: 'center', sp: { a: 18 } }, { sz: 10 })];
       const tb = D.simpleTable(6, 3, 432);
       const rows = [['Time', 'Item', 'Owner'], ['9:00 am', 'Welcome and introductions', 'Chair'], ['9:15 am', 'Review of last meeting', 'Secretary'], ['9:30 am', 'Project updates', 'Team leads'], ['10:15 am', 'Open discussion', 'All'], ['10:45 am', 'Action items and next steps', 'Chair']];
       rows.forEach((r, ri) => r.forEach((v, ci) => { const p = tb.rows[ri].cells[ci].blocks[0]; p.runs = [t(v, ri === 0 ? { b: true, color: 'FFFFFF' } : {})]; p.pPr.style = 'AgendaItem'; if (ri === 0) tb.rows[ri].cells[ci].tcPr.shd = { val: 'clear', fill: '1F3864' }; }));
@@ -165,9 +165,9 @@
       d.main.blocks.push(tb, P([t('Additional Instructions:', { b: true })], { style: 'AgendaItem', sp: { b: 18 } }), P(ph('Type any notes or preparation needed'), { style: 'AgendaItem' }));
     },
     minutes(d) {
-      style(d, 'MinutesTitle', 'Minutes Title', { pPr: { sp: { a: 2 } }, rPr: { font: 'Tahoma', sz: 24, b: true, color: '1F3864' } });
-      style(d, 'MinutesHeading', 'Minutes Heading', { pPr: { sp: { b: 16, a: 6 }, keepNext: true, borders: { bottom: { val: 'single', sz: 0.75, color: '8EAADB', space: 2 } } }, rPr: { font: 'Tahoma', sz: 11, b: true, color: '1F3864' } });
-      style(d, 'MinutesText', 'Minutes Text', { pPr: { sp: { a: 4 }, tabs: [{ pos: 90, al: 'left' }] }, rPr: { font: 'Tahoma', sz: 10 } });
+      style(d, 'MinutesTitle', 'Minutes Title', { pPr: { sp: { a: 2 } }, rPr: { sz: 24, b: true, color: '1F3864' } });
+      style(d, 'MinutesHeading', 'Minutes Heading', { pPr: { sp: { b: 16, a: 6 }, keepNext: true, borders: { bottom: { val: 'single', sz: 0.75, color: '8EAADB', space: 2 } } }, rPr: { sz: 11, b: true, color: '1F3864' } });
+      style(d, 'MinutesText', 'Minutes Text', { pPr: { sp: { a: 4 }, tabs: [{ pos: 90, al: 'left' }] }, rPr: { sz: 10 } });
       const absId = D.addNum(d, D.makeBulletAbs('•', 'Symbol', ''));
       const head = (s) => P([t(s)], { style: 'MinutesHeading' });
       const line = (label, runs) => P([t(label, { b: true }), D.item('tab'), ...runs], { style: 'MinutesText' });
@@ -188,28 +188,28 @@
       ];
     },
     todo(d) {
-      style(d, 'ListTitle', 'List Title', { pPr: { sp: { a: 0 } }, rPr: { font: 'Trebuchet MS', sz: 28, b: true, color: '2A64C8' } });
-      style(d, 'ListHeading', 'List Heading', { pPr: { sp: { b: 18, a: 6 }, keepNext: true, borders: { bottom: { val: 'single', sz: 1.5, color: '2A64C8', space: 2 } } }, rPr: { font: 'Trebuchet MS', sz: 13, b: true, color: '2A64C8' } });
-      style(d, 'Checklist', 'Checklist', { pPr: { ind: { l: 24, fl: -24 }, tabs: [{ pos: 24, al: 'left' }], sp: { a: 7 } }, rPr: { font: 'Trebuchet MS', sz: 11 } });
-      const box = (label) => P([t('☐', { font: 'Segoe UI Symbol', sz: 13 }), D.item('tab'), ...ph(label)], { style: 'Checklist' });
+      style(d, 'ListTitle', 'List Title', { pPr: { sp: { a: 0 } }, rPr: { sz: 28, b: true, color: '2A64C8' } });
+      style(d, 'ListHeading', 'List Heading', { pPr: { sp: { b: 18, a: 6 }, keepNext: true, borders: { bottom: { val: 'single', sz: 1.5, color: '2A64C8', space: 2 } } }, rPr: { sz: 13, b: true, color: '2A64C8' } });
+      style(d, 'Checklist', 'Checklist', { pPr: { ind: { l: 24, fl: -24 }, tabs: [{ pos: 24, al: 'left' }], sp: { a: 7 } }, rPr: { sz: 11 } });
+      const box = (label) => P([t('☐', { sz: 13 }), D.item('tab'), ...ph(label)], { style: 'Checklist' });
       const head = (s) => P([t(s)], { style: 'ListHeading' });
       d.main.blocks = [
         P([t('To-Do List')], { style: 'ListTitle' }),
-        P(dateField('dddd, MMMM d, yyyy', { font: 'Trebuchet MS', sz: 11, color: '595959' }), { sp: { a: 6 } }),
+        P(dateField('dddd, MMMM d, yyyy', { sz: 11, color: '595959' }), { sp: { a: 6 } }),
         head('Today'), box('Most important task'), box('Task'), box('Task'), box('Task'),
         head('This Week'), box('Task'), box('Task'), box('Task'),
         head('Calls and Errands'), box('Call or errand'), box('Call or errand'),
-        head('Notes'), P(ph('Anything to remember', { font: 'Trebuchet MS', sz: 11 }), { sp: { a: 6 } }),
-        P([t('Tip: select a ☐ and type ☒ (Insert ▸ Symbol) to tick it off, or strike the line through with Format ▸ Font.', { i: true, color: '7F7F7F', sz: 9, font: 'Trebuchet MS' })], { sp: { b: 18 } }),
+        head('Notes'), P(ph('Anything to remember', { sz: 11 }), { sp: { a: 6 } }),
+        P([t('Tip: select a ☐ and type ☒ (Insert ▸ Symbol) to tick it off, or strike the line through with Format ▸ Font.', { i: true, color: '7F7F7F', sz: 9 })], { sp: { b: 18 } }),
       ];
     },
     flyer(d) {
       d.sect.mt = d.sect.mb = 54;
-      style(d, 'FlyerKicker', 'Flyer Kicker', { pPr: { jc: 'center', sp: { b: 36, a: 6 } }, rPr: { font: 'Trebuchet MS', sz: 16, caps: true, spacing: 3, color: 'E0682D', b: true } });
-      style(d, 'FlyerTitle', 'Flyer Title', { pPr: { jc: 'center', sp: { a: 12 } }, rPr: { font: 'Arial Black', sz: 48, color: '1F3864', spacing: -1 } });
-      style(d, 'FlyerTagline', 'Flyer Tagline', { pPr: { jc: 'center', sp: { a: 30 } }, rPr: { font: 'Georgia', sz: 18, i: true, color: '595959' } });
-      style(d, 'FlyerWhen', 'Flyer When', { pPr: { jc: 'center', sp: { b: 6, a: 6 } }, rPr: { font: 'Trebuchet MS', sz: 22, b: true, color: '1F3864' } });
-      style(d, 'FlyerText', 'Flyer Text', { pPr: { jc: 'center', sp: { a: 10, line: 1.2, rule: 'auto' }, ind: { l: 36, r: 36 } }, rPr: { font: 'Georgia', sz: 13 } });
+      style(d, 'FlyerKicker', 'Flyer Kicker', { pPr: { jc: 'center', sp: { b: 36, a: 6 } }, rPr: { sz: 16, caps: true, spacing: 3, color: 'E0682D', b: true } });
+      style(d, 'FlyerTitle', 'Flyer Title', { pPr: { jc: 'center', sp: { a: 12 } }, rPr: { sz: 48, color: '1F3864', spacing: -1 } });
+      style(d, 'FlyerTagline', 'Flyer Tagline', { pPr: { jc: 'center', sp: { a: 30 } }, rPr: { sz: 18, i: true, color: '595959' } });
+      style(d, 'FlyerWhen', 'Flyer When', { pPr: { jc: 'center', sp: { b: 6, a: 6 } }, rPr: { sz: 22, b: true, color: '1F3864' } });
+      style(d, 'FlyerText', 'Flyer Text', { pPr: { jc: 'center', sp: { a: 10, line: 1.2, rule: 'auto' }, ind: { l: 36, r: 36 } }, rPr: { sz: 13 } });
       const rule = { val: 'single', sz: 3, color: 'E0682D', space: 12 };
       d.main.blocks = [
         P(ph('You are invited'), { style: 'FlyerKicker' }),
@@ -225,9 +225,9 @@
       ];
     },
     recipe(d) {
-      style(d, 'RecipeTitle', 'Recipe Title', { pPr: { sp: { a: 4 } }, rPr: { font: 'Georgia', sz: 28, b: true, color: '7A3B10' } });
-      style(d, 'RecipeHeading', 'Recipe Heading', { pPr: { sp: { b: 16, a: 6 }, keepNext: true }, rPr: { font: 'Georgia', sz: 14, b: true, color: '7A3B10' } });
-      style(d, 'RecipeText', 'Recipe Text', { pPr: { sp: { a: 4, line: 1.15, rule: 'auto' } }, rPr: { font: 'Georgia', sz: 11 } });
+      style(d, 'RecipeTitle', 'Recipe Title', { pPr: { sp: { a: 4 } }, rPr: { sz: 28, b: true, color: '7A3B10' } });
+      style(d, 'RecipeHeading', 'Recipe Heading', { pPr: { sp: { b: 16, a: 6 }, keepNext: true }, rPr: { sz: 14, b: true, color: '7A3B10' } });
+      style(d, 'RecipeText', 'Recipe Text', { pPr: { sp: { a: 4, line: 1.15, rule: 'auto' } }, rPr: { sz: 11 } });
       const bullets = D.addNum(d, D.makeBulletAbs('•', 'Symbol', ''));
       const steps = D.addNum(d, D.makeNumberAbs('decimal', '%1.'));
       const ing = (s) => P(ph(s), { style: 'RecipeText', num: { id: bullets, lvl: 0 } });
@@ -244,11 +244,10 @@
     },
   });
   T.build = function (id) {
-    const loc = L.locale?.get(), d = D.applyLocale(D.newDoc(), loc);
+    const d = D.applyLocale(D.newDoc());
     const prev = D.doc;
     D.doc = d;
     try { if (B[id]) B[id](d); } finally { D.doc = prev; }
-    D.applyStyleLocale(d, loc);
     d.props.title = '';
     d.props.template = (LIST.find((x) => x.id === id) || {}).name || 'Normal';
     return d;
