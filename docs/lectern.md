@@ -4,6 +4,10 @@ A presentation editor modeled on PowerPoint 2003, written in plain HTML and vani
 
 Open https://vibeoffice.work/lectern/ (to run it locally, see [testing.md](testing.md)). The app is `public/lectern/`; every path below is relative to it, except `tools/`. It runs in any modern browser (Chrome, Edge, Firefox, Safari). Everything runs locally; nothing is uploaded, including the passwords of protected presentations.
 
+Choose **Cast to TV** from **File**, beside **Print Preview** on the Standard toolbar, or just below **View Show** in the **Slide Show** menu. In Paper 2016 it is also on the **Slide Show** tab in **Start Slide Show**. During a show, use the slide show popup menu. In the web edition the command explains casting and offers **Download** for the desktop app or **Later** to return to the presentation.
+
+The desktop app fits the whole slide into a centred 1280 × 720 picture on a local DLNA MediaRenderer, regardless of editor zoom. **Direct stream (MPEG-TS)** sends six pictures per second. Clear it to use HLS if your TV cannot play the direct stream. During **F5** it follows the audience view, including slide changes, ink and the black or white screen. **Esc** returns the TV to the slide being edited. The red **Casting to TV Now** bar stays at the top of the presenter’s window in both views. Click the bar to reopen the controls. Check **Freeze picture** to hold the last TV picture through edits and slide changes. The bar adds **· Picture frozen** until you clear the checkbox. Speaker notes, toolbars and dialogs stay on the presenter’s screen. Choose **Stop casting** when finished.
+
 ## What's in the box
 
 | File | Responsibility |
@@ -13,11 +17,11 @@ Open https://vibeoffice.work/lectern/ (to run it locally, see [testing.md](testi
 | `../common/pdf.js`, `../common/pdftext.js` | Loaded on PDF export: writer, word/link geometry with transforms, slide destinations and title bookmarks |
 | `../common/sha.js`, `../common/crypto.js` | Password-protected presentations: ECMA-376 Agile and Standard encryption (AES, SHA-1/SHA-2), read and write |
 | `../common/zip.js` | ZIP reader/writer (CompressionStream with a pure-JS inflate fallback) |
-| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js` | Shared OOXML preservation graph, identities, namespace capture and schema order |
+| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js` | Shared OOXML part, relationship and content type lookup, preservation graph, identities, namespace capture and schema order |
 | `../common/presets.js`, `../common/geometry.js` | AutoShapes: the 187 presets drawn from DrawingML's definitions, with their adjust handles and text rectangles; connectors; the 40 text warps (LettersArt); the 54 preset pattern fills (shared with Quire and Ledger) |
 | `js/designs.js` | Imported master/layout library, selective design changes and independent design copies |
 | `js/properties.js` | Shape/text properties, tags, actions and transitions retained until their owning property changes |
-| `js/model.js` | Presentation model, 15 design templates, 21 slide layouts, undo history |
+| `js/model.js` | Presentation model, 15 design templates, 21 slide layouts, undo history. `M.revive` and `M.reviveDesign` restore dictionaries keyed by design and layout IDs after copying or restoring a presentation. |
 | `js/render.js` | DOM/SVG renderer for slides, fills, patterns, gradients, WordArt |
 | `../common/metafile.js` | WMF/EMF player, so old clip art, logos and pasted Excel/Visio graphics display |
 | `../common/numfmt.js` | Excel number formats (dates, currency, percentages, sections) for chart axes and data labels, including localized `aaa`/`aaaa` weekday names (docs/ledger.md, Formulas and calculation) |
@@ -31,7 +35,7 @@ Open https://vibeoffice.work/lectern/ (to run it locally, see [testing.md](testi
 | `js/dialogs.js` | Font, Bullets, Format AutoShape, Fill Effects, Header & Footer, Options (with Security), etc. |
 | `js/panes.js` | Slides/Outline tab, notes, sorter, notes page, print preview, task panes (the selected object's Picture, Table or LettersArt Tools; docs/suite.md) |
 | `js/slideshow.js` | Full-screen show, 58 transitions, 50+ entrance/emphasis/exit/motion-path effects, pen, rehearse timings; a hyperlink clicked in the show shows its address to copy, never opens (docs/suite.md, Hyperlinks) |
-| `js/preserve.js` | Package ownership and settings merges; model-attached media, playback, property invalidation and clipboard dependencies |
+| `js/preserve.js` | Lectern's ownership rules for the shared writer, slide, media and tag usage, settings merges, playback, property invalidation and clipboard dependencies |
 | `js/comments.js` | Legacy/modern comment ownership, author dependencies, copied identities and anchors |
 | `js/diagram.js`, `js/smartart-io.js`, `../common/smartart.js` | IntelliArt (SmartArt): the diagram object, gallery, text pane, Diagram toolbar and SmartArt Tools; its SmartArt parts; the layout engine (see *IntelliArt (SmartArt)*) |
 | `js/frames.js` | Opaque frame membership, geometry, diagram/VML dependencies and preview clipboard transport |
@@ -56,10 +60,48 @@ under 7 settings, Lectern's greys agree with PowerPoint 2016's within 1 of 255 (
 with Quire).
 
 East Asian text is drawn with the run's East Asian font (`a:ea`, or the theme's for the presentation's
-language), and a run's font change keeps its `a:ea`. A new presentation follows the UI's language: its
-text language and, in Japanese, Korean and Chinese, the theme's East Asian font ([i18n.md](i18n.md)).
+language), and a run's font change keeps its `a:ea`. Blank presentations, templates and the
+sample use the [UI language’s default font](i18n.md#defaults-for-new-documents) for both
+headings and body text, including Latin letters and numbers. Changing the slide design
+keeps the first selected slide's theme fonts and preserves direct text formatting.
 
 **Password-protected presentations** ask for the password, as PowerPoint does, and say so when it is wrong. Decryption happens in the browser (Agile encryption from Office 2010 on, Standard encryption from Office 2007). A presentation opened with a password is saved with the same password; Tools ▸ Options ▸ Security sets, changes or removes it (AES-256 with SHA-512, the scheme PowerPoint 2013 and later use).
+
+## Editing text
+
+In a bulleted or numbered list, **Tab** moves the current item one level deeper and
+**Shift+Tab** moves it back. Both work anywhere in the item and on selected paragraphs.
+In the middle of plain text, Tab inserts a tab character and Shift+Tab removes one
+immediately before the caret. In tables the keys move between cells.
+
+**Enter** starts another paragraph and **Shift+Enter** adds a line break in the current
+one. Joining two paragraphs keeps the first paragraph's level. When editing a list,
+Lectern uses the master and the shape's list styles. Some imported slides specify
+sizes on every run. If at least two distinct, uniformly sized paragraphs at a level
+agree and no other uniform paragraph at that level disagrees, Lectern uses that size
+for the level in this text box. Individual size overrides and emphasis stay on the
+text. Changing levels in the Outline uses the same rules.
+
+For placeholders set to shrink text on overflow, Lectern measures the wrapped lines
+while you edit. It tries font scales in five percentage point steps down to 25%.
+Opening and leaving a text box without editing it keeps the saved scale.
+
+Copying text between slides in the same Lectern window keeps the runs, paragraph
+breaks and soft breaks. Paste a list into an empty paragraph to keep all its levels.
+Plain text pasted from another application uses the destination formatting.
+
+Duplicating or copying a whole text placeholder keeps the source's list levels,
+including bullets, indents and sizes. A paste into another slide fills a matching
+empty slot at the same position and size. Otherwise it creates a standalone box.
+When the new layout lacks a slot for an occupied column, Lectern keeps the boxes
+in place. Switching back reuses them, including after saving and reopening.
+
+In the Outline, **Enter** on a title inserts a slide without separating the existing
+slides from their text, notes and drawings. Cutting and pasting a slide within the
+same open presentation moves it and keeps links to it. Pasting again makes a copy.
+After you paste an object or insert a picture, the keyboard acts on that object.
+In the Slides pane, **Shift+Up** and **Shift+Down** extend or shrink the selection.
+Pasting several slides selects them together.
 
 ## Text as PowerPoint draws it
 
@@ -111,6 +153,12 @@ PowerPoint's pictures fell by 11% (41 slides closer, 5 further, all SmartArt sav
 
 ## Charts
 
+Paste a rectangular range of tab-separated values into the chart datasheet,
+starting at the active cell. The first row and first column hold labels. A full
+range with a blank top-left corner can include both. Empty numeric cells are
+gaps. If the range does not fit or includes an invalid number, the datasheet
+keeps its previous values and explains what to change.
+
 Charts read from a file are drawn the way PowerPoint draws them:
 
 * column, bar (clustered, stacked, 100 %), line (with or without markers, smoothed), area, pie, exploded pie, doughnut, XY scatter, bubble, radar, stock (high-low lines) and combinations of them, with secondary axes;
@@ -153,6 +201,11 @@ IntelliArt is Lectern's name for its diagrams; in the file they are Office Smart
 Checked (2026-10-10): a deck with one diagram per layout (26) passes the Open XML SDK validator and `package.py`; LibreOffice 25.2 draws every one from the saved drawing (upside-down layers are drawn as outlines so their text stays upright); reopened in Lectern all 26 are editable, and editing one rewrites only its parts (the other 25 byte-identical). With the first ten, LibreOffice also re-saved them as SmartArt and Lectern reopened that copy with all ten editable. PowerPoint opened our hand-written process diagram with and without the drawing and edited it (text pane, Add Shape, Change Colors); PowerPoint lays SmartArt out from the definition, never from the saved drawing, so each diagram is saved with a definition that places its shapes where Lectern draws them (progress and the PowerPoint rounds: [smartart.md](smartart.md)).
 
 ## Tables
+
+Paste tab-separated cells into a table starting at the active cell or the top
+left of a selection. Quoted line breaks stay inside their cells. A paste that
+would run outside the destination or cross merged cells stops before changing
+any cells. **Undo** restores the whole block in one step.
 
 Table cells retain PowerPoint's text direction (`a:tcPr/@vert`), including explicit horizontal and
 absent defaults, through text edits, copies, undo/redo and draft recovery. `vert` and `vert270` draw
@@ -197,6 +250,16 @@ limits described under *IntelliArt (SmartArt)*.
 ## Slide size
 
 New presentations, templates and the sample are *Widescreen (16:9)* (13.33 × 7.5 in), as in PowerPoint since 2013 (`L.model.DEFAULT_SIZE`). File ▸ Page Setup changes it: for example *On-screen Show (4:3)* or *On-screen Show (16:9)* (10 × 5.63 in). Pictures, shapes, charts and tables keep their proportions; placeholders reflow to the new frame. Tick *Use for new presentations* to make that size the default.
+
+Applying a design keeps the East Asian heading and body fonts from the first target slide. A missing font uses the selected UI language’s default. Each design owns its slide layouts. Text whose position came from a custom placeholder keeps its box when the new design has no matching placeholder. PowerPoint 2016 opened five saved design changes, including two PowerPoint-authored corpus decks, and printed the custom placeholder text.
+
+The package checker verifies that each listed layout points back to its master. Across 897 masters in 828 readable presentations, one incomplete file listed eleven missing layouts. A separate check of 242 slides on blank layouts found no body text missing its position in the corpus.
+
+F5, Rehearse Timings and opening a slide show start on the first visible slide. If every slide in the show is hidden, F5 includes them all in order, as PowerPoint 2016 does. Shift+F5 starts on the current slide, including a hidden one. Ordering several shapes preserves their stacking order within each group. Find and Replace match across formatting runs, respect whole-word boundaries and skip fields. Replacements and spelling corrections keep the first matched character's formatting and hyperlink.
+
+Speaker notes show Shift+Enter as a new line in the notes pane, Notes Page, Speaker Notes dialog and printed notes. Enter starts a new paragraph. Both kinds survive editing and saving.
+
+Inserting or deleting table rows and columns adjusts merged cells in both directions. When the first cell of a merge is deleted, its heading and formatting move to the first surviving cell. A scan of 223 tables in 827 readable presentation packages found no spans outside their grids or merge continuations without owners.
 
 ## Saving
 
@@ -252,6 +315,10 @@ run history, rather than presented as measurements of the current writer.
 
 The UI/password/chart harnesses remain in `tests/lectern/`. Commands, failure accounting and
 Office review batches are documented in [testing.md](testing.md).
+
+The 2026-12-13 package comparison against `f4e2936` covered 844 presentations. Outcomes,
+model digests and loss records matched in all 7,596 save, repeat and edit attempts, including
+54 existing failures and 1,297 exclusions. All 16,224 saved packages matched part for part.
 
 **PowerPoint 97-2003 presentations** (the converter's whole corpus, 2026-11-06, `tests/legacy/`): of 218 `.ppt`/`.pps`/`.pot`
 files, 171 convert and 47 are refused with a message saying why (PowerPoint 95 and older files, damaged files, unknown
@@ -321,7 +388,7 @@ dependencies too; generic unreferenced-part notices fall from 375 to 58 in the e
 unrelated losses still reported.
 
 Documented exceptions are damaged or missing source dependencies, signatures invalidated by a save,
-Strict-to-Transitional conversion, edited chart/opaque-frame content, and edited notes-page formatting.
+Strict-to-Transitional conversion, and edits to imported charts and opaque slide frames.
 Form-control or field markup that requires conversion is also reported. The full-corpus LibreOffice
 results are above. The **15 PowerPoint batch-4 samples rebuilt from `56de065`** pass package/SDK
 and LibreOffice with expected counts. Their previous-writer differences are reviewed, and the user
@@ -359,7 +426,7 @@ graphic-frame transforms removes three signatures from the preceding scan. Focus
 |---|---|
 | Edit slide text | Keep unrelated package parts, custom-property types/pids and unedited notes |
 | Duplicate a slide | Copy its notes page and redirect its backlink |
-| Edit notes text | Regenerate the notes page and report its formatting conversion |
+| Edit notes text | Edit the body paragraphs in place. Untouched links, fields, paragraph levels, soft breaks, notes-page artwork and relationships survive edits, Undo and draft recovery |
 | Leave a design unchanged, unused, or delete its last slide | Retain its original master, every layout and theme |
 | Insert a slide using a missing layout | Generate that layout under the selected master; reserve its structural shape ID before assigning placeholders |
 | Change colors or fonts | Update only changed color slots or Latin font entries; keep theme effects, other scripts and layouts |

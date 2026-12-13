@@ -1,6 +1,6 @@
 /* Lectern — in-place rich text editing.
- * The DOM is authoritative while typing; formatting commands go through the
- * model (split runs → apply → re-render) so markup never drifts.
+ * The browser handles text input within a paragraph. Structural edits and
+ * formatting go through the model, then restore the selection after layout.
  */
 (function () {
   'use strict';
@@ -15,6 +15,59 @@
   T.cmp = (a, b) => (a.p - b.p) || (a.o - b.o);
   T.norm = (s) => (T.cmp({ p: s.p0, o: s.o0 }, { p: s.p1, o: s.o1 }) <= 0 ? s : { p0: s.p1, o0: s.o1, p1: s.p0, o1: s.o0 });
   T.collapsed = (s) => s.p0 === s.p1 && s.o0 === s.o1;
+  const lastParagraph = s => s.p1 > s.p0 && !s.o1 ? s.p1 - 1 : s.p1;
+  /** Resolve the list once, before changing any of the selected paragraphs.
+   * Some presentations store the slide's sizes on every run (e.g. 28/24
+   * on a 32/28 master). Require agreement across whole paragraphs. A single
+   * enlarged word or paragraph is not a list style. */
+  T.levelChanger = (sh, tx, design) => {
+    const levels = new Map();
+    function level(i) {
+      if (!levels.has(i)) {
+        const style = L.style.level(sh, i, design);
+        levels.set(i, { style, size: style.rPr.sz, count: 0 });
+      }
+      return levels.get(i);
+    }
+    // Consult the original file's levels and sizes. This keeps a round trip
+    // stable even when moving the last item away from a level. Formatting
+    // applied in this editing session is never evidence for a new default.
+    const originalLevel = p => p.pp?.keep?.before?.lvl || 0;
+    const seen = new Set();
+    for (const p of tx.ps) {
+      const source = p.rs[0]?.keep;
+      if (!source?.before || seen.has(source.record)) continue;
+      const sz = source.before.sz;
+      if (p.rs.some(r => r.fld || r.keep?.before?.sz !== sz)) continue;
+      seen.add(source.record);
+      const l = level(originalLevel(p));
+      if (!l.count) l.common = sz;
+      else if (sz !== l.common) l.common = null;
+      if (++l.count >= 2) l.size = l.common || l.style.rPr.sz;
+    }
+    return (p, next) => {
+      const prev = p.lvl || 0;
+      if (prev === next) return;
+      const from = level(prev), to = level(next);
+      const resize = r => {
+        if (!r || r.fld) return;
+        if (r.sz != null) {
+          if (r.sz !== from.size) return;
+          if (r.sz === from.style.rPr.sz && (r.keep?.before?.sz !== r.sz || level(originalLevel(p)).size !== r.sz)) return;
+        }
+        if (to.size === to.style.rPr.sz) delete r.sz;
+        else r.sz = to.size;
+      };
+      p.rs.forEach(resize);
+      if (!p.rs.length && !p.end) p.end = {};
+      resize(p.end);
+      if (p.pp?.marL != null) {
+        const step = to.style.marL - from.style.marL;
+        p.pp.marL = Math.max(0, p.pp.marL + (step || (next - prev) * 36));
+      }
+      p.lvl = next;
+    };
+  };
   /** run props in effect at a caret position (character before caret wins) */
   T.propsAt = (tx, pos) => {
     const p = tx.ps[pos.p];
@@ -28,7 +81,7 @@
     }
     return T.runProps(p.rs[p.rs.length - 1]);
   };
-  T.deleteRange = (tx, sel) => {
+  T.deleteRange = (tx, sel, sh) => {
     sel = T.norm(sel);
     if (T.collapsed(sel)) return { p: sel.p0, o: sel.o0 };
     const a = tx.ps[sel.p0], b = tx.ps[sel.p1];
@@ -39,6 +92,7 @@
       if (!a.rs.length && keepProps) a.end = keepProps;
       T.normalize(a);
     } else {
+      if (sh && a.lvl !== b.lvl) T.levelChanger(sh, tx, E.design())(b, a.lvl || 0);
       const ia = T.splitAt(a, sel.o0);
       const firstProps = a.rs[ia] ? T.runProps(a.rs[ia]) : null;
       a.rs.splice(ia);
@@ -78,6 +132,54 @@
     T.normalize(last);
     T.normalize(p);
     return { p: cur, o: endO };
+  };
+  // A paragraph break and a DrawingML soft break each occupy one pane character.
+  T.displayNotes = text => (text || '').replace(/\u2028/g, '\n');
+  T.notesText = tx => tx.ps.map(p => T.paraText(p).replace(/\n/g, '\u2028')).join('\n');
+  T.editNotes = function (slide, text) {
+    const before = slide.notes || '';
+    if (before === text) return;
+    const tx = slide.notesTx ||= { ps: before.split('\n').map(line => T.para(line.replace(/\u2028/g, '\n'))) };
+    T.editPlainText(tx, before, text);
+    slide.notes = text;
+  };
+  // Notes and the Outline expose plain text. Edit only the changed slice
+  // so surrounding character formatting, fields and links keep their runs.
+  T.editPlainText = function (tx, before, text) {
+    if (before === text) return;
+    let start = 0, end = before.length, tail = text.length;
+    while (start < end && start < tail && before[start] === text[start]) start++;
+    while (end > start && tail > start && before[end - 1] === text[tail - 1]) { end--; tail--; }
+    const position = n => {
+      const lines = before.slice(0, n).split('\n');
+      return { p: lines.length - 1, o: lines.at(-1).length };
+    };
+    const from = position(start), to = position(end);
+    // Typing in the middle of a field edits its displayed result as plain text.
+    for (const pos of [from, to]) {
+      let off = 0;
+      for (const r of tx.ps[pos.p].rs) {
+        if (r.fld && pos.o > off && pos.o < off + r.t.length) { delete r.fld; delete r.noteField; }
+        off += r.t.length;
+      }
+    }
+    const props = T.propsAt(tx, from);
+    let offset = 0;
+    for (const run of tx.ps[from.p].rs) {
+      if (from.o > offset && from.o < offset + run.t.length && run.link) props.link = run.link;
+      offset += run.t.length;
+    }
+    T.deleteRange(tx, { p0: from.p, o0: from.o, p1: to.p, o1: to.o });
+    // insertAt handles paragraph breaks. Insert each soft break as a run character.
+    let pos = from;
+    const chunks = text.slice(start, tail).split('\u2028');
+    chunks.forEach((chunk, i) => {
+      if (i) {
+        const p = tx.ps[pos.p]; p.rs.splice(T.splitAt(p, pos.o), 0, { ...props, t: '\n' });
+        pos = { p: pos.p, o: pos.o + 1 };
+      }
+      pos = T.insertAt(tx, pos, chunk, props);
+    });
   };
   T.splitPara = (tx, pos) => {
     const p = tx.ps[pos.p];
@@ -124,11 +226,18 @@
     const fb = fallbackParas || [];
     const out = [];
     let cur = null;
-    let lastProps = fb[0] && fb[0].rs[0] ? T.runProps(fb[0].rs[0]) : (fb[0] && fb[0].end) || {};
+    let lastProps;
     const newPara = (el) => {
-      const lvl = el && el.dataset ? +el.dataset.lvl || 0 : (out[out.length - 1] || fb[0] || { lvl: 0 }).lvl || 0;
-      const pp = el && el.dataset && el.dataset.pp ? readJSON(el.dataset.pp) : el ? (out[out.length - 1] ? L.clone(out[out.length - 1].pp) : L.clone((fb[0] && fb[0].pp) || {})) : L.clone((fb[0] && fb[0].pp) || {});
-      cur = { lvl, pp, rs: [], end: el && el.dataset && el.dataset.end ? readJSON(el.dataset.end) : null };
+      const data = el?.dataset;
+      const old = fb[out.length];
+      const lvl = +(data?.lvl ?? old?.lvl ?? 0);
+      const pp = data?.pp ? readJSON(data.pp) : L.clone(old?.pp || {});
+      // A bare text node (including IME input into <br>) belongs to this
+      // paragraph. Never borrow a run, link or end mark from another one.
+      lastProps = old?.rs.length ? T.runProps(old.rs[0]) : L.clone(old?.end || {});
+      delete lastProps.link;
+      cur = { lvl, pp, rs: [] };
+      if (old?.end) cur.end = L.clone(old.end);
       out.push(cur);
       return cur;
     };
@@ -173,13 +282,11 @@
         else { tmp.appendChild(n.cloneNode(true)); walk(tmp, tmp); }
       }
     }
-    for (const p of out) {
+    if (!out.length) newPara(null);
+    for (const [i, p] of out.entries()) {
       delete p._implicit;
-      if (!p.rs.length && !p.end) p.end = L.clone(lastProps);
-      if (!p.end) delete p.end;
-      if (p.rs.length) delete p.end;
+      if (!p.rs.length && !p.end && fb[i]?.rs.length) p.end = T.propsAt({ ps: fb }, { p: i, o: 0 });
     }
-    if (!out.length) out.push({ lvl: (fb[0] && fb[0].lvl) || 0, pp: L.clone((fb[0] && fb[0].pp) || {}), rs: [], end: L.clone(lastProps) });
     return out;
   };
   function paraEls(root) { return Array.from(root.children).filter(isPara); }
@@ -321,7 +428,7 @@
     return st.root.contains(node);
   };
   TE.focus = () => { if (TE.state) { const r = TE.state.root; if (document.activeElement !== r) { try { r.focus({ preventScroll: true }); } catch (e) { r.focus(); } if (TE.lastSel) TE.setSel(TE.lastSel); } } };
-  TE.snapshot = () => (TE.state ? { id: TE.state.id, cell: TE.state.cell ? TE.state.cell.slice() : null, sel: TE.getSel() || TE.lastSel } : null);
+  TE.snapshot = () => (TE.state ? { id: TE.state.id, cell: TE.state.cell ? TE.state.cell.slice() : null, sel: TE.state.composition?.sel || TE.getSel() || TE.lastSel } : null);
 
   function cellRoot(el, r, c) {
     const td = el.querySelector(`td[data-r="${r}"][data-c="${c}"]`);
@@ -364,7 +471,7 @@
     if (!root) return;
     el.classList.add('editing');
     TE.state = { id, root, el, cell, top: top ? top.id : id };
-    attach(root);
+    listeners(root, 'addEventListener');
     try { root.focus({ preventScroll: true }); } catch (e) { root.focus(); }
     const tx = TE.target().tx;
     if (opts.sel) TE.setSel(opts.sel);
@@ -404,7 +511,7 @@
     const st = TE.state;
     if (!st) return;
     if (!noSync) TE.sync();
-    detachListeners(st.root);
+    listeners(st.root, 'removeEventListener');
     if (st.cell) L.$$('td .txi', st.el).forEach((x) => { x.contentEditable = 'false'; x.removeAttribute('contenteditable'); });
     else { st.root.removeAttribute('contenteditable'); }
     st.el.classList.remove('editing');
@@ -412,7 +519,7 @@
     TE.pending = null;
     E.cellSel = null;
   };
-  /** Finish editing, apply autofit and re-render. */
+  /** Finish editing and re-render. Visiting a placeholder leaves its saved fit alone. */
   TE.end = function () {
     const st = TE.state;
     if (!st) return;
@@ -422,7 +529,6 @@
     TE.detach(true);
     if (t) {
       const sh = t.sh;
-      if (sh.type !== 'table' && sh.tx && sh.tx.autofit === 'norm') shrinkToFit(sh);
       if (E.view === 'master') E.syncMaster();
       const top = E.topOf(sh.id);
       if (top) E.renderShape(top.id);
@@ -433,52 +539,75 @@
     E.touchNow();
     L.ui.refresh();
   };
-  /** PowerPoint-style "shrink text on overflow" for placeholders */
-  function shrinkToFit(sh) {
-    const el = E.elOf(sh.id);
-    if (!el) return;
-    const tb = el.querySelector(':scope > .tx:not(.prompt)');
-    if (!tb) return;
-    const inner = tb.querySelector('.txi');
-    const avail = tb.offsetHeight;
-    const cur = sh.tx.fontScale || 1;
-    const need = inner.offsetHeight;
-    if (need <= avail + 1 && cur === 1) return;
-    let scale = cur;
-    if (need > avail + 1) scale = Math.max(0.25, Math.floor(cur * (avail / need) * 20) / 20);
-    else if (cur < 1) scale = Math.min(1, Math.floor(cur * (avail / need) * 20) / 20);
-    if (Math.abs(scale - cur) < 0.01) return;
-    sh.tx.fontScale = scale >= 0.99 ? undefined : scale;
-    if (!sh.tx.fontScale) delete sh.tx.fontScale;
+  // Changing the font changes wrapping. Measure the largest fitting 5% step
+  // in a sibling, leaving the live caret alone until the scale is known.
+  function shrinkToFit(t) {
+    const { root, tx, sh } = t;
+    const box = root.parentElement, avail = box.offsetHeight + 1, cur = tx.fontScale || 1;
+    const fits = root.offsetHeight <= avail;
+    if (avail <= 1 || (cur === 1 && fits)) return;
+    const probe = root.cloneNode(false);
+    probe.removeAttribute('contenteditable');
+    Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', width: getComputedStyle(root).width });
+    box.appendChild(probe);
+    const fitsAt = step => {
+      renderParagraphs(sh, { ...tx, fontScale: step / 20 }, probe);
+      return probe.offsetHeight <= avail;
+    };
+    let low = 5, high = 20;
+    try {
+      // Most keystrokes leave the current scale valid. Try a single
+      // larger step before searching, retaining finer imported scales.
+      if (fits) {
+        const next = Math.floor(cur * 20) + 1;
+        if (next > high || !fitsAt(next)) return;
+        low = next;
+      }
+      while (low < high) {
+        const step = Math.ceil((low + high) / 2);
+        if (fitsAt(step)) low = step;
+        else high = step - 1;
+      }
+    } finally { probe.remove(); }
+    if (low / 20 === cur) return;
+    const sel = TE.currentSel();
+    if (low === 20) delete tx.fontScale;
+    else tx.fontScale = low / 20;
+    renderParagraphs(sh, tx, root);
+    TE.setSel(sel);
   }
-  TE.shrinkToFit = shrinkToFit;
 
   /** Read DOM into the model (no re-render). */
   TE.sync = function () {
     const t = TE.target();
     if (!t) return null;
+    if (TE.state.composition) return t.tx.ps;
     const paras = TE.serialize(t.root, t.tx.ps);
     paras.forEach(T.normalize);
     t.tx.ps = paras;
     return paras;
   };
+  function renderParagraphs(sh, tx, root) {
+    const design = E.design();
+    const ctx = { pres: L.pres, slide: E.slide(), design, mode: 'edit', num: E.idx + (L.pres.firstNum || 1) };
+    L.clear(root);
+    L.render.paragraphs(sh, tx, design, ctx, root, {});
+  }
   /** Re-render the paragraphs inside the editing root and restore selection */
   TE.rerender = function (sel) {
     const t = TE.target();
     if (!t) return;
-    const design = E.design();
-    const ctx = { pres: L.pres, slide: E.slide(), design, mode: 'edit', num: E.idx + (L.pres.firstNum || 1) };
-    L.clear(t.root);
-    L.render.paragraphs(t.sh, t.tx, design, ctx, t.root, {});
+    renderParagraphs(t.sh, t.tx, t.root);
     if (sel) TE.setSel(sel);
     afterChange(t);
   };
-  function afterChange(t) {
+  function afterChange(t, composing) {
     t = t || TE.target();
     if (!t) return;
     const sh = t.sh;
     if (sh.type === 'table') fitTableRows(sh, t.el);
     else if (sh.tx && sh.tx.autofit === 'shape') autoSize(sh, t);
+    else if (!composing && sh.tx?.autofit === 'norm') shrinkToFit(t);
     E.drawOverlay();
     E.touched();
   }
@@ -518,16 +647,31 @@
   TE.fitTableRows = fitTableRows;
 
   /* ---------- listeners ---------- */
-  function attach(root) {
-    root.addEventListener('beforeinput', onBeforeInput);
-    root.addEventListener('input', onInput);
-    root.addEventListener('paste', onPaste);
-    root.addEventListener('focusin', onFocusIn, true);
-    if (TE.state && TE.state.cell) L.$$('td .txi', TE.state.el).forEach((x) => { if (x !== root) { x.addEventListener('beforeinput', onBeforeInput); x.addEventListener('input', onInput); x.addEventListener('paste', onPaste); x.addEventListener('focusin', onFocusIn, true); } });
-  }
-  function detachListeners(root) {
+  const events = { beforeinput: onBeforeInput, input: onInput, paste: onPaste, focusin: onFocusIn,
+    compositionstart: onCompositionStart, compositionend: onCompositionEnd };
+  function listeners(root, method) {
     const all = TE.state && TE.state.cell ? L.$$('td .txi', TE.state.el) : [root];
-    for (const x of all) { x.removeEventListener('beforeinput', onBeforeInput); x.removeEventListener('input', onInput); x.removeEventListener('paste', onPaste); x.removeEventListener('focusin', onFocusIn, true); }
+    for (const x of all) for (const [name, fn] of Object.entries(events)) x[method](name, fn, name === 'focusin');
+  }
+  // Composition updates are not cancellable. For a structural replacement or
+  // pending character format, let the IME own its preview, then insert the
+  // committed text once against the original selection.
+  function onCompositionStart() {
+    const sel = TE.getSel();
+    if (sel && (sel.p0 !== sel.p1 || TE.pending)) TE.state.composition = { sel, pending: TE.pending };
+  }
+  function onCompositionEnd(e) {
+    const c = TE.state?.composition;
+    if (!c) {
+      const t = TE.target();
+      if (e.data && t?.sh.tx?.autofit === 'norm') shrinkToFit(t);
+      return;
+    }
+    if (e.data) L.hist.push(L.N('Typing'));
+    delete TE.state.composition;
+    TE.pending = c.pending;
+    if (e.data) insertText(TE.target(), c.sel, e.data);
+    else TE.rerender(c.sel);
   }
   function onFocusIn(e) {
     const st = TE.state;
@@ -547,30 +691,55 @@
     }
   });
 
-  const SMART = { '"': ['“', '”'], "'": ['‘', '’'] };
+  const SMART = L.table({ '"': ['“', '”'], "'": ['‘', '’'] });
+  // Let the browser choose word/grapheme boundaries, but handle joins here.
+  // Native contenteditable joins can wrap the right half in a span with its
+  // previous computed font size, even when both runs inherit from the list.
+  function joinRange(e, tx, s) {
+    if (!s || s.p0 !== s.p1) return s;
+    if (!T.collapsed(s) || !e.inputType.startsWith('delete')) return null;
+    const range = e.getTargetRanges?.()[0];
+    if (range && range.startContainer !== range.endContainer) {
+      const root = TE.state.root;
+      const a = toOffset(root, range.startContainer, range.startOffset);
+      const b = toOffset(root, range.endContainer, range.endOffset);
+      if (a.p !== b.p) return { p0: a.p, o0: a.o, p1: b.p, o1: b.o };
+    }
+    if (e.inputType === 'deleteContentBackward' && s.o0 === 0 && s.p0 > 0)
+      return { ...s, p0: s.p0 - 1, o0: T.len(tx.ps[s.p0 - 1]) };
+    if (e.inputType === 'deleteContentForward' && s.o0 === T.len(tx.ps[s.p0]) && s.p0 + 1 < tx.ps.length)
+      return { ...s, p1: s.p0 + 1, o1: 0 };
+    return null;
+  }
   function onBeforeInput(e) {
     const st = TE.state;
-    if (!st) return;
+    if (!st || st.composition) return;
     const t = e.inputType;
     if (t === 'historyUndo' || t === 'historyRedo') { e.preventDefault(); L.ui.exec(t === 'historyUndo' ? 'undo' : 'redo'); return; }
-    L.hist.push(L.N('Typing'), 'type:' + st.id + ':' + (st.cell ? st.cell.join(',') : ''));
+    const s = e.cancelable && !e.isComposing && (t === 'insertText' || t.startsWith('delete')) && TE.getSel();
+    const join = s && joinRange(e, TE.target().tx, s);
+    const separate = join || t === 'insertParagraph' || t === 'insertLineBreak';
+    L.hist.push(L.N('Typing'), separate ? null : 'type:' + st.id + ':' + (st.cell ? st.cell.join(',') : ''));
+    if (join) {
+      e.preventDefault();
+      TE.insertText(t === 'insertText' ? e.data || '' : '', { sel: join });
+      return;
+    }
     if (t === 'insertParagraph') { e.preventDefault(); TE.newParagraph(); return; }
     if (t === 'insertLineBreak') { e.preventDefault(); TE.insertText('\n', { asBreak: true }); return; }
-    if (t === 'insertText' && e.data) {
+    if (s && t === 'insertText' && e.data) {
       let data = e.data;
       if (L.app && L.app.opts.smartQuotes && SMART[data]) {
-        const s = TE.getSel();
-        const prev = s ? T.paraText(TE.target().tx.ps[s.p0] || { rs: [] }).slice(0, s.o0) : '';
+        const prev = T.paraText(TE.target().tx.ps[s.p0] || { rs: [] }).slice(0, s.o0);
         const pc = prev.slice(-1);
         data = !pc || /[\s([{“‘—–-]/.test(pc) ? SMART[data][0] : SMART[data][1];
       }
-      const s = TE.getSel();
-      if ((TE.pending && s && T.collapsed(s) && s.p0 === TE.pending.at.p && s.o0 === TE.pending.at.o) || data !== e.data) {
+      if ((TE.pending && T.collapsed(s) && s.p0 === TE.pending.at.p && s.o0 === TE.pending.at.o) || data !== e.data) {
         e.preventDefault();
         TE.sync();
         const tx = TE.target().tx;
         const base = Object.assign(T.propsAt(tx, { p: s.p0, o: s.o0 }), TE.pending ? TE.pending.props : {});
-        const c = T.deleteRange(tx, s);
+        const c = T.deleteRange(tx, s, TE.target().sh);
         const np = T.insertAt(tx, c, data, base);
         TE.pending = null;
         TE.rerender({ p0: np.p, o0: np.o, p1: np.p, o1: np.o });
@@ -579,7 +748,7 @@
   }
   function onInput(e) {
     const t = TE.target();
-    if (!t) return;
+    if (!t || TE.state.composition) return;
     /* self-heal: anything that isn't one of our paragraphs gets normalized */
     const bad = Array.from(t.root.childNodes).some((n) => !(n.nodeType === 1 && n.tagName === 'P'));
     if (bad) {
@@ -588,9 +757,72 @@
       TE.rerender(sel || endSel(t.tx));
     } else TE.sync();
     if (e && e.inputType === 'insertText' && e.data && /[\s.,;:!?)]/.test(e.data)) autocorrect(e.data);
-    afterChange(t);
+    afterChange(t, e.isComposing);
     if (L.app && L.app.outlineDirty) L.app.outlineDirty();
   }
+  // A DOM selection between two <p>s has two newlines in Chromium. Copy
+  // model paragraphs so real empty lines and soft breaks stay distinct.
+  TE.copySelection = function () {
+    const s = TE.getSel();
+    if (!s || T.collapsed(s)) return null;
+    const ps = L.clone(TE.target().tx.ps.slice(s.p0, s.p1 + 1));
+    const last = ps.at(-1);
+    last.rs.splice(T.splitAt(last, s.o1));
+    ps[0].rs.splice(0, T.splitAt(ps[0], s.o0));
+    const text = T.plain({ ps });
+    return { kind: 'text', text, ps, label: text.slice(0, 80) };
+  };
+  function pasteParagraphs(tx, pos, paragraphs) {
+    const ps = L.clone(paragraphs), p = tx.ps[pos.p];
+    const tail = p.rs.splice(T.splitAt(p, pos.o));
+    // A fragment takes the destination paragraph's style. A whole list
+    // pasted into an empty paragraph brings its own first level too.
+    if (p.rs.length || tail.length || ps.length === 1) {
+      p.rs.push(...ps[0].rs);
+      ps[0] = p;
+    }
+    const last = ps.at(-1), offset = T.len(last);
+    last.rs.push(...tail);
+    ps.forEach(T.normalize);
+    tx.ps.splice(pos.p, 1, ...ps);
+    return { p: pos.p + ps.length - 1, o: offset };
+  }
+  /** Paste a spreadsheet block into logical cells, independent of drag direction or RTL display. */
+  TE.pasteCells = function (sh, text, html) {
+    if (!sh?.tbl || !text || !/[\t\r\n]/.test(text)) return false;
+    const range = E.cellSel;
+    if (!range && !text.includes('\t') && !/<table\b/i.test(html || '') && sh.tbl.cols.length !== 1) return false;
+    const rows = L.parseTSV(text);
+    if (!rows.length) return false;
+    const [r0, c0] = range ? [Math.min(range.r0, range.r1), Math.min(range.c0, range.c1)] : TE.state?.cell || [0, 0];
+    const r1 = r0 + rows.length - 1, c1 = c0 + rows[0].length - 1;
+    if (r1 >= sh.tbl.rows.length || c1 >= sh.tbl.cols.length || rows.some(row => row.length !== rows[0].length) ||
+        (range && (r1 > Math.max(range.r0, range.r1) || c1 > Math.max(range.c0, range.c1)))) {
+      L.ui.msg(L.t('The copied cells do not fit. Select a larger area or add rows and columns to the table.'), { icon: 'warn' });
+      return true;
+    }
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+      const cell = sh.tbl.rows[r].cells[c];
+      if (!cell || cell.hm || cell.vm || cell.gs > 1 || cell.rs > 1) {
+        L.ui.msg(L.t('Split the merged cells before pasting into this part of the table.'), { icon: 'warn' });
+        return true;
+      }
+    }
+    if (TE.active()) TE.sync();
+    L.hist.push(L.N('Paste'));
+    if (TE.active()) TE.detach(true);
+    rows.forEach((row, i) => row.forEach((value, j) => {
+      const tx = sh.tbl.rows[r0 + i].cells[c0 + j].tx;
+      T.editPlainText(tx, T.notesText(tx), value);
+    }));
+    E.render();
+    TE.begin(sh.id, { cell: [r0, c0], selectAll: true });
+    fitTableRows(sh, TE.state.el);
+    if (r1 !== r0 || c1 !== c0) E.cellSel = { r0, c0, r1, c1 };
+    E.drawOverlay();
+    E.touched();
+    return true;
+  };
   function onPaste(e) {
     if (!TE.state) return;
     const dt = e.clipboardData;
@@ -598,10 +830,13 @@
     const files = Array.from(dt.files || []).filter((f) => /^image\//.test(f.type));
     e.preventDefault();
     if (files.length && L.app) { TE.end(); L.app.insertPictureFiles(files); return; }
+    const id = dt.getData('application/x-lectern');
+    const item = id && L.app.clipHistory.find(c => c.kind === 'text' && c.id === id);
+    if (item) { L.app.pasteItem(item); return; }
     const text = dt.getData('text/plain');
-    if (!text) return;
+    if (!text || (TE.state.cell && TE.pasteCells(TE.target().sh, text, dt.getData('text/html')))) return;
     L.hist.push(L.N('Paste'));
-    TE.insertText(text.replace(/\r\n?/g, '\n').replace(/\t/g, '\t'));
+    TE.insertText(text);
   }
 
   /* ---------- AutoCorrect: the replacement list of common/spell.js, with the user's entries (kept as a setting) ---------- */
@@ -654,7 +889,7 @@
     if (!t) return;
     TE.sync();
     const s = TE.currentSel();
-    const c = T.deleteRange(t.tx, s);
+    const c = T.deleteRange(t.tx, s, t.sh);
     const np = T.splitPara(t.tx, c);
     TE.pending = null;
     TE.rerender({ p0: np.p, o0: 0, p1: np.p, o1: 0 });
@@ -664,10 +899,13 @@
     const t = TE.target();
     if (!t) return;
     TE.sync();
-    const s = TE.currentSel();
-    const c = T.deleteRange(t.tx, s);
+    insertText(t, opts?.sel || TE.currentSel(), str, opts);
+  };
+  function insertText(t, s, str, opts) {
+    const c = T.deleteRange(t.tx, s, t.sh);
     let np;
-    if (opts && opts.asBreak) {
+    if (opts?.paragraphs) np = pasteParagraphs(t.tx, c, opts.paragraphs);
+    else if (opts && opts.asBreak) {
       /* soft line break: a '\n' inside a run */
       const p = t.tx.ps[c.p];
       const props = T.propsAt(t.tx, c);
@@ -678,13 +916,13 @@
     } else np = T.insertAt(t.tx, c, str, TE.pending ? Object.assign(T.propsAt(t.tx, c), TE.pending.props) : null);
     TE.pending = null;
     TE.rerender({ p0: np.p, o0: np.o, p1: np.p, o1: np.o });
-  };
+  }
   TE.insertField = function (fld) {
     const t = TE.target();
     if (!t) return;
     TE.sync();
     const s = TE.currentSel();
-    const c = T.deleteRange(t.tx, s);
+    const c = T.deleteRange(t.tx, s, t.sh);
     const p = t.tx.ps[c.p];
     const props = T.propsAt(t.tx, c);
     const text = fld === 'slidenum' ? String(E.idx + (L.pres.firstNum || 1)) : L.fmtDate(new Date(), fld);
@@ -726,7 +964,7 @@
     TE.sync();
     const s = T.norm(TE.currentSel() || T.allRange(t.tx));
     L.hist.push(label || 'Format Paragraph');
-    for (let i = s.p0; i <= s.p1; i++) if (t.tx.ps[i]) fn(t.tx.ps[i], i, t);
+    for (let i = s.p0; i <= lastParagraph(s); i++) if (t.tx.ps[i]) fn(t.tx.ps[i], i, t);
     TE.rerender(s);
     if (E.view === 'master') E.syncMaster();
     L.ui.refresh();
@@ -758,12 +996,16 @@
     const s = TE.getSel();
     return !!s && T.collapsed(s) && s.o0 === 0;
   };
-  TE.multiPara = function () { const s = TE.getSel(); return !!s && s.p0 !== s.p1; };
+  TE.canIndent = function (d) {
+    const t = TE.target(), s = TE.currentSel();
+    return t && s && t.tx.ps.slice(s.p0, lastParagraph(s) + 1).some(p => d > 0 ? (p.lvl || 0) < 8 : p.lvl > 0);
+  };
 
   /** Key handling while editing; return true if consumed */
   TE.onKey = function (e) {
     const t = TE.target();
     if (!t) return false;
+    if (e.isComposing) return true;
     const k = e.key;
     /* over a range of table cells, Delete and Backspace empty the cells; typing or moving goes on in the cell where the
        drag started, and the range ends with its highlight (as Impress) */
@@ -779,15 +1021,22 @@
     if (k === 'F2') { e.preventDefault(); const id = t.sh.id; TE.end(); E.select([id]); E.refocus(); return true; }
     if (k === 'Enter' && !e.ctrlKey && !e.altKey && !e.metaKey) {
       e.preventDefault();
-      L.hist.push(L.N('Typing'), 'type:' + TE.state.id + ':' + (TE.state.cell ? TE.state.cell.join(',') : ''));
+      L.hist.push(L.N('Typing'));
       if (e.shiftKey) TE.insertText('\n', { asBreak: true }); else TE.newParagraph();
       return true;
     }
-    if (k === 'Tab' && !e.ctrlKey && !e.altKey) {
+    if (k === 'Tab' && !e.ctrlKey && !e.altKey && !e.metaKey) {
       e.preventDefault();
       if (t.sh.type === 'table') { TE.moveCell(e.shiftKey ? -1 : 1); return true; }
-      if (TE.atParaStart() || TE.multiPara() || e.shiftKey) L.ui.exec(e.shiftKey ? 'promote' : 'demote');
-      else { L.hist.push(L.N('Typing'), 'type:' + TE.state.id + ':' + (TE.state.cell ? TE.state.cell.join(',') : '')); TE.insertText('\t'); }
+      const s = TE.currentSel(), p = t.tx.ps[s.p0];
+      const bullet = L.style.para(t.sh, p, E.design()).bu;
+      if (!T.collapsed(s) || !s.o0 || p.lvl || (bullet && bullet.t !== 'none')) {
+        L.ui.exec(e.shiftKey ? 'promote' : 'demote');
+      } else if (!e.shiftKey) {
+        L.hist.push(L.N('Typing')); TE.insertText('\t');
+      } else if (T.paraText(p)[s.o0 - 1] === '\t') {
+        L.hist.push(L.N('Typing')); TE.insertText('', { sel: { ...s, o0: s.o0 - 1 } });
+      }
       return true;
     }
     if (k === 'Backspace' && !e.ctrlKey && TE.atParaStart()) {
@@ -915,7 +1164,7 @@
     const ps = L.style.para(sh, p, design);
     const r = Object.assign({}, ps.rPr || {}, run || {});
     return {
-      font: L.style.font(r.font, design), sz: r.sz ? L.round(r.sz * (tx.fontScale || 1), 1) : 18, b: !!r.b, i: !!r.i, u: !!(r.u && r.u !== 'none'),
+      font: L.style.font(r.font, design), sz: L.render.textSize(r.sz || 18, tx.fontScale || 1), b: !!r.b, i: !!r.i, u: !!(r.u && r.u !== 'none'),
       shd: !!r.shd, algn: ps.algn || 'l', bu: ps.bu ? ps.bu.t : 'none', color: r.color, lvl: p.lvl || 0, ps, r,
     };
   };

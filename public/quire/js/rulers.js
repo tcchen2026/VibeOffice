@@ -10,7 +10,7 @@
   let H = null, V = null, corner = null;
   let tabKind = 0;
   const TAB_KINDS = [['left', 'Left Tab'], ['center', 'Center Tab'], ['right', 'Right Tab'], ['decimal', 'Decimal Tab'], ['bar', 'Bar Tab'], ['firstLine', 'First Line Indent'], ['hanging', 'Hanging Indent']];
-  const SVG = {
+  const SVG = L.table({
     left: '<svg width="9" height="9"><path d="M2 0v7h6" stroke="#000" stroke-width="1.6" fill="none"/></svg>',
     center: '<svg width="9" height="9"><path d="M4.5 0v7M0 7h9" stroke="#000" stroke-width="1.6" fill="none"/></svg>',
     right: '<svg width="9" height="9"><path d="M7 0v7H1" stroke="#000" stroke-width="1.6" fill="none"/></svg>',
@@ -18,13 +18,13 @@
     bar: '<svg width="9" height="9"><path d="M4.5 0v9" stroke="#000" stroke-width="1.6"/></svg>',
     firstLine: '<svg width="9" height="9"><path d="M0.5 0.5h8l-4 5z" fill="#fff" stroke="#000"/></svg>',
     hanging: '<svg width="9" height="9"><path d="M4.5 1l4 5h-8z" fill="#fff" stroke="#000"/></svg>',
-  };
-  const MARK = {
+  });
+  const MARK = L.table({
     first: '<svg width="9" height="7"><path d="M0.5 0.5h8v2l-4 4-4-4z" style="fill:var(--indent-fill);stroke:var(--indent-line)"/></svg>',
     hang: '<svg width="9" height="7"><path d="M4.5 0.5l4 4v2h-8v-2z" style="fill:var(--indent-fill);stroke:var(--indent-line)"/></svg>',
     left: '<svg width="9" height="5"><rect x="0.5" y="0.5" width="8" height="4" style="fill:var(--indent-fill);stroke:var(--indent-line)"/></svg>',
     right: '<svg width="9" height="7"><path d="M4.5 0.5l4 4v2h-8v-2z" style="fill:var(--indent-fill);stroke:var(--indent-line)"/></svg>',
-  };
+  });
   RU.mount = function (hEl, vEl, cEl) {
     H = hEl; V = vEl; corner = cEl;
     H.appendChild(h('canvas', { class: 'r-canvas' }));
@@ -129,7 +129,7 @@
     /* tab stops (custom ones) */
     for (const t of pp.tabs || []) {
       if (t.al === 'clear' || t.al === 'num') continue;
-      const m = h('div', { class: 'rmark tabstop', 'data-tip': ({ left: 'Left Tab', center: 'Center Tab', right: 'Right Tab', decimal: 'Decimal Tab', bar: 'Bar Tab', start: 'Left Tab', end: 'Right Tab' }[t.al] || L.N('Tab')), html: SVG[{ start: 'left', end: 'right' }[t.al] || t.al] || SVG.left });
+      const m = h('div', { class: 'rmark tabstop', 'data-tip': ({ __proto__: null, left: 'Left Tab', center: 'Center Tab', right: 'Right Tab', decimal: 'Decimal Tab', bar: 'Bar Tab', start: 'Left Tab', end: 'Right Tab' }[t.al] || L.N('Tab')), html: SVG[{ __proto__: null, start: 'left', end: 'right' }[t.al] || t.al] || SVG.left });
       m.style.left = base + t.pos * pxPt - 1 + 'px';
       m.dataset.kind = 'tab';
       m.dataset.pos = t.pos;

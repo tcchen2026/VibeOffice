@@ -10,7 +10,7 @@
   const G = () => L.grid;
   /* paper sizes (inches) by SpreadsheetML paperSize code */
   /* paper sizes: [name (shown translated), width, height in inches] */
-  P.PAPERS = { 1: [L.N('Letter'), 8.5, 11], 3: [L.N('Tabloid'), 11, 17], 5: [L.N('Legal'), 8.5, 14], 7: [L.N('Executive'), 7.25, 10.5], 8: ['A3', 11.69, 16.54], 9: ['A4', 8.27, 11.69], 11: ['A5', 5.83, 8.27], 13: [L.N('B5 (JIS)'), 7.17, 10.12], 20: [L.N('Envelope #10'), 4.125, 9.5], 27: [L.N('Envelope DL'), 4.33, 8.66], 34: [L.N('B5 (ISO)'), 6.93, 9.84] };
+  P.PAPERS = L.table({ 1: [L.N('Letter'), 8.5, 11], 3: [L.N('Tabloid'), 11, 17], 5: [L.N('Legal'), 8.5, 14], 7: [L.N('Executive'), 7.25, 10.5], 8: ['A3', 11.69, 16.54], 9: ['A4', 8.27, 11.69], 11: ['A5', 5.83, 8.27], 13: [L.N('B5 (JIS)'), 7.17, 10.12], 20: [L.N('Envelope #10'), 4.125, 9.5], 27: [L.N('Envelope DL'), 4.33, 8.66], 34: [L.N('B5 (ISO)'), 6.93, 9.84] });
   P.paperSize = (p) => { const x = P.PAPERS[p.paper] || P.PAPERS[1]; return p.orientation === 'landscape' ? { w: x[2] * 72, h: x[1] * 72, name: x[0] } : { w: x[1] * 72, h: x[2] * 72, name: x[0] }; };
 
   /* ------------------------------------------------------------ print area */

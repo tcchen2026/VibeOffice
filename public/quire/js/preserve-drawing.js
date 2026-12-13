@@ -7,7 +7,7 @@
   const value = v => JSON.stringify(v ?? null);
   const names = new Set(['pic', 'sp', 'wsp', 'wgp', 'wpc', 'grpSp', 'lockedCanvas', 'shape', 'rect', 'roundrect', 'oval', 'line', 'group', 'image', 'polyline', 'arc']);
   const vml = e => e.namespaceURI === K.KNOWN_NS.v;
-  const decl = Object.entries(K.KNOWN_NS).map(([p, ns]) => 'xmlns:' + p + '="' + ns + '"').join(' ');
+  const decl = Object.entries(K.KNOWN_NS).map(([p, ns]) => 'xmlns:' + p + '="' + K.esc(ns) + '"').join(' ');
   const find = (e, name) => [e, ...Array.from(e?.getElementsByTagName('*') || [])].find(c => c?.localName === name);
   function outer(tree) {
     const frames = [], anchors = [], metadata = [];
@@ -109,8 +109,8 @@
       const border = object.border;
       const line = object.t === 'img' ? border && border.val !== 'nil' && { c: '#' + (border.color === 'auto' ? '000000' : (border.color || '000000').replace(/^#/, '')), w: border.sz, dash: border.val === 'dashed' ? 'dash' : 'solid' } : object.line;
       attrs.stroked = !line || line.t === 'none' ? 'f' : 't'; attrs.strokecolor = line?.c || null; attrs.strokeweight = line?.w != null ? line.w + 'pt' : null;
-      const arrow = a => ({ triangle: 'block', stealth: 'classic', arrow: 'open', diamond: 'diamond', oval: 'oval' }[a?.type] || 'none');
-      const dash = { sysDot: 'shortdot', sysDash: 'shortdash', lgDash: 'longdash', lgDashDot: 'longdashdot', lgDashDotDot: 'longdashdotdot', sysDashDot: 'shortdashdot', sysDashDotDot: 'shortdashdotdot' }[line?.dash] || line?.dash || 'solid';
+      const arrow = a => ({ __proto__: null, triangle: 'block', stealth: 'classic', arrow: 'open', diamond: 'diamond', oval: 'oval' }[a?.type] || 'none');
+      const dash = { __proto__: null, sysDot: 'shortdot', sysDash: 'shortdash', lgDash: 'longdash', lgDashDot: 'longdashdot', lgDashDotDot: 'longdashdotdot', sysDashDot: 'shortdashdot', sysDashDotDot: 'shortdashdotdot' }[line?.dash] || line?.dash || 'solid';
       xml = vmlChild(xml, 'stroke', attrs.stroked === 'f' ? '' : tag('stroke', { color: line.c, weight: (line.w || 0.75) + 'pt', dashstyle: dash, startarrow: arrow(line.head), endarrow: arrow(line.tail) }));
     }
     if (changed('shadow')) {

@@ -144,7 +144,7 @@
   SHA.sha512 = (msg) => sha512core(msg, IV512, 16);
   SHA.sha384 = (msg) => sha512core(msg, IV384, 12);
 
-  const BY_NAME = { 'SHA-1': SHA.sha1, 'SHA-256': SHA.sha256, 'SHA-384': SHA.sha384, 'SHA-512': SHA.sha512 };
+  const BY_NAME = Object.freeze({ __proto__: null, 'SHA-1': SHA.sha1, 'SHA-256': SHA.sha256, 'SHA-384': SHA.sha384, 'SHA-512': SHA.sha512 });
   /** hash by WebCrypto-style name ('SHA-1' … 'SHA-512'); null for other algorithms */
   SHA.get = (name) => BY_NAME[name] || null;
   /** WebCrypto's digest where the page has it, these otherwise: the browser gives crypto.subtle only to secure

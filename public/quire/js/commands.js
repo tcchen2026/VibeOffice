@@ -206,13 +206,25 @@
   L.bus.on('clip', (c) => { A.clipItems.unshift(c); A.clipItems.length = Math.min(A.clipItems.length, 24); if (L.panes && L.panes.task.current === 'clipboard') L.panes.task.show('clipboard'); });
   async function pasteCmd() {
     if (!E.sel) return;
-    if (E.clip) { E.pasteBlocks(E.clip.blocks); return; }
+    const d = doc(), sel = E.sel;
+    let data;
     try {
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const t = await navigator.clipboard.readText();
-        if (t) { E.pasteText(t); return; }
-      }
+      const clipboard = navigator.clipboard;
+      if (clipboard?.read) {
+        const items = await clipboard.read();
+        const files = [];
+        let html, text;
+        for (const item of items) {
+          if (item.types.includes('text/html')) html = await (await item.getType('text/html')).text();
+          if (item.types.includes('text/plain')) text = await (await item.getType('text/plain')).text();
+          const image = item.types.find(type => type.startsWith('image/'));
+          if (image) files.push(new File([await item.getType(image)], 'Clipboard.' + image.slice(6), { type: image }));
+        }
+        data = { files, html, text };
+      } else if (clipboard?.readText) data = { text: await clipboard.readText() };
     } catch (e) { /* reading the clipboard is often blocked */ }
+    if (d !== doc() || E.sel !== sel) return;
+    if (data) return E.pasteData(data);
     ui.msg('Your browser does not let pages read the clipboard from a menu.\nPress Ctrl+V to paste.', { icon: 'info' });
   }
   A.paste = pasteCmd;
@@ -264,7 +276,7 @@
   C('viewReading', { label: 'R&eading Layout', icon: 'read', tip: 'Read', radio: true, checked: () => A.view === 'reading', run: () => A.setView(A.view === 'reading' ? A.prevView || 'print' : 'reading') });
   C('viewOutline', { label: '&Outline', icon: 'outlineView', key: 'Ctrl+Alt+O', radio: true, checked: () => A.view === 'outline', run: () => A.setView('outline') });
   C('taskPane', { label: 'Tas&k Pane', icon: 'taskpane', key: 'Ctrl+F1', checked: () => A.taskOpen(), run: () => A.toggleTask() });
-  const TBNAMES = { standard: L.N('Standard'), formatting: L.N('Formatting'), drawing: L.N('Drawing'), tables: 'Tables and Borders', reviewing: L.N('Reviewing'), picture: L.N('Picture'), outlining: L.N('Outlining'), headerFooter: 'Header and Footer', mailMerge: 'Mail Merge', wordart: L.N('LettersArt') };
+  const TBNAMES = L.table({ standard: L.N('Standard'), formatting: L.N('Formatting'), drawing: L.N('Drawing'), tables: 'Tables and Borders', reviewing: L.N('Reviewing'), picture: L.N('Picture'), outlining: L.N('Outlining'), headerFooter: 'Header and Footer', mailMerge: 'Mail Merge', wordart: L.N('LettersArt') });
   for (const k in TBNAMES) C('tb_' + k, { label: TBNAMES[k], tip: TBNAMES[k], checked: () => A.tbShown(k), run: () => A.toggleToolbar(k) });
   C('ruler', { label: '&Ruler', icon: 'ruler', checked: () => !!A.opts.ruler, run: () => { A.opts.ruler = !A.opts.ruler; A.saveOpts(); A.updateRulers(); } });
   C('docMap', { label: '&Document Map', icon: 'docMap', checked: () => !!A.opts.docMap, run: () => A.toggleDocMap() });
@@ -467,7 +479,7 @@
   C('about', { label: '&About Quire', run: dlg('about') });
 
   /* ================= Reviewing ================= */
-  const MK = { markupFinalMarkup: ['Final Showing Markup', 'markup'], markupFinal: [L.N('Final'), 'final'], markupOriginalMarkup: ['Original Showing Markup', 'origMarkup'], markupOriginal: [L.N('Original'), 'original'] };
+  const MK = L.table({ markupFinalMarkup: ['Final Showing Markup', 'markup'], markupFinal: [L.N('Final'), 'final'], markupOriginalMarkup: ['Original Showing Markup', 'origMarkup'], markupOriginal: [L.N('Original'), 'original'] });
   for (const k in MK) C(k, { label: MK[k][0], radio: true, checked: () => LY.opts.markup === MK[k][1], run: () => { LY.opts.markup = MK[k][1]; LY.render(); E.restoreDom(true); } });
   C('showComments', { label: '&Comments', checked: () => LY.opts.showComments !== false, run: () => { LY.opts.showComments = !LY.opts.showComments; LY.render(); E.restoreDom(true); } });
   C('showInsDel', { label: '&Insertions and Deletions', checked: () => LY.opts.markup !== 'final', run: () => { LY.opts.markup = LY.opts.markup === 'final' ? 'markup' : 'final'; LY.render(); E.restoreDom(true); } });
@@ -702,18 +714,16 @@
       else {
         const res = await L.docx.read(await L.readAsArrayBuffer(f));
         const src = res.doc;
-        A.mergeStylesFrom(src);
         blocks = src.main.blocks;
-        /* carry notes and comments along */
-        const d = doc();
+        const bodies = O.copyBodies(blocks, src);
         E.edit('Insert File', () => {
-          D.touchKey(d, 'fn'); D.touchKey(d, 'en'); D.touchKey(d, 'comments'); D.touchKey(d, 'numbering');
-          for (const k in src.fn) if (!d.fn[k]) d.fn[k] = src.fn[k];
-          for (const k in src.en) if (!d.en[k]) d.en[k] = src.en[k];
-          for (const k in src.comments) if (!d.comments[k]) d.comments[k] = src.comments[k];
-          A.mergeNumbering(src, blocks);
-          return E.sel;
+          A.mergeStylesFrom(src);
+          D.touchKey(doc(), 'numbering');
+          const related = Object.values(bodies).flatMap(store => Object.values(store).flatMap(body => body.blocks));
+          A.mergeNumbering(src, blocks.concat(related));
+          return O.insertBlocks(E.deleteSelection(), blocks, { bodies });
         });
+        return;
       }
       E.pasteBlocks(blocks);
     } catch (e) { ui.msg(L.t('The file could not be inserted. {0}', e.message || ''), { icon: 'error' }); }
@@ -732,8 +742,9 @@
   A.mergeNumbering = function (src, blocks) {
     const d = doc();
     const numbering = L.opc.duplicate(src.numbering);
-    const map = {};
-    const absMap = {};
+    L.dict.revive(numbering.abs, numbering.nums);
+    const map = L.dict();
+    const absMap = L.dict();
     for (const nid in numbering.nums) {
       const n = numbering.nums[nid];
       if (absMap[n.abs] == null) { const abs = numbering.abs[n.abs]; let aid = 0; while (d.numbering.abs[aid] != null) aid++; abs.id = aid; d.numbering.abs[aid] = abs; absMap[n.abs] = aid; }

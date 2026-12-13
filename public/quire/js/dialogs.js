@@ -11,8 +11,8 @@
   const nid = (p) => (p || 'd') + ++uid;
 
   /* ================= shared controls ================= */
-  const UNIT_LABEL = { in: '"', cm: ' cm', mm: ' mm', pt: ' pt', pi: ' pi' };
-  const UNIT_PT = { in: 72, cm: 28.3465, mm: 2.83465, pt: 1, pi: 12 };
+  const UNIT_LABEL = L.table({ in: '"', cm: ' cm', mm: ' mm', pt: ' pt', pi: ' pi' });
+  const UNIT_PT = L.table({ in: 72, cm: 28.3465, mm: 2.83465, pt: 1, pi: 12 });
   /** length spinner showing the user's unit, value in points */
   G.len = function (pt, o) {
     o = o || {};
@@ -216,7 +216,7 @@
       const k = 0.35;
       const sh = (len, dark, extra) => { const el = h(dark ? 'b' : 'i', { style: `width:${len}%;${extra || ''}` }); return el; };
       for (let i = 0; i < 3; i++) pv.appendChild(sh(100 - (i === 2 ? 30 : 0)));
-      const box = h('div', { style: `display:flex;flex-direction:column;align-items:${{ center: 'center', right: 'flex-end' }[st.jc] || 'stretch'};margin:${Math.max(2, st.b * k)}px ${Math.max(0, st.r * k)}px ${Math.max(2, st.a * k)}px ${Math.max(0, st.l * k)}px;gap:${st.rule === 'auto' ? Math.max(1, (st.line - 1) * 5 + 2) : 2}px` });
+      const box = h('div', { style: `display:flex;flex-direction:column;align-items:${{ __proto__: null, center: 'center', right: 'flex-end' }[st.jc] || 'stretch'};margin:${Math.max(2, st.b * k)}px ${Math.max(0, st.r * k)}px ${Math.max(2, st.a * k)}px ${Math.max(0, st.l * k)}px;gap:${st.rule === 'auto' ? Math.max(1, (st.line - 1) * 5 + 2) : 2}px` });
       for (let i = 0; i < 5; i++) box.appendChild(sh(i === 4 ? 55 : 100, true, i === 0 ? `margin-left:${st.fl * k}px;width:calc(${st.jc === 'both' ? '100%' : '92%'} - ${Math.max(0, st.fl * k)}px)` : ''));
       pv.appendChild(box);
       for (let i = 0; i < 3; i++) pv.appendChild(sh(100));
@@ -308,9 +308,9 @@
     const text = h('div', { class: 'bd-text' }, h('i'), h('i'), h('i'), h('i'), h('i'));
     pvBox.append(inner, text);
     const sideBtn = {};
-    const pos = { top: 'left:2px;top:30px', bottom: 'left:2px;bottom:30px', left: 'left:30px;bottom:2px', right: 'right:30px;bottom:2px', between: 'left:2px;top:64px', insideH: 'left:2px;top:64px', insideV: 'left:64px;bottom:2px' };
-    const ico = { top: 'bordersTop', bottom: 'bordersBottom', left: 'bordersLeft', right: 'bordersRight', between: 'bordersInH', insideH: 'bordersInH', insideV: 'bordersInV' };
-    const tip = { top: L.N('Top Border'), bottom: L.N('Bottom Border'), left: L.N('Left Border'), right: L.N('Right Border'), between: L.N('Inside Horizontal Border'), insideH: L.N('Inside Horizontal Border'), insideV: L.N('Inside Vertical Border') };
+    const pos = L.table({ top: 'left:2px;top:30px', bottom: 'left:2px;bottom:30px', left: 'left:30px;bottom:2px', right: 'right:30px;bottom:2px', between: 'left:2px;top:64px', insideH: 'left:2px;top:64px', insideV: 'left:64px;bottom:2px' });
+    const ico = L.table({ top: 'bordersTop', bottom: 'bordersBottom', left: 'bordersLeft', right: 'bordersRight', between: 'bordersInH', insideH: 'bordersInH', insideV: 'bordersInV' });
+    const tip = L.table({ top: L.N('Top Border'), bottom: L.N('Bottom Border'), left: L.N('Left Border'), right: L.N('Right Border'), between: L.N('Inside Horizontal Border'), insideH: L.N('Inside Horizontal Border'), insideV: L.N('Inside Vertical Border') });
     for (const s of sides) {
       const b = h('button', { type: 'button', class: 'bd-btn', style: pos[s], 'aria-label': tip[s], 'data-tip': tip[s], html: L.icons.get(ico[s]) });
       b.addEventListener('click', () => { if (bd[s]) delete bd[s]; else bd[s] = Object.assign({}, pen, { space: s === 'left' || s === 'right' ? 4 : 1 }); setting.set('custom'); draw(); });
@@ -647,7 +647,7 @@
 
   /* ================= Page Setup ================= */
   /* the names of the paper sizes (D.PAPER) as the Paper size box shows them */
-  const PAPER_NAMES = { Letter: L.N('Letter'), Legal: L.N('Legal'), Executive: L.N('Executive'), 'B5 (JIS)': L.N('B5 (JIS)'), Tabloid: L.N('Tabloid'), Statement: L.N('Statement'), 'Envelope #10': L.N('Envelope #10'), 'Envelope DL': L.N('Envelope DL'), 'Envelope C5': L.N('Envelope C5'), 'Envelope Monarch': L.N('Envelope Monarch') };
+  const PAPER_NAMES = L.table({ Letter: L.N('Letter'), Legal: L.N('Legal'), Executive: L.N('Executive'), 'B5 (JIS)': L.N('B5 (JIS)'), Tabloid: L.N('Tabloid'), Statement: L.N('Statement'), 'Envelope #10': L.N('Envelope #10'), 'Envelope DL': L.N('Envelope DL'), 'Envelope C5': L.N('Envelope C5'), 'Envelope Monarch': L.N('Envelope Monarch') });
   G.pageSetup = function (tab) {
     const d = doc();
     const s = A().curSect();
@@ -835,27 +835,38 @@
   /* ================= Theme ================= */
   const THEMES = [
     [L.N('(No Theme)'), null],
-    [L.N('Blends'), { body: 'Trebuchet MS', head: 'Trebuchet MS', hc: '003366', bg: 'EAF1DD' }], [L.N('Blueprint'), { body: 'Verdana', head: 'Verdana', hc: '1F497D', bg: 'DBE5F1' }], [L.N('Capsules'), { body: 'Arial', head: 'Arial Black', hc: '993300', bg: 'FFF8E1' }],
-    [L.N('Compass'), { body: 'Book Antiqua', head: 'Book Antiqua', hc: '663300', bg: 'F5F0E1' }], [L.N('Edge'), { body: 'Tahoma', head: 'Tahoma', hc: '333399', bg: null }], [L.N('Expedition'), { body: 'Book Antiqua', head: 'Book Antiqua', hc: '4F6228', bg: 'F2F2E6' }],
-    [L.N('Industrial'), { body: 'Verdana', head: 'Arial Black', hc: '595959', bg: 'F2F2F2' }], [L.N('Journal'), { body: 'Georgia', head: 'Georgia', hc: '7F0000', bg: 'FDFAF2' }], [L.N('Network'), { body: 'Verdana', head: 'Verdana', hc: '00557F', bg: null }],
-    [L.N('Rice Paper'), { body: 'Garamond', head: 'Garamond', hc: '5C4033', bg: 'FBF6E9' }], [L.N('Sumi Painting'), { body: 'Palatino Linotype', head: 'Palatino Linotype', hc: '262626', bg: 'FAFAF5' }], [L.N('Willow'), { body: 'Georgia', head: 'Trebuchet MS', hc: '336600', bg: 'F3F8EC' }],
+    [L.N('Blends'), { hc: '003366', bg: 'EAF1DD' }], [L.N('Blueprint'), { hc: '1F497D', bg: 'DBE5F1' }], [L.N('Capsules'), { hc: '993300', bg: 'FFF8E1' }],
+    [L.N('Compass'), { hc: '663300', bg: 'F5F0E1' }], [L.N('Edge'), { hc: '333399', bg: null }], [L.N('Expedition'), { hc: '4F6228', bg: 'F2F2E6' }],
+    [L.N('Industrial'), { hc: '595959', bg: 'F2F2F2' }], [L.N('Journal'), { hc: '7F0000', bg: 'FDFAF2' }], [L.N('Network'), { hc: '00557F', bg: null }],
+    [L.N('Rice Paper'), { hc: '5C4033', bg: 'FBF6E9' }], [L.N('Sumi Painting'), { hc: '262626', bg: 'FAFAF5' }], [L.N('Willow'), { hc: '336600', bg: 'F3F8EC' }],
   ];
   G.theme = function () {
     let pick = null;
+    const d = doc();
+    const font = id => {
+      const r = D.styleProps(d, d.styles[id]?.sameAs || id).rPr;
+      return L.fontStack(r.font, r.fontEA);
+    };
     const pv = h('div', { class: 'preview-box', style: 'width:260px;height:180px;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:12px;gap:6px' });
-    const draw = (t) => { L.clear(pv); pv.style.background = t && t.bg ? '#' + t.bg : '#fff'; pv.append(h('div', { text: 'Heading 1 style', style: `font:bold 18px ${L.fontStack(t ? t.head : 'Arial')};color:#${t ? t.hc : '000'}` }), h('div', { text: 'Heading 2 style', style: `font:bold 14px ${L.fontStack(t ? t.head : 'Arial')};color:#${t ? t.hc : '000'}` }), h('div', { text: 'Regular Text Sample — the quick brown fox jumps over the lazy dog.', style: `font:12px ${L.fontStack(t ? t.body : 'Times New Roman')}` }), h('div', { style: 'font-size:12px' }, h('u', { style: 'color:#00f', text: 'Hyperlink' }))); };
+    const draw = t => {
+      L.clear(pv);
+      pv.style.background = t && t.bg ? '#' + t.bg : '#fff';
+      pv.append(h('div', { text: 'Heading 1 style', style: `font:bold 18px ${font('Heading1')};color:#${t ? t.hc : '000'}` }),
+        h('div', { text: 'Heading 2 style', style: `font:bold 14px ${font('Heading2')};color:#${t ? t.hc : '000'}` }),
+        h('div', { text: 'Regular Text Sample — the quick brown fox jumps over the lazy dog.', style: `font:12px ${font('Normal')}` }),
+        h('div', { style: `font:12px ${font('Normal')}` }, h('u', { style: 'color:#00f', text: 'Hyperlink' })));
+    };
     const lb = G.listBox(THEMES.map((x) => x[0]), '(No Theme)', { height: 200, onChange: (v) => { pick = THEMES.find((x) => x[0] === v); draw(pick && pick[1]); } });
     draw(null);
     ui.dialog({ title: 'Theme', width: 470, body: G.row(h('div', { class: 'col', style: 'width:150px' }, h('label', { text: 'Choose a Theme:' }), lb), pv), buttons: [{ label: 'OK', primary: true, onClick: () => {
       if (!pick) return;
       const t = pick[1];
-      const d = doc();
       E.edit(L.N('Theme'), () => {
         D.touchKey(d, 'styles'); D.touchKey(d, 'bg');
-        const base = D.builtinStyles();
-        for (let i = 1; i <= 3; i++) { const id = D.useStyle(d, 'Heading' + i); d.styles[id].rPr = Object.assign({}, d.styles[id].rPr, { font: t ? t.head : base['Heading' + i].rPr.font, color: t ? t.hc : undefined }); }
-        d.styles.Normal.rPr = Object.assign({}, d.styles.Normal.rPr, { font: t ? t.body : undefined });
-        if (!t) delete d.styles.Normal.rPr.font;
+        for (let i = 1; i <= 3; i++) {
+          const id = D.useStyle(d, 'Heading' + i);
+          d.styles[id].rPr = Object.assign({}, d.styles[id].rPr, { color: t?.hc });
+        }
         d.bg = t ? t.bg : null;
         D.stylesChanged();
         return E.sel;
@@ -900,11 +911,11 @@
       L.clear(pv);
       const r = eff();
       const pp = st.type === 'paragraph' ? D.mergePPr(st.basedOn ? D.styleProps(d, st.basedOn).pPr : {}, st.pPr) : {};
-      pv.append(h('div', { style: 'height:3px;background:#ccc' }), h('div', { text: 'Sample Text Sample Text Sample Text Sample Text', style: R.runCSS(Object.assign({}, r, { sz: Math.min(r.sz || 12, 24) }), 1) + `;text-align:${{ center: 'center', right: 'right', both: 'justify' }[pp.jc] || 'left'};white-space:nowrap;overflow:hidden` }), h('div', { style: 'height:3px;background:#ccc' }));
+      pv.append(h('div', { style: 'height:3px;background:#ccc' }), h('div', { text: 'Sample Text Sample Text Sample Text Sample Text', style: R.runCSS(Object.assign({}, r, { sz: Math.min(r.sz || 12, 24) }), 1) + `;text-align:${{ __proto__: null, center: 'center', right: 'right', both: 'justify' }[pp.jc] || 'left'};white-space:nowrap;overflow:hidden` }), h('div', { style: 'height:3px;background:#ccc' }));
       const parts = [];
       if (st.basedOn) parts.push((d.styles[st.basedOn] ? D.styleDisplayName(d.styles[st.basedOn]) : st.basedOn) + ' +');
       for (const [k, v] of Object.entries(st.rPr)) if (v !== undefined) parts.push(k === 'font' ? L.t('Font: {0}', v) : k === 'sz' ? v + ' pt' : k === 'color' ? L.t('Font color: #{0}', v) : k === 'b' ? L.t(v ? 'Bold' : 'Not Bold') : k === 'i' ? L.t(v ? 'Italic' : 'Not Italic') : k === 'u' ? L.t('Underline: {0}', L.t((UNDERLINES.find((x) => x[0] === v) || [v, v])[1])) : k);
-      if (pp.jc) parts.push(L.t({ left: 'Left', center: 'Centered', right: 'Right', both: 'Justified' }[pp.jc]));
+      if (pp.jc) parts.push(L.t({ __proto__: null, left: 'Left', center: 'Centered', right: 'Right', both: 'Justified' }[pp.jc]));
       desc.textContent = parts.join(', ');
     }
     drawPv();

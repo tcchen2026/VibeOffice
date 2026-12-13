@@ -1,3 +1,4 @@
+import site from '../tools/test-public.cjs';
 // Code and data derived from other projects are credited: each file that says "Derived from <name> …" has an entry
 // for <name> on the licenses page (public/oss-licenses.html, from tools/oss-licenses.py), with its license text, and
 // each entry's files exist and say so; and the desktop app's part lists every crate that ships, none needing a
@@ -9,7 +10,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const page = fs.readFileSync(path.join(root, 'public/oss-licenses.html'), 'utf8');
+const page = fs.readFileSync(site('oss-licenses.html'), 'utf8');
 const unescape = (s) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const texts = JSON.parse(page.match(/<script type="application\/json" id="texts">([\s\S]*?)<\/script>/)[1].replace(/<\\\//g, '</'));
 const derived = [...page.matchAll(/<section class="work derived">([\s\S]*?)<\/section>/g)].map(([, s]) => ({
@@ -28,18 +29,19 @@ test('each derived work on the licenses page has its files, its license text, an
     assert.ok(w.files.length, `${w.name}: files`);
     assert.ok(w.texts.length && w.texts.every((k) => texts[k]), `${w.name}: license text`);
     for (const f of w.files) {
-      assert.ok(fs.existsSync(path.join(root, f)), `${w.name}: ${f} exists`);
-      assert.ok(fs.readFileSync(path.join(root, f), 'utf8').includes('erived from ' + w.name), `${f} says "Derived from ${w.name}"`);
+      const source = f.startsWith('public/') ? site(f.slice(7)) : path.join(root, f);
+      assert.ok(fs.existsSync(source), `${w.name}: ${f} exists`);
+      assert.ok(fs.readFileSync(source, 'utf8').includes('erived from ' + w.name), `${f} says "Derived from ${w.name}"`);
     }
   }
 });
 
 test('every "Derived from …" in the site names a work on the licenses page', () => {
   const names = derived.map((w) => w.name);
-  for (const file of sources(path.join(root, 'public'))) {
+  for (const file of sources(site())) {
     for (const [line, rest] of fs.readFileSync(file, 'utf8').split('\n').flatMap((l) => [...l.matchAll(/\b[Dd]erived from (.*)/g)].map((m) => [l, m[1]]))) {
       if (/^(it|them|the|a|an)\b/.test(rest)) continue;   // prose ("styles derived from it")
-      const rel = path.relative(root, file);
+      const rel = path.join('public', path.relative(site(), file));
       assert.ok(names.some((n) => rest.startsWith(n)), `${rel}: "${line.trim()}" names no work on the licenses page`);
       assert.ok(derived.find((w) => rest.startsWith(w.name)).files.includes(rel), `${rel} is listed under ${rest.split(' ')[0]}`);
     }

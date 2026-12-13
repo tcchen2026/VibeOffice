@@ -245,18 +245,23 @@
       const tree = K.parse('<root xmlns:a="' + N.a + '" xmlns:p="' + N.p + '" xmlns:r="' + N.rel + '">' + xml + '</root>'), shape = kids(tree)[0], parent = parentName ? kids(shape).find(e => e.localName === parentName) : shape;
       if (!parent) return;
       const target = kid(parent, tag);
-      const type = { sp: 'CT_Shape', pic: 'CT_Picture', grpSp: 'CT_GroupShape', graphicFrame: 'CT_GraphicalObjectFrame', cxnSp: 'CT_Connector' }[parent.localName];
+      const type = { __proto__: null, sp: 'CT_Shape', pic: 'CT_Picture', grpSp: 'CT_GroupShape', graphicFrame: 'CT_GraphicalObjectFrame', cxnSp: 'CT_Connector' }[parent.localName];
       const changed = target ? replace(raw(parent), kid(K.parse(raw(parent)), tag), text) : type ? K.merge(raw(parent), { ['{' + N.p + '}' + tag]: text }, 'p:' + type) : K.mergeBag(raw(parent), { __append: [text] });
       if (parent === shape) xml = changed;
       else xml = replace(raw(shape), kid(K.parse(raw(shape)), parentName), changed);
     };
     for (const tag of ['spPr', 'grpSpPr']) if (keep[tag]) {
       let original = Q.emit(keep[tag], ctx); if (original == null) continue;
-      const fresh = find(root, tag), replacements = {};
+      const fresh = find(root, tag), replacements = L.dict();
       const fromFresh = name => { replacements['{' + N.a + '}' + name] = raw(kid(fresh, name)); };
       // Regenerated group members use the model's common coordinate space.
       // Their parent must use that same space even when its visible box is unchanged.
-      if (tag === 'grpSpPr' || ctx.inGroup || GEOMETRY.some(changed)) fromFresh('xfrm');
+      // An imported placeholder can get its entire position from its old layout.
+      // PowerPoint needs that position on the slide if the new design has no matching frame.
+      const ph = shape.ph;
+      const missingFrame = ph && ctx.layoutFrames && !['dt', 'ftr', 'sldNum'].includes(ph.type) &&
+        !ctx.layoutFrames.some(f => (f.idx || 0) === (ph.idx || 0) && f.type === ph.type);
+      if (tag === 'grpSpPr' || ctx.inGroup || GEOMETRY.some(changed) || (missingFrame && !kid(K.parse(original), 'xfrm'))) fromFresh('xfrm');
       if (changed('fill')) fillNames.split(' ').forEach(fromFresh);
       if (changed('line')) fromFresh('ln');
       if (['geom', 'adj', 'path'].some(changed)) ['prstGeom', 'custGeom'].forEach(fromFresh);
@@ -276,7 +281,7 @@
         if (changed('crop')) original = K.merge(original, { ['{' + N.a + '}srcRect']: raw(kid(fresh, 'srcRect')) }, 'a:CT_BlipFillProperties');
         let oldBlip = kid(K.parse(original), 'blip'); const newBlip = kid(fresh, 'blip');
         if (oldBlip) {
-          let b = raw(oldBlip), replacements = {};
+          let b = raw(oldBlip), replacements = L.dict();
           if (['media', 'svgMedia', 'linkUrl'].some(changed)) {
             b = K.attributes(b, { 'r:embed': newBlip?.getAttributeNS(N.rel, 'embed'), 'r:link': newBlip?.getAttributeNS(N.rel, 'link') });
             replacements['{' + N.a + '}extLst'] = raw(kid(newBlip, 'extLst'));
@@ -329,7 +334,7 @@
     };
   };
   function extensions(original, generated) {
-    const old = K.parse(original), next = generated && K.parse(generated), replacements = {};
+    const old = K.parse(original), next = generated && K.parse(generated), replacements = L.dict();
     for (const ext of kids(next)) replacements[ext.getAttribute('uri')] = raw(ext);
     return K.mergeBag(original, replacements, e => e.getAttribute('uri'));
   }

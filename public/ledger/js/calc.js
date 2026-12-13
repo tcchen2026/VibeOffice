@@ -498,7 +498,7 @@
     return r;
   };
   const cmpOp = (f) => (x, y) => { if (isErr(x)) return x; if (isErr(y)) return y; return f(C.compare(x, y)); };
-  const OPS = {
+  const OPS = L.table({
     '+': arith((a, b) => a + b),
     '-': arith((a, b) => a - b),
     '*': arith((a, b) => a * b),
@@ -512,7 +512,7 @@
     }),
     '&': (x, y) => { if (isErr(x)) return x; if (isErr(y)) return y; return C.toStr(x) + C.toStr(y); },
     '=': cmpOp((k) => k === 0), '<>': cmpOp((k) => k !== 0), '<': cmpOp((k) => k < 0), '>': cmpOp((k) => k > 0), '<=': cmpOp((k) => k <= 0), '>=': cmpOp((k) => k >= 0),
-  };
+  });
   C.OPS = OPS;
 
   /* names: workbook / sheet scope, LET variables */

@@ -1,3 +1,4 @@
+import site from '../tools/test-public.cjs';
 // The shared PDF writer: check its bytes with independent PDF readers, not just our object strings.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -36,19 +37,19 @@ const pages = [
 ];
 let dir, L, bytes, plainBytes;
 async function load(compress = true) {
-  const root = process.env.PDF_PUBLIC || 'public';
+  const root = process.env.PDF_PUBLIC || site();
   const c = { Blob, Response, TextEncoder, TextDecoder, Uint8Array, Date, URL,
     CompressionStream: compress ? globalThis.CompressionStream : undefined };
   c.window = c;
   for (const file of ['common/core.js', 'common/sha.js']) {
     let source;
     try { source = await fs.readFile(path.join(root, file), 'utf8'); }
-    catch { source = await fs.readFile(path.join('public', file), 'utf8'); }
+    catch { source = await fs.readFile(site(file), 'utf8'); }
     vm.runInNewContext(source, c, { filename: file });
   }
   // A browser's first export loads this through core.js. The Node fixture has no DOM.
   if (!process.env.PDF_PUBLIC) {
-    try { vm.runInNewContext(await fs.readFile('public/common/pdf.js', 'utf8'), c, { filename: 'pdf.js' }); }
+    try { vm.runInNewContext(await fs.readFile(site('common/pdf.js'), 'utf8'), c, { filename: 'pdf.js' }); }
     catch (e) { if (e.code !== 'ENOENT') throw e; }
   }
   return c.L;
@@ -218,13 +219,13 @@ test('the writer loads only on export, shares concurrent loads and retries a fai
   const c = { Blob, Response, CompressionStream, TextEncoder, TextDecoder, Uint8Array, Date,
     VO: { base: 'http://127.0.0.1:8769/' } };
   c.window = c;
-  const scripts = [], source = await fs.readFile('public/common/pdf.js', 'utf8');
+  const scripts = [], source = await fs.readFile(site('common/pdf.js'), 'utf8');
   c.document = { documentElement: { dataset: {}, getAttribute: () => 'en' },
     createElement: () => ({ remove() {} }), head: { append: script => scripts.push(script) } };
   for (const file of ['core', 'sha']) {
     let body;
-    try { body = await fs.readFile(path.join(process.env.PDF_PUBLIC || 'public', 'common', file + '.js'), 'utf8'); }
-    catch { body = await fs.readFile('public/common/' + file + '.js', 'utf8'); }
+    try { body = await fs.readFile(path.join(process.env.PDF_PUBLIC || site(), 'common', file + '.js'), 'utf8'); }
+    catch { body = await fs.readFile(site('common', file + '.js'), 'utf8'); }
     vm.runInNewContext(body, c);
   }
   c.L.t = s => s;

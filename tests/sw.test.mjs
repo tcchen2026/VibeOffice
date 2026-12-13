@@ -1,3 +1,4 @@
+import site from '../tools/test-public.cjs';
 // The service worker (public/sw.js) with the published site's files (tools/web-release.sh), in the Chromium at CDP
 // 127.0.0.1:9222. Staged copies of public/ are served on 127.0.0.1 (an allowed origin), on a port of their own:
 // first install and its progress, offline pages, an update (the new version's zip) while an open page keeps its
@@ -22,7 +23,7 @@ const log = process.env.SW_TEST_LOG ? (...a) => console.error('[sw-test]', ...a)
 function stage(name, version, change) {
   const dir = path.join(work, name);
   fs.rmSync(dir, { recursive: true, force: true });
-  fs.cpSync(path.join(root, 'public'), dir, { recursive: true });
+  fs.cpSync(site(), dir, { recursive: true });
   if (change) change(dir);
   execFileSync(path.join(root, 'tools', 'web-release.sh'), [dir, version], { stdio: 'pipe' });
   return dir;

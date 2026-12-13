@@ -23,7 +23,7 @@
     /* the chart's own colour mapping, over its slide's (a chart keeps bg1 light on a slide that maps it dark) */
     const own = kid(cx, 'clrMapOvr');
     if (own) {
-      const std = { bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' }, map = {};
+      const std = L.table({ bg1: 'lt1', tx1: 'dk1', bg2: 'lt2', tx2: 'dk2' }), map = {};
       for (const k of ['bg1', 'tx1', 'bg2', 'tx2']) { const v = at(own, k); if (v && v !== ((design && design.clrMap && design.clrMap[k]) || std[k])) map[k] = v; }
       cctx.clrMapOvr = Object.keys(map).length ? map : null;
     }
@@ -171,7 +171,7 @@
       const t = kid(a, 'title');
       if (t) { const rt = richText(t); o.title = rt ? rt.text : a.localName === 'valAx' ? 'Axis Title' : 'Axis Title'; o.titleTx = (rt && rt.tx) || textOf(kid(t, 'txPr')) || {}; }
       const du = kid(a, 'dispUnits');
-      if (du) { const bu = val(du, 'builtInUnit'); const U = { hundreds: 1e2, thousands: 1e3, tenThousands: 1e4, hundredThousands: 1e5, millions: 1e6, tenMillions: 1e7, hundredMillions: 1e8, billions: 1e9, trillions: 1e12 }; o.unit = U[bu] || nval(du, 'custUnit', 1); }
+      if (du) { const bu = val(du, 'builtInUnit'); const U = L.table({ hundreds: 1e2, thousands: 1e3, tenThousands: 1e4, hundredThousands: 1e5, millions: 1e6, tenMillions: 1e7, hundredMillions: 1e8, billions: 1e9, trillions: 1e12 }); o.unit = U[bu] || nval(du, 'custUnit', 1); }
       axes.set(o.id, o);
     }
     /* chart groups */
@@ -181,7 +181,7 @@
     const catCaches = [];   // [group, categories] of each series
     for (const ct of kids(plot).filter((c) => CHART_TYPES.test(c.localName))) {
       const ln = ct.localName.replace(/3D|Chart$/g, '').replace('Chart', '');
-      let type = { bar: 'bar', line: 'line', pie: 'pie', ofPie: 'pie', doughnut: 'doughnut', area: 'area', scatter: 'scatter', radar: 'radar', bubble: 'bubble', stock: 'stock', surface: 'area' }[ln] || 'bar';
+      let type = { __proto__: null, bar: 'bar', line: 'line', pie: 'pie', ofPie: 'pie', doughnut: 'doughnut', area: 'area', scatter: 'scatter', radar: 'radar', bubble: 'bubble', stock: 'stock', surface: 'area' }[ln] || 'bar';
       const g = { type, d3: /3D/.test(ct.localName) };
       g.grouping = val(ct, 'grouping') || (type === 'line' || type === 'area' ? 'standard' : 'clustered');
       if (type === 'bar') {

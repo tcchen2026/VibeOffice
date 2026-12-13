@@ -8,6 +8,10 @@ the tool tabs) takes the place of the menus and toolbars.
 
 ## Using it
 
+Choose **Cast to TV** from **File** or beside **Print Preview** on the Standard toolbar. In the web edition, the dialog explains casting and offers **Download** for the desktop app or **Later** to return to the document.
+
+The desktop app shows the visible document pages or text on a local DLNA MediaRenderer. Scrolling, zooming and editing update the picture six times a second with **Direct stream (MPEG-TS)**. Clear it to use HLS at two pictures per second if your TV cannot play the direct stream. Click the red **Casting to TV Now** bar above the menus in the sending window to reopen the controls. Check **Freeze picture** to keep the current page view on the TV while editing. The bar adds **· Picture frozen** until you clear the checkbox. Choose **Stop casting** to end the session.
+
 Open https://vibeoffice.work/quire/. The app is `public/quire/`; every path below is relative to it.
 Everything runs in the browser: there is no back end, no account and no network service behind any
 feature. The proofing dictionaries are fetched at run time from `../common/dict/` (shared with Ledger),
@@ -35,6 +39,24 @@ which Quire doesn't do), Order, Text Wrapping, Set AutoShape Defaults, Caption, 
 / Text Box, Hyperlink; it opens on the object's handles too. On text it adds Synonyms (the thesaurus' words
 for the one at the caret) and New Comment; in a table, Text Direction, AutoFit and Caption. Word's Select
 Text with Similar Formatting needs a selection of several separate pieces, which Quire doesn't have.
+
+Blank documents, Start Center templates and the sample use the [UI language’s default font](i18n.md#defaults-for-new-documents)
+for headings, body text, placeholders and tables. Templates keep their sizes, emphasis,
+spacing and margins. Applying or removing a theme changes colours and keeps your fonts.
+
+Copy or Cut a rectangle of table cells to send just those cells to another document or spreadsheet.
+The clipboard includes a formatted table and tab-separated text. To replace existing cells, select
+an equally sized rectangle of unmerged cells and paste. Quire keeps the destination widths and
+borders. One Undo restores the previous contents. To insert a new table, paste at a text caret.
+The Paste button and Edit ▸ Paste read the system clipboard. If the browser blocks access, use Ctrl+V.
+
+Copying a footnote, endnote or comment includes its text and formatting. Paste and Insert ▸ File give the copies their own identifiers, including within the same document. Undo removes the pasted text and its notes together. When an older file has two marks for one note, opening it gives each mark an independent copy of the available text. Word 2016 refused both damaged paste samples and opened both corrected copies with their citations. A scan of 2,867 readable Word packages found 735 footnote and endnote references, four missing footnote bodies in two documents and no repeated references.
+
+In one Insert File sample with two commented endnote references, Word 2016 printed both endnote texts. LibreOffice Writer printed only their numbers. In a comparison copy with the comment markers removed, Writer printed both texts.
+
+Find and Highlight All follow the revision view. Final hides deletions and Original hides insertions. Replace edits live text and preserves any tracked deletion between matching characters. File ▸ Print ▸ Selection prints the selected text, including its footnotes and selected portions of table cells. Document showing markup includes the revisions visible in that selection.
+
+Mail merge previews and merged documents advance to the next included recipient at a NEXT field. NEXTIF advances when its comparison succeeds. SKIPIF omits that template copy. Fields beyond the last recipient are empty. In table formulas, a cell containing `20.00%` contributes `0.2`. Word's numeric field picture `0%` appends a percent sign to the result.
 
 ## Proofing tools (offline)
 
@@ -101,6 +123,9 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   bubble charts, a chart area without formatting white with a grey border as in Word, and the categories of the axis
   the series stand on. All 127 charts of the 74 corpus documents that have them are read so; three documents printed
   by Word 2016 agree in their scales, series, markers, labels and borders.
+  The chart datasheet accepts a rectangular paste of tab-separated cells. If the
+  range does not fit or a numeric cell contains invalid text, the entire paste
+  is declined and the existing data stays in place.
 - Drawings take the room Word gives them, measured in Word 2016's prints of documents made for the purpose
   (2026-11-07; `tests/quire/drawn-as-word.test.mjs`): the room an object keeps for its effects (`wp:effectExtent`: a
   shadow, a glow, a turned picture's corners) is a margin around it in its line and adds to a floating object's
@@ -555,6 +580,13 @@ and LibreOffice compare the saved file with its original. Page counts, Word's sa
 and reference PDFs help diagnose layout. Missing fonts, tight wrapping around irregular pictures,
 vertical text and complex data bindings remain known differences.
 
+The 2026-12-13 package comparison against `f4e2936` covered 2,902 documents and templates.
+Outcomes matched in all 20,314 save, repeat and edit attempts, including 147 existing failures
+and 5,368 exclusions. Of 35,754 saved packages, 30 changed, all from two inputs with duplicate
+relationship IDs. In `tdf93284.docx`, both affected pictures now point to the original image bytes
+in all 12 saves. A damaged test file with competing hyperlink targets keeps the first explicit
+relationship. One further damaged input changed only a path separator in a diagnostic.
+
 **Word 97-2003 documents** (the converter's whole corpus, 2026-11-06, `tests/legacy/`): of 524 `.doc`/`.dot` files, 409
 convert (one of them an Excel workbook named `.doc`, which Quire refuses and Ledger opens) and 115 are refused with a
 message saying why (Word 6.0/95 and older files, damaged files, unknown passwords); none fails otherwise. All 408
@@ -580,13 +612,13 @@ compatibility results are archived with the run history rather than mixed into c
 | `index.html` | Window chrome and page CSS, script order |
 | `../common/core.js`, `../common/zip.js` | Utilities, colour maths, storage, ZIP reader/writer, PDF entry point, downloads |
 | `../common/pdf.js`, `../common/pdftext.js` | Loaded on PDF export: page pictures, generated invisible text font, DOM word/link geometry, heading destinations and document language |
-| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js` | Shared OOXML package graph, identity reservations, AlternateContent capture and schema-order merges |
+| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js` | Shared OOXML package lookup and preservation, relationship ID repair, identity reservations, AlternateContent capture and schema-order merges |
 | `../common/sha.js`, `../common/crypto.js` | Password-protected documents: compound-file reader/writer, AES, ECMA-376 agile and standard encryption |
-| `js/dmodel.js`, `js/ops.js` | Document model (paragraphs, runs, tables, sections, styles, numbering), undo history, editing operations |
+| `js/dmodel.js`, `js/ops.js` | Document model (paragraphs, runs, tables, sections, styles, numbering), undo history, editing operations. `D.revive` restores dictionaries keyed by document IDs after a snapshot or undo. |
 | `js/render.js`, `js/layout.js` | Paragraph/run rendering, pagination, headers/footers, footnotes, columns, floats |
 | `js/portions.js` | How tall each line is, from what it holds (after Apache OpenOffice Writer's line portions) |
 | `js/editor.js` | contentEditable bridge: selection mapping, typing, IME, clipboard, keyboard |
-| `js/preserve.js` | Package ownership/merges; controls and XML bindings; property/range preservation; opaque frames, compatibility alternatives and clipboard dependencies |
+| `js/preserve.js` | Quire's ownership rules for the shared writer, merges, picture and chart usage, controls and XML bindings, property and range preservation, opaque frames, compatibility alternatives and clipboard dependencies |
 | `js/preserve-drawing.js` | Property-level DrawingML/VML merges, including compatibility choices, picture effects and anchor edits |
 | `js/docx-read.js`, `js/docx-write.js`, `../common/dml.js` | `.docx` import/export, DrawingML/VML shapes, charts, themes |
 | `js/rtf.js`, `js/htmlio.js` | RTF and HTML import/export |

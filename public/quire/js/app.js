@@ -56,7 +56,7 @@
   function buildMenus() {
     const recentItems = () => (window.VO ? VO.recentMenuItems(4) : []);
     const menus = [
-      { label: '&File', items: () => ['new', 'open', 'close', '-', 'save', 'saveAs', 'saveWeb', 'fileSearch', '-', 'webPreview', '-', 'pageSetup', 'printPreview', 'print', 'exportPDF', '-', { label: 'Sen&d To', sub: ['sendMail'] }, 'properties', ...(L.file.versions() ? ['versions'] : []), ...((recentItemsList) => (recentItemsList.length ? ['-', ...recentItemsList] : []))(recentItems()), '-', 'exitApp'] },
+      { label: '&File', items: () => ['new', 'open', 'close', '-', 'save', 'saveAs', 'saveWeb', 'fileSearch', '-', 'webPreview', '-', 'pageSetup', 'printPreview', 'print', 'exportPDF', 'castTV', '-', { label: 'Sen&d To', sub: ['sendMail'] }, 'properties', ...(L.file.versions() ? ['versions'] : []), ...((recentItemsList) => (recentItemsList.length ? ['-', ...recentItemsList] : []))(recentItems()), '-', 'exitApp'] },
       {
         label: '&Edit', items: () => ['undo', 'redo', '-', 'cut', 'copy', 'officeClipboard', 'paste', 'pasteSpecial', 'pasteHyperlink', '-',
           { label: 'Cle&ar', sub: ['clearFormats', 'clearContents'] }, 'selectAll', '-', 'find', 'replace', 'goTo', '-', 'links', 'editObject'],
@@ -281,7 +281,7 @@
     const host = L.$('#toolbars');
     const styleCombo = A.parts.style(), fontCombo = A.parts.font(), sizeCombo = A.parts.size(), zoomCombo = A.parts.zoom();
     A.toolbarsEl = {
-      standard: ui.toolbar('standard', 'Standard', ['new', 'open', 'save', 'permission', '|', 'sendMail', 'print', 'printPreview', 'spelling', 'research', '|', 'cut', 'copy', 'paste', 'painter', '|',
+      standard: ui.toolbar('standard', 'Standard', ['new', 'open', 'save', 'permission', '|', 'sendMail', 'print', 'printPreview', 'castTV', 'spelling', 'research', '|', 'cut', 'copy', 'paste', 'painter', '|',
         ui.tbSplit('undo', (r) => A.historyMenu(r, 'undo')), ui.tbSplit('redo', (r) => A.historyMenu(r, 'redo')), '|', 'hyperlink', ui.tbButton('tb_tables', { icon: 'tablesBorders' }),
         ui.tbDrop('', 'table', (r) => tableGridPicker(r), 'Insert Table'), 'insertExcel', ui.tbDrop('', 'columns', (r) => columnsPicker(r), 'Columns'), ui.tbButton('tb_drawing', { icon: 'drawing' }), '|', 'docMap', 'showMarks', '|', zoomCombo, '|', 'help', ui.tbButton('viewReading', { label: 'Read', icon: 'read' })]),
       formatting: ui.toolbar('formatting', 'Formatting', ['stylesPane', styleCombo, fontCombo, sizeCombo, '|', 'bold', 'italic', 'underline', '|', 'alignLeft', 'alignCenter', 'alignRight', 'justify', '|',
@@ -693,7 +693,7 @@
     if (opts.newWindow || A.cur < 0) { stash(); A.docs.push(null); A.cur = A.docs.length - 1; }
     if (LY.hfEdit) { LY.hfEdit = null; LY.root.classList.remove('hfmode'); }
     E.clearObjSel();
-    D.doc = d;
+    D.doc = D.revive(d);
     D.resetHistory();
     d.dirty = false;
     A.fileName = name || 'Document' + A.untitled;
@@ -741,12 +741,12 @@
     }
   };
   /** a blank document as the Office of the UI's language makes it (common/locales.js) */
-  const blank = () => D.applyLocale(D.newDoc(), L.locale && L.locale.get());
+  const blank = opts => D.applyLocale(D.newDoc(opts));
   A.newDocument = async function (opts) {
     /* the desktop app: a blank document in a window of its own (one with content goes through loadDoc) */
     if (!opts && !pristine() && window.VO && VO.oneDocument) return VO.go(VO.url('quire', { new: true })).catch((e) => ui.msg(String(e), { icon: 'error' }));
     A.untitled++;
-    const d = opts && opts.modern ? D.newDoc({ modern: true }) : blank();
+    const d = blank(opts);
     if (opts && opts.build) opts.build(d);
     /* a new document opens in its own window, as in Word; an untouched blank one is simply replaced */
     A.loadDoc(d, 'Document' + A.untitled, { newWindow: !pristine() });
@@ -792,7 +792,7 @@
       if (d.wasEncrypted) A.status('This document is protected with a password to open; saving keeps the protection (Tools ▸ Options ▸ Security).');
       if (warnings.length) ui.msg(warnings.join('\n'), { icon: 'warn' });
       if (type === 'md') { const n = L.mdio.missingPictures(d); if (n) A.status(n === 1 ? L.t('A picture is not in the .md file and shows as a box. Open a .zip holding the file and its pictures to see them.') : L.t('{0} pictures are not in the .md file and show as a box. Open a .zip holding the file and its pictures to see them.', n)); }
-      if (d.settings.protect && d.settings.protect.on) A.status({ readOnly: L.N('This document is protected: no changes (read only)'), comments: L.N('This document is protected: comments only'), tracked: L.N('This document is protected: tracked changes'), forms: L.N('This document is protected: filling in forms') }[d.settings.protect.kind] || L.N('This document is protected: restricted'));
+      if (d.settings.protect && d.settings.protect.on) A.status({ __proto__: null, readOnly: L.N('This document is protected: no changes (read only)'), comments: L.N('This document is protected: comments only'), tracked: L.N('This document is protected: tracked changes'), forms: L.N('This document is protected: filling in forms') }[d.settings.protect.kind] || L.N('This document is protected: restricted'));
     } catch (e) {
       ui.busy(false);
       console.error(e);
@@ -1121,7 +1121,7 @@
     A.updateToolbars();
     ui.refresh();
   };
-  const HF_NAMES = { first: [L.N('First Page Header'), L.N('First Page Footer')], even: [L.N('Even Page Header'), L.N('Even Page Footer')], odd: [L.N('Odd Page Header'), L.N('Odd Page Footer')], default: [L.N('Header'), L.N('Footer')] };
+  const HF_NAMES = L.table({ first: [L.N('First Page Header'), L.N('First Page Footer')], even: [L.N('Even Page Header'), L.N('Even Page Footer')], odd: [L.N('Odd Page Header'), L.N('Odd Page Footer')], default: [L.N('Header'), L.N('Footer')] });
   function labelHF() {
     const d = doc();
     const secs = D.sections(d);
@@ -1310,7 +1310,7 @@
     if (e.code === 'Digit8' && (e.ctrlKey || e.metaKey) && e.shiftKey) k = '8';
     return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
   };
-  A.SHORTCUTS = {
+  A.SHORTCUTS = L.table({
     'Ctrl+N': 'new', 'Ctrl+O': 'open', 'Ctrl+S': 'save', 'Shift+F12': 'save', 'F12': 'saveAs', 'Ctrl+P': 'print', 'Ctrl+F2': 'printPreview', 'Ctrl+Alt+I': 'printPreview', 'Ctrl+W': 'close', 'Ctrl+F4': 'close',
     'Ctrl+Z': 'undo', 'Alt+Backspace': 'undo', 'Ctrl+Y': 'redo', 'F4': 'redo', 'Ctrl+A': 'selectAll', 'Ctrl+F': 'find', 'Ctrl+H': 'replace', 'Ctrl+G': 'goTo', 'F5': 'goTo',
     'Ctrl+B': 'bold', 'Ctrl+I': 'italic', 'Ctrl+U': 'underline', 'Ctrl+Shift+D': 'dblUnderline', 'Ctrl+Shift+W': 'wordUnderline', 'Ctrl+=': 'subscript', 'Ctrl+Shift+=': 'superscript', 'Ctrl+Shift++': 'superscript',
@@ -1327,7 +1327,7 @@
     'F1': 'help', 'Ctrl+F1': 'taskPane', 'Shift+F1': 'revealFormatting', 'Ctrl+Shift+8': 'showMarks', 'Ctrl+Shift+*': 'showMarks', 'Ctrl+*': 'showMarks',
     'Ctrl+Alt+P': 'viewPrint', 'Ctrl+Alt+N': 'viewNormal', 'Ctrl+Alt+O': 'viewOutline', 'Alt+Ctrl+S': 'splitWindow', 'Ctrl+Alt+Shift+S': 'stylesPane',
     'Ctrl+Shift+F12': 'print', 'Alt+F8': 'macros', 'F8': 'extendSel', 'Shift+F5': 'goBack', 'Alt+Ctrl+Z': 'goBack',
-  };
+  });
   A.shortcut = function (e) {
     const k = keyName(e);
     const cmd = A.SHORTCUTS[k];
@@ -1449,7 +1449,7 @@
 
   /* ================= sample document ================= */
   A.buildSample = function () {
-    const d = D.newDoc();
+    const d = blank();
     const P = (text, pPr, rPr) => D.para(text ? [D.text(text, rPr || {})] : [], pPr || {});
     const bl = d.main.blocks;
     bl.length = 0;
@@ -1528,6 +1528,11 @@
     if (A.opts.docMap) A.toggleDocMap(true);
     ui.refresh();
     if (window.VO) VO.attach('quire', {
+      castView() {
+        const flow = LY.root.querySelector(':scope > .flow');
+        return { viewport: LY.scroller, layers: Array.from((flow || LY.root).children),
+          background: getComputedStyle(flow || LY.scroller).backgroundColor };
+      },
       async open(f, o) {
         await A.openFile(f);
         /* a document a page made (desktop app): never saved */
@@ -1545,7 +1550,7 @@
         const blob = await L.docx.write(d, { stats: A.docStats(), format });
         return d.openPassword && L.officeCrypto ? new Blob([await L.officeCrypto.encrypt(new Uint8Array(await blob.arrayBuffer()), d.openPassword)], { type: blob.type }) : blob;
       },
-      docInfo(d) { const w = winOf(d); const ext = { md: '.md', mdzip: '.zip' }[w.fileType] || '.' + (L.opc.formats[w.fileType] ? w.fileType : d.ooxmlFormat || 'docx'); return { name: (w.fileName || 'Document') + ext, lossState: L.opc.lossState(d) }; },
+      docInfo(d) { const w = winOf(d); const ext = { __proto__: null, md: '.md', mdzip: '.zip' }[w.fileType] || '.' + (L.opc.formats[w.fileType] ? w.fileType : d.ooxmlFormat || 'docx'); return { name: (w.fileName || 'Document') + ext, lossState: L.opc.lossState(d) }; },
       isDirty: (d) => !!(d && d.dirty),
       current: () => doc(),
       autosave: () => A.opts.autoRecover !== false,

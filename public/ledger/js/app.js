@@ -140,7 +140,7 @@
     if (files.length) A.openFiles(files);
   };
   /** the type Ledger saves a file of these kinds as, where it is (A.openFile; a recovered draft, VO.attach's open) */
-  const FILE_TYPES = { csv: 'csv', txt: 'txt', tsv: 'txt', prn: 'txt', xml: 'xmlss', htm: 'html', html: 'html' };
+  const FILE_TYPES = L.table({ csv: 'csv', txt: 'txt', tsv: 'txt', prn: 'txt', xml: 'xmlss', htm: 'html', html: 'html' });
   A.openFiles = async function (files) {
     for (const f of files) {
       try { await A.openFile(f); } catch (e) { A.error(e); }
@@ -281,7 +281,7 @@
     if (L.editor.active && !L.editor.commit()) return false;
     const w = b.wb;
     const before = window.VO ? VO.changeCount(b) : 0;
-    name = name || b.name.replace(/\.[^.]+$/, '') + '.' + ({ xmlss: 'xml', html: 'htm', txt: 'txt' }[type] || type);
+    name = name || b.name.replace(/\.[^.]+$/, '') + '.' + ({ __proto__: null, xmlss: 'xml', html: 'htm', txt: 'txt' }[type] || type);
     ui.busy(true, L.t('Saving {0}...', name));
     try {
       let blob;
@@ -291,7 +291,7 @@
           if (r !== 0) return false;
           ui.busy(true, 'Saving...');
         }
-        blob = L.csv.write(w, sh(), type === 'csv' ? ',' : '\t');
+        blob = L.csv.write(w, sh(), type === 'csv' ? ',' : '\t', b.type === type && w.textImport?.type === type ? w.textImport : undefined);
       } else if (type === 'html') blob = L.csv.writeHTML(w);
       else if (type === 'xmlss') blob = L.xmlss.write(w);
       else if (type === 'pdf') {
@@ -480,12 +480,18 @@
       if (ok && inp.value !== s.name) { try { O.renameSheet(w, s, inp.value.trim()); } catch (e) { A.error(e); } }
       renderTabs(); G().paint(); G().focus(); ui.refresh();
     };
-    inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); if (e.key === 'Escape') finish(false); });
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+      // Finish returns focus to the grid. Do not send the same Enter to the cell editor.
+      e.preventDefault();
+      finish(e.key === 'Enter');
+    });
     inp.addEventListener('blur', () => finish(true));
   };
   function buildTabNav() {
     const nav = L.$('#tabnav');
-    const arrow = (d) => `<svg width="9" height="9" viewBox="0 0 9 9">${{ first: '<path d="M1.5 1v7" stroke="#000"/><path d="M7 1.5L3 4.5 7 7.5z" fill="#000"/>', prev: '<path d="M6.5 1.5L2.5 4.5 6.5 7.5z" fill="#000"/>', next: '<path d="M2.5 1.5L6.5 4.5 2.5 7.5z" fill="#000"/>', last: '<path d="M7.5 1v7" stroke="#000"/><path d="M2 1.5L6 4.5 2 7.5z" fill="#000"/>' }[d]}</svg>`;
+    const arrow = (d) => `<svg width="9" height="9" viewBox="0 0 9 9">${{ __proto__: null, first: '<path d="M1.5 1v7" stroke="#000"/><path d="M7 1.5L3 4.5 7 7.5z" fill="#000"/>', prev: '<path d="M6.5 1.5L2.5 4.5 6.5 7.5z" fill="#000"/>', next: '<path d="M2.5 1.5L6.5 4.5 2.5 7.5z" fill="#000"/>', last: '<path d="M7.5 1v7" stroke="#000"/><path d="M2 1.5L6 4.5 2 7.5z" fill="#000"/>' }[d]}</svg>`;
     const tabs = L.$('#tabs');
     const b = (d, tip, fn) => { const x = h('button', { type: 'button', tabindex: '-1', 'aria-label': tip, 'data-tip': tip, html: arrow(d) }); x.addEventListener('click', fn); x.addEventListener('contextmenu', (e) => { e.preventDefault(); ui.openMenu(wb().sheets.map((s, k) => (s.state === 'visible' ? { label: s.name.replace(/&/g, '&&'), raw: true, checked: () => k === wb().active, radio: true, run: () => A.activateSheet(k) } : null)).filter(Boolean), { x: e.clientX, y: e.clientY }); }); nav.appendChild(x); };
     b('first', 'First sheet', () => { tabs.scrollLeft = 0; });
@@ -538,7 +544,7 @@
   function buildMenus() {
     const recent = () => (window.VO ? VO.recentMenuItems(4) : []);
     const menus = [
-      { label: '&File', items: () => ['newBook', 'open', 'close', '-', 'save', 'saveAs', 'saveWeb', '-', 'pageSetup', { label: 'Prin&t Area', sub: ['setPrintArea', 'clearPrintArea'] }, 'printPreview', 'print', 'exportPDF', 'exportCSV', '-', 'properties', ...(L.file.versions() ? ['versions'] : []), ...((recentList) => (recentList.length ? ['-', ...recentList] : []))(recent()), '-', 'exitApp'] },
+      { label: '&File', items: () => ['newBook', 'open', 'close', '-', 'save', 'saveAs', 'saveWeb', '-', 'pageSetup', { label: 'Prin&t Area', sub: ['setPrintArea', 'clearPrintArea'] }, 'printPreview', 'print', 'exportPDF', 'castTV', 'exportCSV', '-', 'properties', ...(L.file.versions() ? ['versions'] : []), ...((recentList) => (recentList.length ? ['-', ...recentList] : []))(recent()), '-', 'exitApp'] },
       {
         label: '&Edit', items: () => ['undo', 'redo', '-', 'cut', 'copy', 'officeClipboard', 'paste', 'pasteSpecial', 'pasteHyperlink', '-',
           { label: 'F&ill', sub: ['fillDown', 'fillRight', 'fillUp', 'fillLeft', 'fillAcross', 'fillSeries', 'fillJustify'] },
@@ -601,7 +607,7 @@
     const fillSplit = ui.tbSplit('fillColorApply', A.menus.fill);
     const fontSplit = ui.tbSplit('fontColorApply', A.menus.fontColor);
     const borderSplit = ui.tbSplit('bordersApply', A.menus.borders);
-    TB.standard = ui.toolbar('standard', 'Standard', ['newBook', 'open', 'save', '|', 'printQuick', 'printPreview', 'spelling', '|', 'cut', 'copy', 'paste', 'formatPainter', '|', ui.tbSplit('undo', (r) => A.historyMenu(r, 'undo')), ui.tbSplit('redo', (r) => A.historyMenu(r, 'redo')), '|', 'hyperlink', sumSplit, 'sortAsc', 'sortDesc', '|', 'chartWizard', ui.tbButton('tb_drawing', { icon: 'drawing' }), '|', zoomCombo, '|', 'help']);
+    TB.standard = ui.toolbar('standard', 'Standard', ['newBook', 'open', 'save', '|', 'printQuick', 'printPreview', 'castTV', 'spelling', '|', 'cut', 'copy', 'paste', 'formatPainter', '|', ui.tbSplit('undo', (r) => A.historyMenu(r, 'undo')), ui.tbSplit('redo', (r) => A.historyMenu(r, 'redo')), '|', 'hyperlink', sumSplit, 'sortAsc', 'sortDesc', '|', 'chartWizard', ui.tbButton('tb_drawing', { icon: 'drawing' }), '|', zoomCombo, '|', 'help']);
     TB.formatting = ui.toolbar('formatting', 'Formatting', [fontCombo, sizeCombo, '|', 'bold', 'italic', 'underline', '|', 'alignLeft', 'alignCenter', 'alignRight', 'mergeCenter', '|', 'currencyStyle', 'percentStyle', 'commaStyle', 'incDecimal', 'decDecimal', '|', 'decIndent', 'incIndent', '|', borderSplit, fillSplit, fontSplit]);
     TB.borders = ui.toolbar('borders', 'Borders', [ui.tbSplit('bordersApply', A.menus.borders), ui.tbButton('borderNone', { icon: 'bordersNone' }), ui.tbButton('borderOutline', { icon: 'bordersOut' })]);
     TB.auditing = ui.toolbar('auditing', 'Formula Auditing', ['traceError', '|', 'tracePrecedents', 'traceDependents', 'removeArrows', '|', 'insertComment', 'validation', 'circleInvalid', 'clearCircles', '|', 'watchWindow', 'evaluateFormula']);
@@ -935,7 +941,7 @@
       return rg;
     });
     if (G().guardProtect(null, true, ranges)) return;
-    O.tx(wb(), { down: 'Fill Down', up: 'Fill Up', right: 'Fill Right', left: 'Fill Left' }[dir], () => {
+    O.tx(wb(), { __proto__: null, down: 'Fill Down', up: 'Fill Up', right: 'Fill Right', left: 'Fill Left' }[dir], () => {
       for (const rg of ranges) {
         if (dir === 'down') { const src = rg.r1 === rg.r2 ? { r1: rg.r1 - 1, c1: rg.c1, r2: rg.r1 - 1, c2: rg.c2 } : { r1: rg.r1, c1: rg.c1, r2: rg.r1, c2: rg.c2 }; if (src.r1 < 0) continue; O.autoFill(shx, src, { r1: src.r1, c1: rg.c1, r2: rg.r2, c2: rg.c2 }, 'copy'); }
         if (dir === 'up') { const src = rg.r1 === rg.r2 ? { r1: rg.r2 + 1, c1: rg.c1, r2: rg.r2 + 1, c2: rg.c2 } : { r1: rg.r2, c1: rg.c1, r2: rg.r2, c2: rg.c2 }; O.autoFill(shx, src, { r1: rg.r1, c1: rg.c1, r2: src.r2, c2: rg.c2 }, 'copy'); }
@@ -1042,7 +1048,7 @@
   A.applyBorderPreset = function (k) {
     if (G().guardProtect('formatCells')) return;
     const thin = { style: 'thin' }, thick = { style: 'thick' }, dbl = { style: 'double' }, med = { style: 'medium' };
-    const spec = {
+    const spec = { __proto__: null,
       none: { none: true }, bottom: { bottom: thin }, left: { left: thin }, right: { right: thin }, top: { top: thin }, bottomDouble: { bottom: dbl }, thickBottom: { bottom: thick },
       topBottom: { top: thin, bottom: thin }, topThickBottom: { top: thin, bottom: thick }, topDoubleBottom: { top: thin, bottom: dbl }, all: { all: true, line: thin }, outside: { outline: true, line: thin }, thickBox: { outline: true, line: thick }, medBox: { outline: true, line: med },
     }[k];
@@ -1531,6 +1537,10 @@
     G().focus();
     L.bus.emit('app-ready');
     if (window.VO) VO.attach('ledger', {
+      castView() {
+        const grid = L.$('canvas.gcv'), drawings = L.$('#glayer');
+        return { viewport: grid, layers: drawings.childElementCount ? [grid, drawings] : [grid] };
+      },
       async open(f, o) {
         await A.openFiles([f]);
         /* an unsaved version: the changes are not saved yet, and a never-saved workbook still needs Save As */

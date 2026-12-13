@@ -96,6 +96,7 @@ test('the 2005 preview converts twip heights and zero-based fixed-point column w
   assert.equal(L.model.defaultRowPt(sh), 15);
   assert.equal(sh.cols[0]?.w, 10.625); assert.equal(sh.cols[6]?.w, 13.375);
   const saved = await save(wb, 'legacy-units'), root = saved.pkg.xml(sh.extra.ooxmlPart);
+  assert.equal(saved.pkg.rels('').filter(r => r.type.endsWith('/officeDocument')).length, 1, 'keep only the converted workbook');
   assert.equal(child(root, 'sheetFormatPr').getAttribute('defaultRowHeight'), '15');
   assert.equal(child(root, 'sheetFormatPr').getAttribute('customHeight'), null);
   const reread = await L.xlsxRead.read(saved.bytes);

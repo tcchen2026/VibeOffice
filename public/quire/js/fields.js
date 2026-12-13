@@ -27,7 +27,7 @@
   /** {type, args:[...], sw:{'\\o':'1-3', '\\h':true, '\\*':['MERGEFORMAT']}} */
   F.parse = function (instr) {
     const toks = F.tokens(instr);
-    const res = { type: '', args: [], sw: {}, fmt: [] };
+    const res = { type: '', args: [], sw: L.dict(), fmt: [] };
     if (!toks.length) return res;
     const first = toks.shift();
     res.type = (first.v || '').toUpperCase();
@@ -50,8 +50,8 @@
     }
     return res;
   };
-  const ARGSW = { TOC: 'abcdflpst', INDEX: 'bcdefghklps', REF: 'd', SEQ: 'rs', XE: 'frty', TC: 'fl', MERGEFIELD: 'bf', HYPERLINK: 'lot', SYMBOL: 'fs', INCLUDEPICTURE: 'c', FILLIN: 'd', ASK: 'd', NOTEREF: '', PAGEREF: '', STYLEREF: '', DATE: '', TIME: '', PAGE: '', NUMPAGES: '', AUTHOR: '', TITLE: '', FILENAME: '' };
-  const OPTARG = { TOC: 'no' };
+  const ARGSW = L.table({ TOC: 'abcdflpst', INDEX: 'bcdefghklps', REF: 'd', SEQ: 'rs', XE: 'frty', TC: 'fl', MERGEFIELD: 'bf', HYPERLINK: 'lot', SYMBOL: 'fs', INCLUDEPICTURE: 'c', FILLIN: 'd', ASK: 'd', NOTEREF: '', PAGEREF: '', STYLEREF: '', DATE: '', TIME: '', PAGE: '', NUMPAGES: '', AUTHOR: '', TITLE: '', FILENAME: '' });
+  const OPTARG = L.table({ TOC: 'no' });
 
   /* ================= formatting switches ================= */
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -255,7 +255,7 @@
       case 'USERINITIALS': return fmt(f.args[0] || L.store.get('userInitials', '') || O.initials());
       case 'USERADDRESS': return fmt(f.args[0] || L.store.get('userAddress', ''));
       case 'NUMWORDS': case 'NUMCHARS': case 'NUMPARAS': { const st = D.stats(D.allParas(d)); return num(t === 'NUMWORDS' ? st.words : t === 'NUMCHARS' ? st.charsNoSp : st.paras); }
-      case 'DOCPROPERTY': { const k = (f.args[0] || '').toLowerCase(); const map = { title: 'title', subject: 'subject', author: 'creator', keywords: 'keywords', comments: 'description', company: 'company', manager: 'manager', category: 'category', lastsavedby: 'lastModifiedBy' }; if (map[k]) return fmt(docProp(map[k])); const c = d.custom && Object.keys(d.custom).find((x) => x.toLowerCase() === k); if (c) return fmt(String(d.custom[c].v != null ? d.custom[c].v : d.custom[c])); if (k === 'pages') return num(LY.pages.length || 1); if (k === 'words') return num(D.stats(D.allParas(d)).words); return 'Error! Unknown document property name.'; }
+      case 'DOCPROPERTY': { const k = (f.args[0] || '').toLowerCase(); const map = L.table({ title: 'title', subject: 'subject', author: 'creator', keywords: 'keywords', comments: 'description', company: 'company', manager: 'manager', category: 'category', lastsavedby: 'lastModifiedBy' }); if (map[k]) return fmt(docProp(map[k])); const c = d.custom && Object.keys(d.custom).find((x) => x.toLowerCase() === k); if (c) return fmt(String(d.custom[c].v != null ? d.custom[c].v : d.custom[c])); if (k === 'pages') return num(LY.pages.length || 1); if (k === 'words') return num(D.stats(D.allParas(d)).words); return 'Error! Unknown document property name.'; }
       case 'INFO': return F.evaluate((f.args[0] || 'TITLE') + ' ' + (f.args.slice(1).join(' ')), pos);
       case 'QUOTE': return fmt(f.args.join(' '));
       case 'SYMBOL': { const c = f.args[0] || ''; const code = /^0x/i.test(c) ? parseInt(c, 16) : parseInt(c, 10); return isNaN(code) ? '' : L.mapSymbolChar(String.fromCharCode(code), f.sw['\\f'] || 'Symbol') || String.fromCharCode(code); }
@@ -286,11 +286,8 @@
         } catch (e) { return '!' + (e.message || 'Syntax Error'); }
       }
       case 'IF': return ifValue(f, pos);
-      case 'MERGEFIELD': {
-        const name = f.args[0] || '';
-        if (L.mailmerge && L.mailmerge.preview && L.mailmerge.data) { const v = L.mailmerge.value(name); return fmt((f.sw['\\b'] && v ? f.sw['\\b'] : '') + v + (f.sw['\\f'] && v ? f.sw['\\f'] : '')); }
-        return '«' + name + '»';
-      }
+      case 'MERGEFIELD': case 'MERGEREC': case 'MERGESEQ': case 'NEXT': case 'NEXTIF': case 'SKIPIF':
+        return opts.mergeValue ?? L.mailmerge.previewField(opts.it || { instr }, pos);
       case 'TOC': return opts.blocks ? F.buildTOC(f) : null;
       case 'INDEX': return opts.blocks ? F.buildIndex(f) : null;
       case 'LISTNUM': case 'AUTONUM': case 'AUTONUMLGL': case 'AUTONUMOUT': return null;
@@ -368,22 +365,20 @@
     return 'Error! No text of specified style in document.';
   }
   function ifValue(f, pos) {
-    const toks = F.tokens(f.args.length ? '' : '');
-    void toks;
-    /* IF expr op expr "true" "false" (args already split) */
     const a = f.args;
     if (a.length < 3) return '';
-    const val = (s) => { const n = parseFloat(s); return isNaN(n) ? s : n; };
     const ops = ['=', '<>', '<', '>', '<=', '>='];
     let i = ops.indexOf(a[1]) >= 0 ? 1 : -1;
     let left = a[0], op = a[1], right = a[2], rest = a.slice(3);
     if (i < 0) { const m = /^(.*?)(<>|<=|>=|=|<|>)(.*)$/.exec(a[0]); if (m) { left = m[1]; op = m[2]; right = m[3]; rest = a.slice(1); } }
-    const L1 = val(left), R1 = val(right);
+    const val = s => { const n = parseFloat(s); return isNaN(n) ? s : n; };
+    return F.compare(val(left), op, val(right)) ? rest[0] || '' : rest[1] || '';
+  }
+  F.compare = function (L1, op, R1) {
     let r;
     switch (op) { case '=': r = typeof R1 === 'string' && /[*?]/.test(R1) ? new RegExp('^' + R1.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$').test(String(L1)) : L1 == R1; break; case '<>': r = L1 != R1; break; case '<': r = L1 < R1; break; case '>': r = L1 > R1; break; case '<=': r = L1 <= R1; break; case '>=': r = L1 >= R1; break; default: r = false; } /* eslint-disable-line eqeqeq */
-    void pos;
-    return r ? rest[0] || '' : rest[1] || '';
-  }
+    return r;
+  };
 
   /* ================= update ================= */
   F.updateField = function (fieldRef, opts) {
@@ -394,7 +389,7 @@
     const g = O.findField(story, it.fid);
     if (!g.begin) return false;
     const pos = D.pos(g.begin.p, g.begin.o);
-    const res = F.evaluate(it.instr, pos, { blocks: true, fid: it.fid });
+    const res = F.evaluate(it.instr, pos, { ...opts, blocks: true, fid: it.fid, it });
     if (res == null) return false;
     if (Array.isArray(res)) { O.setFieldResult(story, it.fid, res); return true; }
     /* keep the first result run's formatting (\* MERGEFORMAT behaviour) */
@@ -492,7 +487,7 @@
     let lo = 1, hi = 9;
     const useOutline = f.sw['\\o'] != null;
     if (typeof f.sw['\\o'] === 'string') { const m = /(\d)\s*-\s*(\d)/.exec(f.sw['\\o']); if (m) { lo = +m[1]; hi = +m[2]; } }
-    const styleMap = {};
+    const styleMap = L.dict();
     if (typeof f.sw['\\t'] === 'string') { const parts = f.sw['\\t'].split(/[,;]/); for (let i = 0; i + 1 < parts.length; i += 2) styleMap[parts[i].trim().toLowerCase()] = +parts[i + 1]; }
     const seqId = typeof f.sw['\\c'] === 'string' ? f.sw['\\c'].toUpperCase() : null;
     const tcId = typeof f.sw['\\f'] === 'string' ? f.sw['\\f'].toUpperCase() : f.sw['\\f'] ? '' : null;
@@ -773,9 +768,7 @@
     E.edit(kind === 'fn' ? 'Insert Footnote' : 'Insert Endnote', () => {
       const store = kind === 'fn' ? 'fn' : 'en';
       D.touchKey(d, store);
-      let id = 1;
-      while (d[store][id] != null) id++;
-      id = String(id);
+      const id = String(D.nextNoteId(d, store));
       const refStyle = D.useStyle(d, kind === 'fn' ? 'FootnoteReference' : 'EndnoteReference');
       const textStyle = D.useStyle(d, kind === 'fn' ? 'FootnoteText' : 'EndnoteText');
       const custom = opts.mark || null;
@@ -807,7 +800,7 @@
     const to = from === 'fn' ? 'en' : 'fn';
     E.edit('Convert Notes', () => {
       D.touchKey(d, 'fn'); D.touchKey(d, 'en');
-      const map = {};
+      const map = L.dict();
       let next = 1;
       for (const id of Object.keys(d[from])) {
         while (d[to][next] != null) next++;
@@ -818,7 +811,7 @@
         d[to][nid] = st;
         map[id] = nid;
       }
-      d[from] = {};
+      d[from] = L.dict();
       D.walk(d.main, (b) => { if (b.t === 'p') { let changed = false; for (const it of b.runs) if (it.t === from && !it.self && map[it.id]) { if (!changed) { D.touch(b); changed = true; } it.t = to; it.id = map[it.id]; it.rPr = Object.assign({}, it.rPr, { style: to === 'fn' ? 'FootnoteReference' : 'EndnoteReference' }); } } });
       d._idxDirty = true;
       return E.sel;

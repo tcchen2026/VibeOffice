@@ -40,6 +40,21 @@ Pattern fills: the preset bitmaps in `common/geometry.js` are PowerPoint's. `nod
 
 Line grids: Quire's line height on a document line grid (`R.gridLine` in `quire/js/render.js`) follows Word. `python3 tools/linegrid.py make` writes `tmp/linegrid/linegrid.docx`, one labelled paragraph per case (English and Chinese text at sizes either side of the pitch, several line spacings, 15.6pt and 18pt grids); save it as PDF from Word and `python3 tools/linegrid.py read linegrid.pdf` prints the distance between the lines of each case, in points, and the line each page starts with: `tests/from-issues/11/word.json`, from Word for Mac's PDF of `linegrid.docx` there. `grid-spacing.test.mjs` checks `R.gridLine` against it and `render.test.mjs` the document as Quire draws it, line spacing and page breaks (a second). LibreOffice draws these differently from Word (issue #11), so its PDF only checks the tool.
 
+## Native TV casting
+
+Run `cargo test --manifest-path DLNAnything/Cargo.toml` for loopback HTTP timing, renderer control and MPEG-TS framing. If FFmpeg is installed the test decodes the real WebCodecs fixture one HLS segment at a time. Run `node --test tests/desktop/cast.test.mjs` for decoded canvas checks in all three apps, including Lectern’s F5, blank screen and return to editing. The checks freeze during an unfinished render, edit the document and decode the frames sent before and after unfreezing. They check all four corners of Lectern’s fitted picture after decoding, switch from direct streaming to HLS and verify that the choice is kept. They check the red casting bar on the sender and scan the decoded TV pictures for any trace of the strip.
+
+On a Mac, the following commands run the same document and slideshow checks in the system WKWebView at the desktop app’s origin. They use a simulated receiver and feed a captured H.264 picture to the Rust HTTP server. The **macOS** workflow runs both with the **smoke** option and verifies the built app’s Local Network purpose string and network entitlements.
+
+```sh
+xcrun swift -swift-version 5 tests/desktop/macos-cast.swift /tmp/vibeoffice-cast.h264
+DLNANYTHING_TEST_KEYFRAME=/tmp/vibeoffice-cast.h264 cargo test --locked --manifest-path DLNAnything/Cargo.toml
+```
+
+To test the system prompt on macOS 15 or later, open the built `VibeOffice.app` from Finder and choose **File ▸ Cast to TV**. macOS automatically allows local network access for command-line tools launched by Terminal and their children. An Apple-issued signing identity lets the system recognise the app across builds. [Apple’s local network privacy guide](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy)
+
+For a hardware latency measurement, display a changing clock on the sender, cast to a TV and photograph both displays together. Record the TV model with the difference between the clocks.
+
 ## Looks
 
 `node --test tests/looks.test.mjs` checks `public/common/looks.css`: every look sets every setting, every setting the chrome uses exists, `ui.css` has no colours of its own, and each page picks the look before its stylesheets load. A change to chrome CSS is also checked in every look: the browser profile keeps `localStorage`, so set the look in a step and set it back at the end (other runs would otherwise start in it):
@@ -57,6 +72,25 @@ Classic must not change when only the theme machinery changes: compare screensho
 ## Languages
 
 Tests open the apps in English (`lang=en`), whatever the browser's language (docs/i18n.md). `node --test tests/i18n.test.mjs` checks that the English catalog is current (`node tools/i18n.mjs gather`) and that text which can't be translated only gets less; `node tools/i18n.mjs harvest` opens each app in the pseudo-locale and lists the English still on screen. `node --test tests/fonts.test.mjs` checks the East Asian font table, and `node --test tests/locales.test.mjs` (Chromium) saves a blank file of each app in each language and checks its defaults. Neither reads the translations.
+
+## Running the tests
+
+Run `node tools/test-all.mjs` from the repository root for every Node test file, including
+`DLNAnything/tests/`. It starts the local server and Chromium if needed and runs one file at a time.
+Use `--dry` to list the files. When `node tools/ui-full.mjs` runs separately for its release record,
+`--no-ui` runs the remaining files, some of which also use Chromium. Use separate CDP ports for simultaneous runs.
+
+`node --test tests/static.test.mjs` checks script syntax, page references, the dynamic loaders,
+and Ledger's generated page. Its checks for members of `L` use patterns for the suite's literal
+`L.name` assignments and file-level initializers. Computed members, aliases and nested scopes
+need review when moving code. `python3 tools/ledger/build/make.py --check` compares the generated
+page in memory without writing to `public/`.
+
+`node --test tests/commands.test.mjs` dispatches every registered command in the three apps.
+It prepares selections for commands that need them, closes dialogs with their title-bar buttons
+and reports commands still disabled. File pickers, downloads, clipboard access and window actions
+are stubbed in the disposable tabs. Set `V=1` to print each command. Use the real-input tests below
+for keyboard, pointer and focus behaviour.
 
 ## Mouse, selection, drag and focus: tests/ui/
 
@@ -127,6 +161,13 @@ arguments>]` extracts `public/` as it was at REV into `tmp/older/<commit>/`, ser
 today's tests against it (`BASE`); REV is `HEAD` while `public/` has uncommitted changes, else `HEAD~1`. For example
 `node tools/older.mjs 1035247~1 -- tests/ui/painter.test.mjs` (the Format Painter before its fix: all three fail), or
 `node tools/older.mjs -- --test-name-pattern '^Q1 ' tests/ui/quire.test.mjs` for a fix not committed yet.
+
+For a corpus driver or another command, use `--exec`. The old server is available as `BASE`.
+`VO_TEST_PUBLIC` names the extracted directory, and Node processes inherit a preload that resolves
+imports and `require` calls there. A test that reads script source directly can use
+`tools/test-public.cjs` to resolve the file. Tests and drivers come from the working tree.
+
+    node tools/older.mjs HEAD --exec node tests/ledger/corpus.js /work/corpora/excel tmp/old.jsonl --limit 10
 
 ## SmartArt
 
@@ -200,6 +241,18 @@ Its generated DOCX originals, saves and edits can be compared independently in L
 
 ## Hostile documents: tests/hostile/
 
+`node --test tests/hostile/names.test.mjs` compares five names inherited by ordinary JavaScript
+objects with a harmless name in 59 places across the three formats. It also edits and saves six
+formatting attributes containing quotes or markup, parses the result, checks the value and
+reopens the file. Quire and Lectern run in Chromium and Ledger runs in Node.
+
+`reader-keys.test.mjs` and `model-keys.test.mjs` check import, copy, snapshot and undo/redo.
+`xml-values.test.mjs` covers both quote delimiters, forbidden characters, whitespace, SmartArt
+and Excel string escapes. `source.test.mjs` uses the Acorn parser included in Node 24 in a
+child process with `--expose-internals`. It checks direct computed lookups on object literals
+in file-handling scripts and XML attributes assembled from templates or concatenation in the
+writers. Review indirect lookups, dynamically constructed markup and UI-only registries separately.
+
 Documents written to attack the suite (todos/HARDENING.md, phase 3), and checks that the tests would see an attack.
 `helpers.test.mjs`: `t.clean()` fails on a refusal of the pages' policy, a window the page opens and a page of
 another site in the tab. `tests/csp.test.mjs` (Node, in a second) checks that every page carries the policy and no
@@ -237,6 +290,49 @@ The compatibility numbers in each app's doc come from public test corpora (Libre
 The local corpus root is `/work/corpora`. The test and tool defaults use it; existing overrides
 (`VO_CORPORA`, `CORPORA`, `EXCEL_CORPUS`, `LEDGER_FEATURES`, `QUIRE_WORD_REF` and command-line paths)
 still take precedence.
+
+## Comparing a refactor with a revision
+
+Run from the repository root with Node 24, Python 3 and Chromium. The comparison uses
+`word/`, `excel/` and `powerpoint/` under `VO_CORPORA` (default `/work/corpora`).
+The revision defaults follow `older.mjs`. Pass the starting commit explicitly when the changes
+span multiple commits.
+
+    node tools/unchanged.mjs 9b3a6bf quire --every 10
+    node tools/unchanged.mjs 9b3a6bf --edit
+    node tools/unchanged.mjs HEAD ledger --render --jobs 2
+    node tools/ooxml/same-saves.mjs OLD_SAVED NEW_SAVED
+
+The default scenarios save and reopen, then repeat the save. `--edit` adds the app's editing
+scenarios, including saves after undo and redo. `--every N` takes the first file in each group
+of N sorted names. `--jobs` sets the number of workers per app. Use the same machine, browser
+build, fonts and settings for both runs.
+
+The drivers' `--deterministic` option fixes the clock before the app loads and seeds IDs by
+file and scenario. Every successful read gets a SHA-256 digest of the model before editing.
+The comparison checks the input hash, outcome, model, changes, slide counts, loss records and
+every saved package. ZIP part names, order and uncompressed bytes must match. The independent
+Python ZIP reader ignores compression and timestamps. Missing rows, missing expected saves,
+driver timeouts and empty trees cannot pass. A file the application already fails to read
+can have the same failure on both sides. Consult the outcome counts alongside the differences.
+
+`--render` also runs the unedited inputs in fresh tabs, separately from saving. It hashes
+Quire's page rows from `tests/lib/lines.mjs`, Lectern's serialized slides with media references
+identified by content, and the canvas lines from Ledger's workbook print path.
+A sampled check gives coverage only for the files and scenarios it ran.
+
+The command prints the path to `report.json` in a fresh `results/refactor-work-*` directory.
+A finished report has `complete: true`. Its paths lead to the driver rows and saved files.
+Baselines under `results/refactor-<commit>/` are checked against the inputs, scenario mode,
+drivers and environment before reuse. Keep these local. Whole-corpus edits create many files.
+
+For timing, the report includes application or worker startup and read and save times for
+the largest successfully saved file. The following commands also measure browser startup
+and a generated workbook whose worksheet XML is exactly 30 MiB. Compare the input hashes
+before comparing timings.
+
+    node tools/older.mjs 9b3a6bf --exec node tools/ooxml/benchmark.mjs tmp/before.json
+    node tools/ooxml/benchmark.mjs tmp/after.json
 
 ## Lossless same-format save: reproducible baseline
 
@@ -348,9 +444,17 @@ acknowledgement, property merging, Strict-to-Transitional conversion and Drawing
 geometry adapters. These tests do not replace real-file comparisons or Office acceptance. API contracts
 and edit-preservation rules are in [suite.md](suite.md#preservation).
 
+`node --test tests/ooxml/package-read.test.mjs` exercises the shared package index and all three
+readers. It checks parts at the ZIP root, case and separator differences, percent escapes, fragments,
+duplicate relationship IDs and recovery. The workbook cases edit a cell and reopen the save.
+The Quire and Lectern cases use Chromium.
+
 Load `common/xml.js`, `common/opc.js`, then `common/opc-order.js`. `L.xmlTree` supplies a portable tree;
-Ledger's small `js/xml.js` bridge exposes it as `L.xml`. `L.opc.open(zip)` keeps a separate immutable
-baseline; `attach(model, pkg)` makes `model.pkg` non-enumerable. `fragment(element, {pkg, part})` produces
+Ledger's small `js/xml.js` bridge exposes it as `L.xml`. `L.opc.open(zip)` supplies an immutable
+baseline to both the reader and writer. With `recover: true` a damaged entry leaves the intact ones
+readable. A package with `pkg.error` cannot be attached. With `defer: true` the package registers
+when attached or first identified. `attach(model, pkg)` makes `model.pkg` non-enumerable.
+`fragment(element, {pkg, part})` produces
 JSON-safe XML and dependency/identity references. Use an original baseline element when exact lexical
 XML is needed: `raw` reads its source range, not later mutations. `captureAC(dom, rawText)` makes its
 own original parse before the reader normalises the working DOM.

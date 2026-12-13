@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  const L = window.L, D = L.D, X = L.dml;
+  const L = window.L, D = L.D, X = L.dml, K = L.opc;
   const { kid, kids, at, num, rid, desc, descAll } = X;
   const bool = (el, d) => { if (!el) return d; const v = at(el, 'val'); return v == null ? true : !(v === '0' || v === 'false' || v === 'off'); };
   /** twips (or universal measure) → points */
@@ -42,61 +42,40 @@
     }
     const warnings = [];
     if (zip.repaired) warnings.push('The file was damaged; Quire repaired what it could.');
-    const get = (p) => zip.get(p) || zip.get(p.replace(/^\//, '')) || findCI(p);
-    const findCI = (p) => { const lp = p.toLowerCase(); for (const [k, v] of zip) if (k.toLowerCase() === lp) return v; return null; };
+    const pkg = await K.open(zip, { recover: true, defer: true });
     const xmlCache = new Map();
     const xmlParts = new WeakMap();
     const xml = async (p) => {
+      p = pkg.find(p);
       if (!p) return null;
       if (xmlCache.has(p)) return xmlCache.get(p);
-      const e = get(p);
-      if (!e) return null;
       let x = null;
-      try { x = X.parse(L.xmlTree.decode(await e.bytes()), L.preserve.captureProperties); } catch (err) { warnings.push('Part ' + p + ' could not be read.'); }
+      try { x = X.parse(pkg.text(p), L.preserve.captureProperties); } catch (err) { warnings.push('Part ' + p + ' could not be read.'); }
       xmlCache.set(p, x);
       if (x) xmlParts.set(x.ownerDocument || x, p);
       return x;
     };
-    const rels = async (p) => {
-      const out = {};
-      const x = await xml(X.relsPath(p));
-      if (!x) return out;
-      for (const r of kids(x, 'Relationship')) {
-        const type = (at(r, 'Type') || '').split('/').pop();
-        const ext = at(r, 'TargetMode') === 'External';
-        const target = at(r, 'Target') || '';
-        out[at(r, 'Id')] = { type, target: ext ? target : X.resolvePath(p, target), external: ext, raw: target };
-      }
-      return out;
-    };
     /* ---- main part ---- */
-    const rootRelsX = await xml('_rels/.rels');
-    let mainPath = 'word/document.xml';
-    if (rootRelsX) for (const r of kids(rootRelsX, 'Relationship')) if (/\/officeDocument$/.test(at(r, 'Type') || '')) mainPath = X.resolvePath('', at(r, 'Target'));
-    if (!get(mainPath)) {
-      const cand = Array.from(zip.keys()).find((k) => /(^|\/)document\d*\.xml$/i.test(k));
-      if (!cand) throw new Error('This file does not contain a Word document.');
-      mainPath = cand;
-    }
+    const mainPath = pkg.find(pkg.main) || pkg.find('word/document.xml') || pkg.names.find(k => /(^|\/)document\d*\.xml$/i.test(k));
+    if (!mainPath) throw new Error('This file does not contain a Word document.');
     const docX = await xml(mainPath);
     if (!docX) throw new Error('The document body could not be read; the file may be damaged.');
-    const docRels = await rels(mainPath);
-    const relOfType = (t) => Object.values(docRels).find((r) => r.type === t && !r.external);
+    const docRels = pkg.readLinks(mainPath);
+    const relOfType = (t) => Object.values(docRels).find((r) => K.relKind(r) === t && !r.external);
 
     /* ---- custom XML data stores: content controls bound to them show the stored values (as Word does on open) ---- */
-    const stores = new Map(), storeParts = {};
-    for (const k of Array.from(zip.keys())) {
+    const stores = new Map(), storeParts = L.dict();
+    for (const k of pkg.names) {
       if (!/\.xml$/i.test(k)) continue;
-      const rr = await rels(k);
-      const pr = Object.values(rr).find((r) => /customXmlProps$/.test(r.type));
+      const pr = Object.values(pkg.readLinks(k)).find(r => !r.external && K.relKind(r) === 'customXmlProps');
       if (!pr) continue;
-      const px = pr && await xml(pr.target);
+      const px = pr && await xml(pr.part);
       const root = px && (px.documentElement || px);
       const idAttr = root && Array.from(root.attributes).find((a) => a.localName === 'itemID');
       const dx = idAttr && await xml(k);
       if (idAttr && dx) { stores.set(idAttr.value.toUpperCase(), dx); storeParts[idAttr.value.toUpperCase()] = k; }
     }
-    if (stores.size || get('docProps/core.xml')) {
+    if (stores.size || pkg.find('docProps/core.xml')) {
       const core = await xml('docProps/core.xml');
       if (core) { stores.set('{6C3C8BC8-F283-45AE-878A-BAB7291924A1}', core); storeParts['{6C3C8BC8-F283-45AE-878A-BAB7291924A1}'] = 'docProps/core.xml'; }
       const appx = await xml('docProps/app.xml');
@@ -109,7 +88,7 @@
       const xp = at(db, 'xpath');
       const store = stores.get(String(at(db, 'storeItemID') || '').toUpperCase());
       if (!xp || !store) return null;
-      const ns = {};
+      const ns = L.dict();
       for (const m of String(at(db, 'prefixMappings') || '').matchAll(/xmlns:([\w.-]+)\s*=\s*['"]([^'"]*)['"]/g)) ns[m[1]] = m[2];
       let v;
       try {
@@ -152,19 +131,20 @@
 
     const doc = D.newDoc();
     doc.main.blocks = [];
-    doc.numbering = { abs: {}, nums: {} };
+    doc.numbering = { abs: L.dict(), nums: L.dict() };
     doc.settings.compat = 12;
-    doc.theme = { major: 'Calibri Light', minor: 'Calibri', colors: Object.assign({}, X.DEFAULT_THEME) };
+    doc.theme = { major: 'Calibri Light', minor: 'Calibri', colors: L.dict(X.DEFAULT_THEME) };
     doc.src = { mainPath };
-    try { L.opc.attach(doc, await L.opc.open(zip)); }
-    catch (error) { L.opc.loss(doc, { id: 'package', what: 'Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.', detail: error.message, where: mainPath, action: 'drop', notify: true }); }
-    doc.keep = { media: {}, stores: storeParts };
+    if (!pkg.error) K.attach(doc, pkg);
+    else K.loss(doc, { id: 'package', what: 'Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.', detail: pkg.error.message, where: mainPath, action: 'drop', notify: true });
+    const noteRefs = [];
+    doc.keep = { media: L.dict(), stores: storeParts };
     const propertyContext = el => ({ pkg: doc.pkg, part: xmlParts.get(el.ownerDocument || el) || mainPath });
 
     /* ---- theme ---- */
     const themeRel = relOfType('theme');
     if (themeRel) {
-      const tx = await xml(themeRel.target);
+      const tx = await xml(themeRel.part);
       if (tx) {
         const cs = desc(tx, 'clrScheme');
         if (cs) for (const c of kids(cs)) { const v = X.color(X.colorEl(c), null); if (v) doc.theme.colors[c.localName] = v.c; }
@@ -175,7 +155,7 @@
           if (mn && at(mn, 'typeface')) doc.theme.minor = at(mn, 'typeface');
           /* the East Asian fonts: the theme's own (a:ea), else its font for the script of the document's East Asian
              language (settings' themeFontLang: a Japanese Word's theme has <a:font script="Jpan" typeface="游明朝"/>) */
-          const setRel = relOfType('settings'), setX = setRel && (await xml(setRel.target));
+          const setRel = relOfType('settings'), setX = setRel && (await xml(setRel.part));
           const eaLang = String((setX && kid(setX, 'themeFontLang') && at(kid(setX, 'themeFontLang'), 'eastAsia')) || '').toLowerCase();
           const script = /^ja/.test(eaLang) ? 'Jpan' : /^ko/.test(eaLang) ? 'Hang' : /^zh-(cn|sg)/.test(eaLang) ? 'Hans' : /^zh/.test(eaLang) ? 'Hant' : null;
           const eaFont = (part) => {
@@ -329,7 +309,7 @@
     const rev = (el, move) => Object.assign({ author: at(el, 'author') || 'Unknown', date: at(el, 'date') || '', id: num(el, 'id', 0) }, move ? { move: true } : {});
 
     /* ---- paragraph properties ---- */
-    const JC = { start: 'left', end: 'right', left: 'left', right: 'right', center: 'center', both: 'both', distribute: 'distribute', justify: 'both', lowKashida: 'both', mediumKashida: 'both', highKashida: 'both', thaiDistribute: 'distribute' };
+    const JC = L.table({ start: 'left', end: 'right', left: 'left', right: 'right', center: 'center', both: 'both', distribute: 'distribute', justify: 'both', lowKashida: 'both', mediumKashida: 'both', highKashida: 'both', thaiDistribute: 'distribute' });
     function pPr(el) {
       const p = {};
       if (!el) return p;
@@ -350,7 +330,7 @@
           }
           case 'pBdr': p.borders = borders(c, ['top', 'left', 'bottom', 'right', 'between', 'bar']); break;
           case 'shd': { const s = shd(c); if (s) p.shd = s; break; }
-          case 'tabs': p.tabs = kids(c, 'tab').map((t) => ({ pos: tw(at(t, 'pos')), al: { start: 'left', end: 'right' }[at(t, 'val')] || at(t, 'val') || 'left', leader: at(t, 'leader') && at(t, 'leader') !== 'none' ? at(t, 'leader') : undefined })); break;
+          case 'tabs': p.tabs = kids(c, 'tab').map((t) => ({ pos: tw(at(t, 'pos')), al: { __proto__: null, start: 'left', end: 'right' }[at(t, 'val')] || at(t, 'val') || 'left', leader: at(t, 'leader') && at(t, 'leader') !== 'none' ? at(t, 'leader') : undefined })); break;
           case 'spacing': {
             const s = {};
             if (at(c, 'before') != null) s.b = tw(at(c, 'before'));
@@ -419,7 +399,7 @@
 
     /* ---- styles ---- */
     const stylesRel = relOfType('styles');
-    const stX = stylesRel ? await xml(stylesRel.target) : null;
+    const stX = stylesRel ? await xml(stylesRel.part) : null;
     /* Where a file names no default run properties (no styles part, no docDefaults or no rPrDefault) Word uses
        Calibri 11 pt, and with no default paragraph properties 8 pt after and 1.08 lines; a default that is there
        but leaves a value out keeps the format's own (Times New Roman, 10 pt, single). Word 2016, in every
@@ -427,7 +407,7 @@
     const dd = stX && kid(stX, 'docDefaults'), rd = dd && kid(dd, 'rPrDefault'), pd = dd && kid(dd, 'pPrDefault');
     const defaults = { rPr: rd ? Object.assign({ font: 'Times New Roman', sz: 10 }, rPr(kid(rd, 'rPr'))) : { font: 'Calibri', sz: 11 },
       pPr: pd ? pPr(kid(pd, 'pPr')) : { sp: { a: 8, line: 259 / 240, rule: 'auto' } } };
-    const imported = {};
+    const imported = L.dict();
     if (stX) {
       /* Word's settings for the built-in styles the file doesn't define (gallery, visibility): written back as they
          were, and given to a built-in style the writer adds because something uses it, as Word does */
@@ -458,7 +438,7 @@
           st.tblPr = tp;
           const tc = kid(s, 'tcPr');
           if (tc) st.tcPr = tcPr(tc);
-          st.cond = {};
+          st.cond = L.dict();
           for (const c of kids(s, 'tblStylePr')) {
             const ty = at(c, 'type');
             if (!ty) continue;
@@ -478,9 +458,9 @@
       }
     }
     /* map defaults to the canonical ids the engine uses */
-    const rename = {};
-    const CANON = { paragraph: 'Normal', character: 'DefaultParagraphFont', table: 'TableNormal', numbering: 'NoList' };
-    const haveDefault = {};
+    const rename = L.dict();
+    const CANON = L.table({ paragraph: 'Normal', character: 'DefaultParagraphFont', table: 'TableNormal', numbering: 'NoList' });
+    const haveDefault = L.dict();
     /* one default per type (files may mark several): the canonical id wins, otherwise the first one */
     for (const ty in CANON) if (imported[CANON[ty]] && imported[CANON[ty]].type === ty && imported[CANON[ty]].isDefault) haveDefault[ty] = true;
     for (const id in imported) {
@@ -536,17 +516,19 @@
     if (!styles.Normal) styles.Normal = { id: 'Normal', name: 'Normal', type: 'paragraph', pPr: {}, rPr: {}, builtin: true, isDefault: true };
     styles.Normal.isDefault = true;
     /* the built-ins Quire adds to a file's styles: the writer leaves out the ones nothing uses and nobody changed */
-    if (stX) doc.keep.catalogue = Object.fromEntries(Object.values(styles).filter((s) => !s.x).map((s) => [s.id, JSON.stringify(s)]));
+    if (stX) {
+      const catalogue = doc.keep.catalogue = L.dict();
+      for (const s of Object.values(styles)) if (!s.x) catalogue[s.id] = JSON.stringify(s);
+    }
 
     /* ---- media ---- */
     const mediaCache = new Map();
     async function loadMedia(p) {
       if (!p) return null;
       if (mediaCache.has(p)) return mediaCache.get(p);
-      const e = get(p);
-      if (!e) { mediaCache.set(p, null); return null; }
       let bytes;
-      try { bytes = await e.bytes(); } catch (err) { mediaCache.set(p, null); return null; }
+      try { bytes = pkg.bytes(p); } catch (err) { /* unreadable media in a damaged package */ }
+      if (!bytes) { mediaCache.set(p, null); return null; }
       const ext = (p.split('.').pop() || '').toLowerCase();
       let mime = L.extToMime(ext);
       if (mime === 'application/octet-stream') mime = sniff(bytes) || mime;
@@ -573,9 +555,10 @@
       for (const k in relMap) {
         const r = relMap[k];
         if (r.external) continue;
-        if (r.type === 'image') await loadMedia(r.target);
-        else if (r.type === 'chart') await loadChart(r.target);
-        else if (r.type === 'diagramDrawing' || r.type === 'diagramData' || r.type === 'diagramLayout') await xml(r.target);
+        const kind = K.relKind(r);
+        if (kind === 'image') await loadMedia(r.part);
+        else if (kind === 'chart') await loadChart(r.part);
+        else if (kind === 'diagramDrawing' || kind === 'diagramData' || kind === 'diagramLayout') await xml(r.part);
       }
     }
     const chartCache = new Map();
@@ -590,13 +573,12 @@
       if (!model) try { model = X.chart(cx, dctx); } catch (e) { model = null; }
       /* keep the original parts so the chart round-trips unchanged */
       const files = [];
-      const add = async (path) => { const e = get(path); if (e) files.push({ path, data: await e.bytes() }); };
-      await add(p);
-      const relp = X.relsPath(p);
-      if (get(relp)) {
-        await add(relp);
-        const cr = await rels(p);
-        for (const k in cr) if (!cr[k].external) await add(cr[k].target);
+      const add = path => { const data = pkg.bytes(path); if (data) files.push({ path, data }); };
+      add(p);
+      const relp = pkg.find(K.relsPath(p));
+      if (relp) {
+        add(relp);
+        for (const r of Object.values(pkg.readLinks(p))) if (!r.external) add(r.part);
       }
       // History and clipboard snapshots use JSON. Keep only a cache key in runs;
       // the original typed-array bytes must stay outside those snapshots.
@@ -607,19 +589,19 @@
 
     /* ---- numbering ---- */
     const numRel = relOfType('numbering');
-    const numX = numRel ? await xml(numRel.target) : null;
-    const numPicMedia = {};
-    const numPictures = {};
-    const numRels = numRel ? await rels(numRel.target) : {};
+    const numX = numRel ? await xml(numRel.part) : null;
+    const numPicMedia = L.dict();
+    const numPictures = L.dict();
+    const numRels = numRel ? pkg.readLinks(numRel.part) : {};
     if (numX) {
-      const numContext = { pkg: doc.pkg, part: numRel.target }, presentLevels = new Map();
+      const numContext = { pkg: doc.pkg, part: numRel.part }, presentLevels = new Map();
       L.preserve.properties(doc.numbering, numX, 'numbering', numContext);
       for (const pb of kids(numX, 'numPicBullet')) {
         const id = at(pb, 'numPicBulletId');
-        numPictures[id] = { id, fragment: L.preserve.pictureBullet(pb, { pkg: doc.pkg, part: numRel.target }) };
+        numPictures[id] = { id, fragment: L.preserve.pictureBullet(pb, { pkg: doc.pkg, part: numRel.part }) };
         const im = desc(pb, 'imagedata') || desc(pb, 'blip');
         const r = im && (rid(im, 'id') || rid(im, 'embed'));
-        if (r && numRels[r]) { const m = await loadMedia(numRels[r].target); if (m) numPicMedia[at(pb, 'numPicBulletId')] = m; }
+        if (r && numRels[r]) { const m = await loadMedia(numRels[r].part); if (m) numPicMedia[at(pb, 'numPicBulletId')] = m; }
       }
       doc.numbering.keep = { pictures: Object.values(numPictures) };
       const lvlOf = (lv) => {
@@ -663,7 +645,7 @@
       }
       for (const n of kids(numX, 'num')) {
         const id = at(n, 'numId');
-        const ov = {};
+        const ov = L.dict();
         for (const o of kids(n, 'lvlOverride')) {
           const l = num(o, 'ilvl', 0);
           const e = {};
@@ -699,7 +681,7 @@
 
     /* ---- settings ---- */
     const setRel = relOfType('settings');
-    const setX = setRel ? await xml(setRel.target) : null;
+    const setX = setRel ? await xml(setRel.part) : null;
     if (setX) {
       const s = doc.settings;
       for (const c of setX.children) {
@@ -883,7 +865,7 @@
           case 'hyperlink': {
             const r = rid(c);
             const link = {};
-            if (r && ctx.rels[r]) link.url = ctx.rels[r].raw;
+            if (r && ctx.rels[r]) link.url = ctx.rels[r].target;
             if (at(c, 'anchor')) link.anchor = at(c, 'anchor');
             if (at(c, 'tooltip')) link.tip = at(c, 'tooltip');
             if (at(c, 'tgtFrame')) link.target = at(c, 'tgtFrame');
@@ -1064,6 +1046,7 @@
           case 'footnoteReference': case 'endnoteReference': {
             const kind = c.localName === 'footnoteReference' ? 'fn' : 'en';
             const it = D.item(kind, { id: at(c, 'id') }, base);
+            noteRefs.push({ it, p });
             if (X.bool(at(c, 'customMarkFollows'))) { customMark = it; }
             push(it);
             break;
@@ -1109,7 +1092,7 @@
             const txt = (el) => (el ? descAll(el, 't').map((t) => t.textContent).join('') : '');
             const firstRPr = (el) => { const rr = el && kid(el, 'r'); return rr ? rPr(kid(rr, 'rPr')) : {}; };
             const pr = kid(c, 'rubyPr');
-            const o = {};
+            const o = L.dict();
             if (pr) for (const k of pr.children) { const v = at(k, 'val'); if (v != null) o[k.localName] = v; }
             push(D.item('ruby', { base: txt(rb), rt: txt(rtEl), baseRPr: firstRPr(rb), rtRPr: firstRPr(rtEl), pr: o }, base));
             break;
@@ -1141,7 +1124,7 @@
           case 'tblBorders': o.borders = borders(c, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV']); break;
           case 'shd': { const s = shd(c); if (s) o.shd = s; break; }
           case 'tblLayout': o.layout = at(c, 'type') || 'autofit'; break;
-          case 'tblCellMar': { const m = {}; for (const k of kids(c)) { const n = { left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.cellMar = m; break; }
+          case 'tblCellMar': { const m = {}; for (const k of kids(c)) { const n = { __proto__: null, left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.cellMar = m; break; }
           case 'tblCellSpacing': o.spacing = tw(at(c, 'w')); break;
           case 'tblLook': {
             const v = at(c, 'val');
@@ -1175,7 +1158,7 @@
           case 'tcBorders': o.borders = borders(c, ['top', 'left', 'bottom', 'right', 'insideH', 'insideV', 'tl2br', 'tr2bl']); break;
           case 'shd': { const s = shd(c); if (s) o.shd = s; break; }
           case 'noWrap': o.noWrap = bool(c); break;
-          case 'tcMar': { const m = {}; for (const k of kids(c)) { const n = { left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.mar = m; break; }
+          case 'tcMar': { const m = {}; for (const k of kids(c)) { const n = { __proto__: null, left: 'l', start: 'l', right: 'r', end: 'r', top: 't', bottom: 'b' }[k.localName]; if (n) m[n] = tw(at(k, 'w')); } o.mar = m; break; }
           case 'textDirection': o.textDir = at(c, 'val'); break;
           case 'vAlign': o.vAlign = at(c, 'val') === 'both' ? 'center' : at(c, 'val'); break;
           case 'hideMark': o.hideMark = true; break;
@@ -1298,7 +1281,7 @@
     /* ---- sections ---- */
     function parseSect(el, ctx) {
       const s = D.defaultSect();
-      s.refs = { hdr: {}, ftr: {} };
+      s.refs = { hdr: L.dict(), ftr: L.dict() };
       for (const c of el.children) {
         switch (c.localName) {
           case 'type': s.type = at(c, 'val') || 'nextPage'; break;
@@ -1392,7 +1375,7 @@
           case 'chart': {
             const r = rid(content);
             const rel = r && ctx.rels[r];
-            const c = rel && chartCache.get(rel.target);
+            const c = rel && chartCache.get(rel.part);
             it = { t: 'chart', w, h, chart: c && c.model, src: c ? c.src : null };
             if (!c || !c.model) { it.t = 'img'; it.media = null; it.alt = 'Chart'; }
             break;
@@ -1404,7 +1387,7 @@
       if (!it) return null;
       it.rPr = base;
       it.w = it.w || w; it.h = it.h || h;
-      if (docPr) { if (at(docPr, 'descr')) it.alt = at(docPr, 'descr'); if (at(docPr, 'name')) it.name = at(docPr, 'name'); if (at(docPr, 'title')) it.title = at(docPr, 'title'); if (X.bool(at(docPr, 'hidden'))) it.hidden = true; const hl = kid(docPr, 'hlinkClick'); if (hl) { const r = rid(hl); if (r && ctx.rels[r]) it.link = { url: ctx.rels[r].raw }; } }
+      if (docPr) { if (at(docPr, 'descr')) it.alt = at(docPr, 'descr'); if (at(docPr, 'name')) it.name = at(docPr, 'name'); if (at(docPr, 'title')) it.title = at(docPr, 'title'); if (X.bool(at(docPr, 'hidden'))) it.hidden = true; const hl = kid(docPr, 'hlinkClick'); if (hl) { const r = rid(hl); if (r && ctx.rels[r]) it.link = { url: ctx.rels[r].target }; } }
       /* room Word keeps around the object for its effects (shadow, glow, a turned picture's corners): margins inline,
          more distance from the text when it floats */
       const ee = kid(inl, 'effectExtent'), eff = ee && { l: emu(num(ee, 'l', 0)), t: emu(num(ee, 't', 0)), r: emu(num(ee, 'r', 0)), b: emu(num(ee, 'b', 0)) };
@@ -1413,7 +1396,7 @@
       return it;
     }
     function mediaCtx(ctx) {
-      return { theme: doc.theme, media: (r) => { const rel = r && ctx.rels[r]; if (!rel) return null; if (rel.external) return null; return mediaCache.get(rel.target) || null; } };
+      return { theme: doc.theme, media: (r) => { const rel = r && ctx.rels[r]; if (!rel) return null; if (rel.external) return null; return mediaCache.get(rel.part) || null; } };
     }
     function picItem(pic, mctx, w, h) {
       const bf = kid(pic, 'blipFill');
@@ -1482,7 +1465,7 @@
         const warp = kid(bp, 'prstTxWarp');
         if (warp && at(warp, 'prst') && at(warp, 'prst') !== 'textNoShape') {
           it.warp = at(warp, 'prst');
-          const adj = {};
+          const adj = L.dict();
           for (const gd of kids(kid(warp, 'avLst'))) { const m = /^val\s+(-?\d+)/.exec(at(gd, 'fmla') || ''); if (m && at(gd, 'name')) adj[at(gd, 'name')] = +m[1]; }
           if (Object.keys(adj).length) it.warpAdj = adj;
         }
@@ -1580,9 +1563,9 @@
       /* SmartArt: use the pre-rendered drawing part (shapes with DrawingML text) */
       /* its own drawing, named by its data's dataModelExt (a part with several diagrams has a drawing for each) */
       let dpath = null;
-      const dm = ctx.rels[rid(relIds, 'dm')], ext = dm && desc(xmlCache.get(dm.target), 'dataModelExt'), own = ext && ctx.rels[at(ext, 'relId')];
-      if (own && own.type === 'diagramDrawing') dpath = own.target;
-      else if (!ext) { const all = Object.values(ctx.rels).filter((r) => r.type === 'diagramDrawing'); if (all.length === 1) dpath = all[0].target; }
+      const dm = ctx.rels[rid(relIds, 'dm')], ext = dm && desc(xmlCache.get(dm.part), 'dataModelExt'), own = ext && ctx.rels[at(ext, 'relId')];
+      if (own && K.relKind(own) === 'diagramDrawing') dpath = own.part;
+      else if (!ext) { const all = Object.values(ctx.rels).filter((r) => K.relKind(r) === 'diagramDrawing'); if (all.length === 1) dpath = all[0].part; }
       const dx = dpath && xmlCache.get(dpath);
       const tree = dx && desc(dx, 'spTree');
       if (!tree) return smartArtFromData(relIds, w, h, ctx) || { t: 'img', media: null, w, h, alt: 'Diagram' };
@@ -1615,9 +1598,9 @@
      */
     function smartArtFromData(relIds, w, h, ctx) {
       const dmRel = ctx.rels[rid(relIds, 'dm')], loRel = ctx.rels[rid(relIds, 'lo')];
-      const dm = dmRel && xmlCache.get(dmRel.target);
+      const dm = dmRel && xmlCache.get(dmRel.part);
       if (!dm) return null;
-      const lo = loRel && xmlCache.get(loRel.target);
+      const lo = loRel && xmlCache.get(loRel.part);
       const kind = String((lo && (at(lo, 'uniqueId') || (lo.documentElement && lo.documentElement.getAttribute('uniqueId')))) || '').toLowerCase();
       const pts = new Map();
       for (const pt of descAll(dm, 'pt')) {
@@ -1675,7 +1658,7 @@
       const defSz = opts && opts.defSz;
       for (const ap of kids(txb, 'p')) {
         const ppr = kid(ap, 'pPr');
-        const jc = { l: 'left', ctr: 'center', r: 'right', just: 'both' }[at(ppr, 'algn')] || 'center';
+        const jc = { __proto__: null, l: 'left', ctr: 'center', r: 'right', just: 'both' }[at(ppr, 'algn')] || 'center';
         const p = D.para([], { jc, sp: { a: 0, b: 0, line: 0.9, rule: 'auto' } });
         /* the paragraph's indents, spacing (a share of its text size) and bullet, as the drawing has them */
         const lnPct = X.path(ppr, 'lnSpc', 'spcPct');
@@ -1729,7 +1712,7 @@
       const x = parseFloat(m[1]);
       switch (m[2]) { case 'in': return x * 72; case 'cm': return x * 28.3465; case 'mm': return x * 2.83465; case 'px': return x * 0.75; case 'pc': return x * 12; case 'em': return x * 12; case 'pt': return x; default: return x * 0.75; }
     }
-    function styleMap(s) { const o = {}; for (const kv of String(s || '').split(';')) { const i = kv.indexOf(':'); if (i > 0) o[kv.slice(0, i).trim().toLowerCase()] = kv.slice(i + 1).trim(); } return o; }
+    function styleMap(s) { const o = L.dict(); for (const kv of String(s || '').split(';')) { const i = kv.indexOf(':'); if (i > 0) o[kv.slice(0, i).trim().toLowerCase()] = kv.slice(i + 1).trim(); } return o; }
     function vColor(v) {
       if (!v) return null;
       const m = /#?([0-9a-f]{6}|[0-9a-f]{3})\b/i.exec(v);
@@ -1739,8 +1722,8 @@
     }
     /* VML shape types seen so far (a <v:shapetype> is usually defined once and referenced afterwards) */
     const vmlTypes = new Map();
-    const VML_ARROW = { block: 'triangle', classic: 'stealth', open: 'arrow', oval: 'oval', diamond: 'diamond' };
-    const VML_DASH = { solid: 'solid', dot: 'sysDot', dash: 'dash', dashdot: 'dashDot', longdash: 'lgDash', longdashdot: 'lgDashDot', longdashdotdot: 'lgDashDotDot', shortdash: 'sysDash', shortdot: 'sysDot', shortdashdot: 'sysDashDot', shortdashdotdot: 'sysDashDotDot', '1 1': 'sysDot', '3 1': 'sysDash' };
+    const VML_ARROW = L.table({ block: 'triangle', classic: 'stealth', open: 'arrow', oval: 'oval', diamond: 'diamond' });
+    const VML_DASH = L.table({ solid: 'solid', dot: 'sysDot', dash: 'dash', dashdot: 'dashDot', longdash: 'lgDash', longdashdot: 'lgDashDot', longdashdotdot: 'lgDashDotDot', shortdash: 'sysDash', shortdot: 'sysDot', shortdashdot: 'sysDashDot', shortdashdotdot: 'sysDashDotDot', '1 1': 'sysDot', '3 1': 'sysDash' });
     const vBool = (v, d) => (v == null ? d : !/^(f|false|0|off)$/i.test(v));
     function vmlType(s) {
       const t = (at(s, 'type') || '').replace(/^#/, '');
@@ -1748,11 +1731,11 @@
     }
     /** fill of a VML element ({t:'none'} when unfilled) */
     /* VML's Word border types (w10:bordertop type) by their WordprocessingML names */
-    const W10_BORDER = { dot: 'dotted', dash: 'dashed', dashDotDot: 'dotDotDash', hairline: 'single', dashedSmall: 'dashSmallGap',
+    const W10_BORDER = L.table({ dot: 'dotted', dash: 'dashed', dashDotDot: 'dotDotDash', hairline: 'single', dashedSmall: 'dashSmallGap',
       thinThickSmall: 'thinThickSmallGap', thickThinSmall: 'thickThinSmallGap', thickBetweenThinSmall: 'thinThickThinSmallGap',
       thinThick: 'thinThickMediumGap', thickThin: 'thickThinMediumGap', thickBetweenThin: 'thinThickThinMediumGap',
       thinThickLarge: 'thinThickLargeGap', thickThinLarge: 'thickThinLargeGap', thickBetweenThinLarge: 'thinThickThinLargeGap',
-      HTMLOutset: 'outset', HTMLInset: 'inset' };
+      HTMLOutset: 'outset', HTMLInset: 'inset' });
     function vmlFill(s, def) {
       const ty = vmlType(s);
       const filled = vBool(at(s, 'filled'), ty ? vBool(at(ty, 'filled'), def) : def);
@@ -1796,7 +1779,7 @@
       if (im && !tb) {
         const r = rid(im, 'id') || rid(im, 'pict');
         const rel = r && ctx.rels[r];
-        it = { t: 'img', media: rel && !rel.external ? mediaCache.get(rel.target) || null : null, w: w || 72, h: h || 72 };
+        it = { t: 'img', media: rel && !rel.external ? mediaCache.get(rel.part) || null : null, w: w || 72, h: h || 72 };
         const ct = at(im, 'croptop'), cb = at(im, 'cropbottom'), cl = at(im, 'cropleft'), cr = at(im, 'cropright');
         const frac = (v) => { if (!v) return 0; if (/f$/.test(v)) return parseFloat(v) / 65536; return parseFloat(v) || 0; };
         if (ct || cb || cl || cr) it.crop = { t: frac(ct), b: frac(cb), l: frac(cl), r: frac(cr) };
@@ -1816,8 +1799,8 @@
         }
         if (Object.keys(sides).length) it.sides = sides;
       } else {
-        let geom = { rect: 'rect', roundrect: 'roundRect', oval: 'ellipse', line: 'line', arc: 'arc' }[s.localName] || 'rect';
-        if (s.localName === 'shape') geom = { 1: 'rect', 2: 'roundRect', 3: 'ellipse', 4: 'diamond', 5: 'triangle', 6: 'rtTriangle', 9: 'hexagon', 10: 'octagon', 13: 'rightArrow', 32: 'straightConnector1', 33: 'bentConnector2', 34: 'bentConnector3', 35: 'bentConnector4', 37: 'curvedConnector2', 38: 'curvedConnector3', 20: 'line', 66: 'leftArrow', 67: 'downArrow', 68: 'upArrow', 183: 'sun', 184: 'moon', 96: 'smileyFace', 74: 'heart', 12: 'star5' }[spt] || 'rect';
+        let geom = { __proto__: null, rect: 'rect', roundrect: 'roundRect', oval: 'ellipse', line: 'line', arc: 'arc' }[s.localName] || 'rect';
+        if (s.localName === 'shape') geom = { __proto__: null, 1: 'rect', 2: 'roundRect', 3: 'ellipse', 4: 'diamond', 5: 'triangle', 6: 'rtTriangle', 9: 'hexagon', 10: 'octagon', 13: 'rightArrow', 32: 'straightConnector1', 33: 'bentConnector2', 34: 'bentConnector3', 35: 'bentConnector4', 37: 'curvedConnector2', 38: 'curvedConnector3', 20: 'line', 66: 'leftArrow', 67: 'downArrow', 68: 'upArrow', 183: 'sun', 184: 'moon', 96: 'smileyFace', 74: 'heart', 12: 'star5' }[spt] || 'rect';
         const isText = spt === '202' || !!tb;
         it = { t: 'shape', w: w || 72, h: h || 36, geom, fill: vmlFill(s, geom !== 'line'), line: vmlLine(s, true) };
         /* a freeform: its own path (or its shape type's), when no preset stands for it */
@@ -2029,7 +2012,7 @@
         if (im) {
           const r = rid(im, 'id');
           const rel = r && ctx.rels[r];
-          doc.watermark = { type: 'picture', media: rel ? mediaCache.get(rel.target) : null, w, h, washout: true };
+          doc.watermark = { type: 'picture', media: rel ? mediaCache.get(rel.part) : null, w, h, washout: true };
           return D.item('raw', { zero: true, watermark: true }, base);
         }
       }
@@ -2082,18 +2065,19 @@
     }
 
     /* ---- headers & footers, notes, comments ---- */
-    const hfMap = {};
+    const hfMap = L.dict();
     let hfN = 0;
     for (const r of Object.keys(docRels)) {
       const rel = docRels[r];
-      if ((rel.type === 'header' || rel.type === 'footer') && !rel.external) {
-        const x = await xml(rel.target);
+      const kind = K.relKind(rel);
+      if ((kind === 'header' || kind === 'footer') && !rel.external) {
+        const x = await xml(rel.part);
         if (!x) continue;
-        const hr = await rels(rel.target);
+        const hr = pkg.readLinks(rel.part);
         await preload(hr);
-        const sid = (rel.type === 'header' ? 'h' : 'f') + ++hfN;
-        const story = { kind: rel.type === 'header' ? 'hdr' : 'ftr', id: sid, blocks: [], keep: { part: rel.target } };
-        const ctx = storyCtx(rel.target, hr, story);
+        const sid = (kind === 'header' ? 'h' : 'f') + ++hfN;
+        const story = { kind: kind === 'header' ? 'hdr' : 'ftr', id: sid, blocks: [], keep: { part: rel.part } };
+        const ctx = storyCtx(rel.part, hr, story);
         story.blocks = parseBlocks(x, ctx);
         if (!story.blocks.length || story.blocks[story.blocks.length - 1].t !== 'p') { const sp = D.para(); sp.synth = true; story.blocks.push(sp); }
         finishStory(story, ctx);
@@ -2104,14 +2088,14 @@
     async function notesPart(type, kind, tag) {
       const rel = relOfType(type);
       if (!rel) return;
-      const x = await xml(rel.target);
+      const x = await xml(rel.part);
       if (!x) return;
-      const nr = await rels(rel.target);
+      const nr = pkg.readLinks(rel.part);
       await preload(nr);
       if (doc.pkg) {
         doc.keep.notes = doc.keep.notes || {};
-        doc.keep.notes[kind] = Array.from(doc.pkg.xml(rel.target)?.children || []).filter(n => ['separator', 'continuationSeparator', 'continuationNotice'].includes(at(n, 'type')))
-          .map(n => ({ id: at(n, 'id'), fragment: L.opc.fragment(n, { pkg: doc.pkg, part: rel.target }) }));
+        doc.keep.notes[kind] = Array.from(doc.pkg.xml(rel.part)?.children || []).filter(n => ['separator', 'continuationSeparator', 'continuationNotice'].includes(at(n, 'type')))
+          .map(n => ({ id: at(n, 'id'), fragment: L.opc.fragment(n, { pkg: doc.pkg, part: rel.part }) }));
       }
       for (const n of kids(x, tag)) {
         const ty = at(n, 'type');
@@ -2121,12 +2105,12 @@
            how much room they take (saved from doc.keep.notes) */
         if (ty === 'separator' || ty === 'continuationSeparator') {
           const story = { kind, id, blocks: [] };
-          story.blocks = parseBlocks(n, Object.assign(storyCtx(rel.target, nr, story), { noteId: id }));
+          story.blocks = parseBlocks(n, Object.assign(storyCtx(rel.part, nr, story), { noteId: id }));
           ((doc.noteSep = doc.noteSep || {})[kind] = doc.noteSep[kind] || {})[ty] = story;
           continue;
         }
         const story = { kind, id, blocks: [] };
-        const ctx = storyCtx(rel.target, nr, story);
+        const ctx = storyCtx(rel.part, nr, story);
         ctx.noteId = id;
         story.blocks = parseBlocks(n, ctx);
         if (!story.blocks.length) story.blocks.push(D.para());
@@ -2135,7 +2119,7 @@
       }
     }
     /* the font table: what stands in for a font this computer doesn't have (L.fontHints, common/core.js) */
-    const ftRel = relOfType('fontTable'), ft = ftRel && await xml(ftRel.target);
+    const ftRel = relOfType('fontTable'), ft = ftRel && await xml(ftRel.part);
     if (ft) for (const f of kids(ft, 'font')) {
       const name = at(f, 'name'), alt = kid(f, 'altName'), fam = kid(f, 'family'), pitch = kid(f, 'pitch');
       if (name && !L.fontHints.has(L.fontKey(name))) L.fontHints.set(L.fontKey(name), { alt: alt ? at(alt, 'val') : null, family: fam ? at(fam, 'val') : null, pitch: pitch ? at(pitch, 'val') : null });
@@ -2144,19 +2128,19 @@
     await notesPart('endnotes', 'en', 'endnote');
     const cmRel = relOfType('comments');
     if (cmRel) {
-      const x = await xml(cmRel.target);
-      const cr = await rels(cmRel.target);
+      const x = await xml(cmRel.part);
+      const cr = pkg.readLinks(cmRel.part);
       await preload(cr);
       /* threading & resolved state (Word 2013+) */
       const exRel = relOfType('commentsExtended');
-      const exX = exRel ? await xml(exRel.target) : null;
+      const exX = exRel ? await xml(exRel.part) : null;
       const exMap = new Map();
       if (exX) for (const e of kids(exX, 'commentEx')) exMap.set(at(e, 'paraId'), { done: X.bool(at(e, 'done')), parent: at(e, 'paraIdParent') });
       const paraOwner = new Map();
       if (x) for (const c of kids(x, 'comment')) {
         const id = at(c, 'id');
         const story = { kind: 'cmt', id, author: at(c, 'author') || 'Unknown', initials: at(c, 'initials') || '', date: at(c, 'date') || '', blocks: [] };
-        const ctx = storyCtx(cmRel.target, cr, story);
+        const ctx = storyCtx(cmRel.part, cr, story);
         story.blocks = parseBlocks(c, ctx);
         if (!story.blocks.length) story.blocks.push(D.para());
         finishStory(story, ctx);
@@ -2171,7 +2155,7 @@
       if (exRoot && exRoot.namespaceURI !== 'http://schemas.microsoft.com/office/word/2012/wordml') {
         // Pre-release comment extensions are not interchangeable with the
         // released Word 2013 vocabulary. Word repairs an automatic promotion.
-        doc.keep.commentExtension = { part: exRel.target, namespace: exRoot.namespaceURI, values: L.preserve.commentMetadata(doc) };
+        doc.keep.commentExtension = { part: exRel.part, namespace: exRoot.namespaceURI, values: L.preserve.commentMetadata(doc) };
       }
     }
     // A file from Word 2013's preview binds its w15 prefix to the draft namespace; Word refuses it when comment extensions
@@ -2215,7 +2199,7 @@
     }
 
     /* ---- properties ---- */
-    const propertyPart = (type, fallback) => doc.pkg?.rels('').find(r => L.opc.relationshipType(r.type) === type && !r.external)?.part || fallback;
+    const propertyPart = (type, fallback) => pkg.rels('').find(r => K.relationshipType(r.type) === type && !r.external)?.part || fallback;
     const coreX = await xml(propertyPart(L.opc.NS.pkg + '/metadata/core-properties', 'docProps/core.xml'));
     if (coreX) {
       const g = (n) => { const e = desc(coreX, n); return e ? e.textContent : ''; };
@@ -2230,6 +2214,23 @@
     if (/macroEnabled/.test(mainCT)) doc.hasMacros = true;
     doc.ooxmlFormat = L.opc.variant(doc.pkg, doc.isTemplate ? 'dotx' : 'docx');
     doc.keep.values = Object.fromEntries(['settings', 'theme', 'props', 'custom', 'watermark'].map(k => [k, JSON.parse(JSON.stringify(doc[k]))]));
+
+    // Older Quire saves can contain two marks sharing one note. Keep the available
+    // text as a separately editable note for each mark, including on the next save.
+    const used = { fn: new Set(), en: new Set() }, next = {}, missing = new Set();
+    for (const { it, p } of noteRefs) {
+      const kind = it.t, id = it.id, source = doc[kind][id];
+      if (!source) {
+        p.runs = p.runs.filter(r => r !== it);
+        missing.add(kind);
+      } else if (used[kind].has(id) || doc.keep.notes?.[kind]?.some(n => n.id === id)) {
+        next[kind] ??= D.nextNoteId(doc, kind);
+        it.id = String(next[kind]++);
+        doc[kind][it.id] = D.cloneStory(source, it.id);
+      } else used[kind].add(id);
+    }
+    if (missing.has('fn')) warnings.push(L.t('A footnote marker was removed because the document contained no footnote for it.'));
+    if (missing.has('en')) warnings.push(L.t('An endnote marker was removed because the document contained no endnote for it.'));
 
     /* numbering instances referenced but undefined → plain paragraphs */
     D.walk(doc.main, (b) => { if (b.t === 'p' && b.pPr.num && b.pPr.num.id && b.pPr.num.id !== '0' && !doc.numbering.nums[b.pPr.num.id]) delete b.pPr.num; });

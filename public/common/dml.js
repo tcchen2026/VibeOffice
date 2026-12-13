@@ -69,29 +69,18 @@
   const NS_R_STRICT = 'http://purl.oclc.org/ooxml/officeDocument/relationships';
   X.rid = (el, n) => (el ? el.getAttributeNS(NS_R, n || 'id') || el.getAttributeNS(NS_R_STRICT, n || 'id') || el.getAttribute('r:' + (n || 'id')) : null);
   X.bool = (v, d) => (v == null ? d : v === '1' || v === 'true' || v === 'on' || v === 't');
-  X.resolvePath = function (base, target) {
-    if (/^\//.test(target)) return target.slice(1);
-    const parts = base.split('/');
-    parts.pop();
-    for (const seg of target.split('/')) {
-      if (seg === '..') parts.pop();
-      else if (seg !== '.' && seg !== '') parts.push(seg);
-    }
-    return parts.join('/');
-  };
-  X.relsPath = (p) => { const i = p.lastIndexOf('/'); return p.slice(0, i) + '/_rels/' + p.slice(i + 1) + '.rels'; };
 
   /* ---------- colours ---------- */
-  const SYS = { windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' };
+  const SYS = Object.freeze({ __proto__: null, windowText: '#000000', window: '#FFFFFF', btnFace: '#ECE9D8', highlight: '#316AC5', highlightText: '#FFFFFF', grayText: '#808080', menu: '#FFFFFF', menuText: '#000000' });
   const COLOR_TAGS = new Set(['srgbClr', 'schemeClr', 'sysClr', 'prstClr', 'scrgbClr', 'hslClr']);
   X.colorEl = (parent) => (parent ? Array.from(parent.children).find((c) => COLOR_TAGS.has(c.localName)) || null : null);
-  const SCHEME_ALIAS = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2', dark1: 'dk1', light1: 'lt1', dark2: 'dk2', light2: 'lt2', text1: 'dk1', background1: 'lt1', text2: 'dk2', background2: 'lt2', hyperlink: 'hlink', followedHyperlink: 'folHlink' };
+  const SCHEME_ALIAS = Object.freeze({ __proto__: null, tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2', dark1: 'dk1', light1: 'lt1', dark2: 'dk2', light2: 'lt2', text1: 'dk1', background1: 'lt1', text2: 'dk2', background2: 'lt2', hyperlink: 'hlink', followedHyperlink: 'folHlink' });
   X.schemeHex = (name, ctx) => {
     const t = (ctx && ctx.theme && ctx.theme.colors) || X.DEFAULT_THEME;
     const k = SCHEME_ALIAS[name] || name;
-    return t[k] || X.DEFAULT_THEME[k] || '#000000';
+    return (Object.hasOwn(t, k) && t[k]) || X.DEFAULT_THEME[k] || '#000000';
   };
-  X.DEFAULT_THEME = { dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F497D', lt2: '#EEECE1', accent1: '#4F81BD', accent2: '#C0504D', accent3: '#9BBB59', accent4: '#8064A2', accent5: '#4BACC6', accent6: '#F79646', hlink: '#0000FF', folHlink: '#800080' };
+  X.DEFAULT_THEME = Object.freeze({ __proto__: null, dk1: '#000000', lt1: '#FFFFFF', dk2: '#1F497D', lt2: '#EEECE1', accent1: '#4F81BD', accent2: '#C0504D', accent3: '#9BBB59', accent4: '#8064A2', accent5: '#4BACC6', accent6: '#F79646', hlink: '#0000FF', folHlink: '#800080' });
   /** → {c:'#hex', a} */
   X.color = function (el, ctx) {
     if (!el) return null;
@@ -202,7 +191,7 @@
   /* ---------- geometry ---------- */
   function guideEnv(wE, hE) {
     const w = wE || 0, h = hE || 0, ssv = Math.min(w, h), ls = Math.max(w, h);
-    const v = { w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ls, ss: ssv, cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
+    const v = { __proto__: null, w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ls, ss: ssv, cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
     for (const d of [2, 3, 4, 5, 6, 8, 10, 12, 16, 32]) { v['wd' + d] = w / d; v['hd' + d] = h / d; v['ssd' + d] = ssv / d; }
     return v;
   }
@@ -270,7 +259,7 @@
     const xe = spPr && X.path(spPr, 'xfrm', 'ext');
     const extW = xe ? X.num(xe, 'cx', 0) : 0, extH = xe ? X.num(xe, 'cy', 0) : 0;
     if (pg) {
-      const adj = {};
+      const adj = Object.create(null);
       for (const gd of X.kids(X.kid(pg, 'avLst'), 'gd')) { const m = /val\s+(-?\d+)/.exec(X.at(gd, 'fmla') || ''); if (m) adj[X.at(gd, 'name')] = +m[1]; }
       return { geom: X.at(pg, 'prst') || 'rect', adj: Object.keys(adj).length ? adj : undefined };
     }

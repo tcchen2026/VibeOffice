@@ -88,7 +88,7 @@
     if (!m) return null;
     const v = parseFloat(m[1]);
     const u = (m[2] || unit || D.unit || 'in').toLowerCase();
-    return { cm: v * 28.3465, mm: v * 2.83465, pt: v, pi: v * 12, in: v * 72, '"': v * 72, li: v * 12, line: v * 12, lines: v * 12 }[u];
+    return { __proto__: null, cm: v * 28.3465, mm: v * 2.83465, pt: v, pi: v * 12, in: v * 72, '"': v * 72, li: v * 12, line: v * 12, lines: v * 12 }[u];
   };
   D.unit = 'in';
 
@@ -114,11 +114,11 @@
   };
   const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
   const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
-  const ORD = { one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' };
+  const ORD = L.table({ one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' });
   /** English ordinal suffix: 1st, 2nd, 3rd, 4th, but 11th, 12th, 13th (and 111th …); th for 0 and below */
   D.ordinalSuffix = (n) => {
     if (!(n > 0) || [11, 12, 13].includes(n % 100)) return 'th';
-    return { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
+    return { __proto__: null, 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th';
   };
   D.numWords = function (n, ordinal) {
     const w = (x) => {
@@ -219,7 +219,7 @@
     ];
     for (let i = 1; i <= 9; i++) st.push(S('TOC' + i, 'toc ' + i, 'paragraph', { next: 'Normal', pPr: { ind: i > 1 ? { l: (i - 1) * 12 } : {} } }));
     for (let i = 1; i <= 3; i++) st.push(S('Index' + i, 'index ' + i, 'paragraph', { next: 'Normal', pPr: { ind: { l: i * 12, fl: -12 } } }));
-    const o = {};
+    const o = L.dict();
     for (const s of st) o[s.id] = s;
     return o;
   };
@@ -324,11 +324,11 @@
       sect: D.defaultSect(),
       styles: D.builtinStyles(),
       defaults: { rPr: { font: 'Times New Roman', sz: 12, lang: 'en-US' }, pPr: {} },
-      numbering: { abs: {}, nums: {} },
-      hf: {}, fn: {}, en: {}, comments: {},
+      numbering: { abs: L.dict(), nums: L.dict() },
+      hf: L.dict(), fn: L.dict(), en: L.dict(), comments: L.dict(),
       settings: { defTab: 36, evenOdd: false, track: false, protect: null, fnPr: { fmt: 'decimal', pos: 'pageBottom', start: 1, restart: 'continuous' }, enPr: { fmt: 'lowerRoman', pos: 'docEnd', start: 1 }, mirror: false, fieldShade: 'selected', autoHyphen: false },
       props: { title: '', subject: '', creator: L.store.get('userName', 'Quire User'), keywords: '', description: '', lastModifiedBy: '', category: '', company: '', manager: '', created: new Date().toISOString(), modified: new Date().toISOString(), revision: 1 },
-      custom: {},
+      custom: L.dict(),
       theme: { major: 'Cambria', minor: 'Calibri' },
       bg: null, watermark: null, rsid: L.uid('r'),
     };
@@ -353,26 +353,19 @@
   /** a new document as the Office of a language makes it (loc: common/locales.js, L.locale.get()): page, line grid,
       fonts, languages, the Normal style, tab stops, punctuation compression; the user's own Default… page setup
       (L.store 'defaultSect') comes first. Only for a document the user starts, never for one that is opened. */
-  D.applyLocale = function (doc, loc) {
-    if (!loc || !loc.sect) return doc;
-    Object.assign(doc.sect, L.clone(loc.sect), L.store.get('defaultSect', null) || {});
+  D.applyLocale = function (doc, loc = L.locale?.get() || {}) {
+    if (loc.sect) Object.assign(doc.sect, L.clone(loc.sect), L.store.get('defaultSect', null) || {});
     if (loc.rPr) Object.assign(doc.defaults.rPr, loc.rPr);
     if (loc.pPr && doc.styles.Normal) doc.styles.Normal.pPr = Object.assign({}, doc.styles.Normal.pPr, loc.pPr);
     if (loc.defTab) doc.settings.defTab = loc.defTab;
     if (loc.charSpacing) doc.settings.charSpacing = loc.charSpacing;
     if (loc.themeLang) doc.settings.themeLang = Object.assign({}, loc.themeLang);
-    if (loc.themeEA) Object.assign(doc.theme, { minorEA: loc.themeEA.minor, majorEA: loc.themeEA.major });
-    /* a built-in style with a font of its own takes the language's East Asian font beside it where that differs from
-       the text's: the theme's heading font beside Arial and Tahoma (headings, Title, Balloon Text…), as that Office's
-       styles take +見出し (majorEastAsia: Japanese ＭＳ ゴシック), its body font beside the others (Courier New). In the
-       corpus (tools/locale-defaults.py) Japanese themes have ＭＳ ゴシック for headings in 8 files of 9 and Balloon Text
-       takes it in 3; Korean and Chinese themes have the text's font for both, so their styles get none */
-    if (loc.themeEA && loc.rPr) for (const s of Object.values(doc.styles)) {
-      const f = s.rPr && s.rPr.font;
-      if (!f || s.rPr.fontEA) continue;
-      const ea = /^(Arial|Tahoma)$/.test(f) ? loc.themeEA.major : loc.themeEA.minor;
-      if (ea !== loc.rPr.fontEA) s.rPr = Object.assign({}, s.rPr, { fontEA: ea });
-    }
+    // Built-in styles also seed the file readers. Only new documents should
+    // inherit the language font throughout, including titles and headings.
+    const { font, fontEA } = doc.defaults.rPr;
+    doc.theme.major = doc.theme.minor = font;
+    if (fontEA) doc.theme.majorEA = doc.theme.minorEA = fontEA;
+    for (const s of Object.values(doc.styles)) if (s.rPr) delete s.rPr.font;
     return doc;
   };
 
@@ -417,7 +410,7 @@
   D.defaultStyleId = function (doc, type) {
     /* hot path (called per paragraph / table cell): cache per styles object + style version */
     let c = defIdCache.get(doc.styles);
-    if (!c || c.ver !== D.styleVer) { c = { ver: D.styleVer }; defIdCache.set(doc.styles, c); }
+    if (!c || c.ver !== D.styleVer) { c = { __proto__: null, ver: D.styleVer }; defIdCache.set(doc.styles, c); }
     if (type in c) return c[type];
     let id = null;
     for (const k in doc.styles) { const s = doc.styles[k]; if (s.type === type && s.isDefault) { id = s.id; break; } }
@@ -446,7 +439,7 @@
   D.tableStyleProps = function (doc, id) {
     const key = 't:' + id;
     if (styleCache.has(key)) return styleCache.get(key);
-    let tblPr = {}, pPr = {}, rPr = {}, tcPr = {}, cond = {};
+    let tblPr = {}, pPr = {}, rPr = {}, tcPr = {}, cond = L.dict();
     const sid = doc.styles[id] ? id : D.defaultStyleId(doc, 'table');
     for (const s of D.styleChain(doc, sid)) {
       tblPr = Object.assign({}, tblPr, s.tblPr || {});
@@ -613,6 +606,13 @@
   };
 
   /* ================= stories, containers, index ================= */
+  // Separators are note definitions too. Some writers give the continuation separator ID 1.
+  D.nextNoteId = function (d, kind) {
+    let high = 0;
+    for (const id of Object.keys(d[kind])) high = Math.max(high, +id || 0);
+    for (const n of d.keep?.notes?.[kind] || []) high = Math.max(high, +n.id || 0);
+    return high + 1;
+  };
   D.stories = function (doc) {
     const out = [doc.main];
     for (const k in doc.hf) out.push(doc.hf[k]);
@@ -864,6 +864,15 @@
     fresh(c);
     return c;
   };
+  D.cloneStory = function (source, id) {
+    const { blocks, paras, ...meta } = source;
+    const story = { ...L.clone(meta), id, blocks: D.cloneBlocks(blocks) };
+    if (story.keep) delete story.keep.paraId;
+    D.walk(story, p => {
+      if (p.t === 'p') for (const it of p.runs) if (it.self && it.t === story.kind) it.id = id;
+    });
+    return story;
+  };
   const cloneP = (p) => ({ runs: L.clone(p.runs), pPr: L.clone(p.pPr), rPr: L.clone(p.rPr), sect: p.sect ? L.clone(p.sect) : undefined, mark: p.mark ? L.clone(p.mark) : undefined });
   const restoreP = (p, s) => { p.runs = L.clone(s.runs); p.pPr = L.clone(s.pPr); p.rPr = L.clone(s.rPr); if (s.sect) p.sect = L.clone(s.sect); else delete p.sect; if (s.mark) p.mark = L.clone(s.mark); else delete p.mark; };
   const cloneTbl = (t) => ({ tblPr: L.clone(t.tblPr), grid: t.grid.slice(), rows: t.rows.map((r) => ({ r, trPr: L.clone(r.trPr), cells: r.cells.map((c) => ({ c, tcPr: L.clone(c.tcPr), blocks: c.blocks.slice() })) })) });
@@ -925,8 +934,13 @@
     t.global = true;
   };
   const DOC_KEYS = ['main', 'sect', 'styles', 'defaults', 'numbering', 'hf', 'fn', 'en', 'comments', 'settings', 'props', 'custom', 'theme', 'bg', 'watermark', 'keep', 'losses', 'ooxmlFormat'];
-  D.snapshot = (doc) => { const o = {}; for (const k of DOC_KEYS) o[k] = doc[k]; return L.clone(o); };
-  D.restoreSnapshot = (doc, s) => { const c = L.clone(s); for (const k of DOC_KEYS) doc[k] = c[k]; doc._idxDirty = true; D.stylesChanged(); };
+  D.revive = doc => {
+    L.dict.revive(doc.styles, doc.numbering?.abs, doc.numbering?.nums, doc.hf, doc.fn, doc.en,
+      doc.comments, doc.custom, doc.theme?.colors, doc.keep?.catalogue, doc.keep?.media, doc.keep?.stores);
+    return doc;
+  };
+  D.snapshot = (doc) => { const o = {}; for (const k of DOC_KEYS) o[k] = doc[k]; return D.revive(L.clone(o)); };
+  D.restoreSnapshot = (doc, s) => { const c = D.revive(L.clone(s)); for (const k of DOC_KEYS) doc[k] = c[k]; doc._idxDirty = true; D.stylesChanged(); };
 
   D.tx = function (label, fn, opts) {
     opts = opts || {};
@@ -983,6 +997,7 @@
     for (const [o, e] of t.objs) if (e.k === 'tbl') restoreTbl(o, e.before);
     for (const [o, e] of t.objs) if (e.k === 'p') restoreP(o, e.before);
     for (const [o, m] of t.keys) for (const [k, v] of m) o[k] = L.clone(v);
+    if (t.keys.size) D.revive(D.doc);
   }
   function redoEntry(t, snap) {
     if (t.full) { D.restoreSnapshot(D.doc, snap.fullAfter); return; }
@@ -990,6 +1005,7 @@
     for (const [o, e] of t.objs) if (e.k === 'tbl') restoreTbl(o, snap.after.get(o));
     for (const [o, e] of t.objs) if (e.k === 'p') restoreP(o, snap.after.get(o));
     for (const [o, m] of snap.keysAfter) for (const [k, v] of m) o[k] = L.clone(v);
+    if (t.keys.size) D.revive(D.doc);
   }
   D.canUndo = () => H.undo.length > 0;
   D.canRedo = () => H.redo.length > 0;

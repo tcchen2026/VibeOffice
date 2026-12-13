@@ -59,6 +59,11 @@
     if (L.app && L.app.focusArea === 'slides') { const b = L.panes && L.panes.left && L.panes.left.body; if (b && b.isConnected && document.activeElement !== b && !b.contains(document.activeElement)) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } return; }
     try { E.scroller.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
   };
+  /** New objects take keyboard focus even when the destination was picked in the thumbnail pane. */
+  E.focusCanvas = () => {
+    L.app.focusArea = null;
+    E.refocus();
+  };
 
   E.layout = function () {
     if (!E.scroller || !E.scroller.isConnected) return;
@@ -236,7 +241,11 @@
   E.clearSel = () => E.select([]);
   E.toggleSel = (id) => { const i = E.sel.indexOf(id); if (i >= 0) E.sel.splice(i, 1); else E.sel.push(id); E.select(E.sel.slice()); };
   E.selectAll = () => { const sl = E.slide(); if (sl) E.select(sl.shapes.map((s) => s.id)); };
-  E.saveSel = () => ({ idx: E.idx, view: E.view, sel: E.sel.slice(), edit: E.editing() ? L.te.snapshot() : null });
+  E.saveSel = () => ({
+    idx: E.idx, view: E.view, sel: E.sel.slice(), edit: E.editing() ? L.te.snapshot() : null,
+    cells: E.cellSel && { ...E.cellSel },
+    slides: L.app.focusArea === 'slides' || L.app.view === 'sorter' ? [...L.app.slideSel] : null,
+  });
   E.restoreSel = function (st) {
     E.endInteraction();   /* the model was replaced (undo, redo): a drag in progress holds shapes no longer there */
     if (!st) { E.render(); return; }
@@ -246,8 +255,12 @@
     /* the model was just replaced: never sync the (stale) editing DOM back into it */
     if (L.te.active()) L.te.detach(true);
     E.render({ keepEdit: false });
-    if (st.edit && E.shape(st.edit.id)) L.te.resume(st.edit);
-    L.bus.emit('slide-changed');
+    if (st.edit && E.shape(st.edit.id)) {
+      L.te.resume(st.edit);
+      if (st.edit.cell && st.cells) { E.cellSel = { ...st.cells }; E.drawOverlay(); }
+    }
+    else if (E.sel.length && L.app.view === 'normal') E.focusCanvas();
+    L.bus.emit('slide-changed', st.slides ? new Set(st.slides) : null);
     L.ui.refresh();
   };
   E.goto = function (i, opts) {
@@ -261,13 +274,13 @@
     E.idx = i;
     E.sel = [];
     E.render();
-    if (changed || (opts && opts.force)) L.bus.emit('slide-changed');
+    if (changed || opts?.force || opts?.selection) L.bus.emit('slide-changed', opts?.selection);
     L.ui.refresh();
   };
 
   /* ---------- overlay (selection handles) ---------- */
   const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
-  const HPOS = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
+  const HPOS = L.table({ nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] });
   E.drawOverlay = function () {
     if (!E.overlay) return;
     L.clear(E.overlay);
@@ -359,7 +372,10 @@
     else E.render();
     E.touched();
   };
-  E.touched = L.debounce(() => { L.bus.emit('slide-modified', E.idx); }, 120);
+  const notifySlide = L.debounce((pres, index) => {
+    if (pres === L.pres) L.bus.emit('slide-modified', index);
+  }, 120);
+  E.touched = () => notifySlide(L.pres, E.idx);
   E.touchNow = () => L.bus.emit('slide-modified', E.idx);
 
   /* ---------- pointer interaction ---------- */
@@ -427,7 +443,7 @@
     if (act && e.button === 0) {
       e.preventDefault();
       const sid = act.closest('.shp').dataset.sid;
-      const map = { table: 'insertTable', chart: 'insertChart', clipart: 'insertClipArt', picture: 'insertPicture', diagram: 'insertDiagram', media: 'insertMedia' };
+      const map = L.table({ table: 'insertTable', chart: 'insertChart', clipart: 'insertClipArt', picture: 'insertPicture', diagram: 'insertDiagram', media: 'insertMedia' });
       E.select([sid]);
       L.ui.exec(map[act.dataset.contentAct], { ph: sid });
       return;
@@ -571,7 +587,7 @@
         if (ev.ctrlKey) {
           L.hist.push(L.N('Duplicate'));
           const sl = E.slide();
-          const copies = shapes.map((f) => { const c = M.dup(f.shape); M.translate(c, dx, dy); f.list.push(c); return c.id; });
+          const copies = shapes.map((f) => { const c = M.dup(f.shape, E.design()); M.translate(c, dx, dy); f.list.push(c); return c.id; });
           if (E.view === 'master') E.syncMaster();
           E.sel = copies;
           E.render();

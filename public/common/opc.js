@@ -23,7 +23,7 @@
     a: 'http://schemas.openxmlformats.org/drawingml/2006/main',
     s: 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
   });
-  K.KNOWN_NS = Object.freeze({
+  K.KNOWN_NS = Object.freeze({ __proto__: null,
     a: NS.a, r: NS.rel, w: NS.w, p: NS.p, mc: NS.mc,
     wp: 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing',
     wp14: 'http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing',
@@ -37,7 +37,7 @@
   });
   // Main-part types distinguish templates and macro/slideshow variants even when
   // a file was renamed. These are file-format facts, independent of an app UI.
-  K.formats = Object.freeze(Object.fromEntries([
+  K.formats = Object.freeze(Object.assign(Object.create(null), Object.fromEntries([
     ['docx', 'wordprocessingml.document', 'ms-word.document', false, false],
     ['docm', 'wordprocessingml.document', 'ms-word.document', true, false],
     ['dotx', 'wordprocessingml.template', 'ms-word.template', false, true],
@@ -57,7 +57,7 @@
     return [ext, Object.freeze({ ext, macro, template, family: standard.split('.')[0],
       contentType: stem + (macro ? ext === 'dotm' ? '.macroEnabledTemplate.main+xml' : '.macroEnabled.main+xml' : '.main+xml'),
       mime: stem + (macro ? '.macroEnabled.12' : '') })];
-  })));
+  }))));
   K.variant = (pkg, fallback) => Object.values(K.formats).find(f => f.contentType === pkg?.type(pkg.main))?.ext || fallback;
   K.relationshipType = type => {
     if (type === NS.strictRel + '/extendedProperties') return NS.rel + '/extended-properties';
@@ -85,9 +85,9 @@
         else if (dml && !a.prefix) value = percentage(value);
         else if (word && el.localName === 'tab' && a.localName === 'pos') {
           const measure = /^([-+]?(?:\d+(?:\.\d*)?|\.\d+))(mm|cm|in|pt|pc|pi)$/.exec(value);
-          if (measure) value = String(Math.round(+measure[1] * ({ mm: 1440 / 25.4, cm: 1440 / 2.54, in: 1440, pt: 20, pc: 240, pi: 240 })[measure[2]]));
+          if (measure) value = String(Math.round(+measure[1] * ({ __proto__: null, mm: 1440 / 25.4, cm: 1440 / 2.54, in: 1440, pt: 20, pc: 240, pi: 240 })[measure[2]]));
         }
-        if (value !== a.value) { const p = pos.attrs.find(p => p.name === a.name); changes.push({ start: p.start, end: p.end, value: esc(value) }); }
+        if (value !== a.value) { const p = pos.attrs.find(p => p.name === a.name); changes.push({ start: p.start, end: p.end, value: esc(value, p.quote) }); }
       }
       // ISO/IEC 29500-4 14.11.9: use the twelve-bit value Office/SDK expect.
       if (word && el.localName === 'cnfStyle' && el.getAttributeNS(el.namespaceURI, 'val') == null) {
@@ -95,7 +95,7 @@
         const value = flags.map(name => /^(1|true|on)$/.test(el.getAttributeNS(el.namespaceURI, name) || '') ? '1' : '0').join('');
         const prefix = el.prefix || attrs(el).find(a => a.prefix && el.lookupNamespaceURI(a.prefix) === el.namespaceURI)?.prefix || 'w';
         const at = pos.openEnd - (xml[pos.openEnd - 2] === '/' ? 2 : 1);
-        changes.push({ start: at, end: at, value: (el.lookupNamespaceURI(prefix) ? '' : ' xmlns:' + prefix + '="' + NS.w + '"') + ' ' + prefix + ':val="' + value + '"' });
+        changes.push({ start: at, end: at, value: (el.lookupNamespaceURI(prefix) ? '' : ' xmlns:' + prefix + '="' + NS.w + '"') + ' ' + prefix + ':val="' + esc(value) + '"' });
       }
       if (el.namespaceURI === K.KNOWN_NS.wp14 && ['pctWidth', 'pctHeight'].includes(el.localName)) {
         const value = percentage(el.textContent);
@@ -145,7 +145,7 @@
   // (Requires, xsi:type, vendor attributes). Inner redeclarations keep their scope.
   function inherited(el) {
     const chain = []; for (let e = el; e && e.nodeType === 1; e = e.parentNode) chain.unshift(e);
-    const bindings = {}, contextual = {}, lists = new Map();
+    const bindings = Object.create(null), contextual = Object.create(null), lists = new Map();
     for (const e of chain) for (const a of attrs(e)) {
       if (a.name === 'xmlns' || a.prefix === 'xmlns') bindings[a.name] = a.value;
       else if (ans(e, a) === NS.xml) contextual[a.name] = a.value;
@@ -188,14 +188,14 @@
     if (!el) return '';
     const context = inherited(el);
     function write(e, first) {
-      if (e.nodeType === 3) return (e.nodeValue ?? e.data).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      if (e.nodeType === 3) return XML.text(e.nodeValue ?? e.data);
       if (e.nodeType === 4) return '<![CDATA[' + e.data + ']]>';
       if (e.nodeType === 8) return '<!--' + e.data + '-->';
       if (e.nodeType === 7) return '<?' + e.target + ' ' + e.data + '?>';
       if (e.nodeType !== 1) return Array.from(e.childNodes || []).map(n => write(n, true)).join('');
       const values = Object.fromEntries(attrs(e).map(a => [a.name, a.value]));
       if (first) for (const [key, value] of Object.entries(context)) {
-        if (!(key in values)) values[key] = value;
+        if (!Object.hasOwn(values, key)) values[key] = value;
         else if (listsAttribute(e, key)) values[key] = Array.from(new Set((value + ' ' + values[key]).split(/\s+/))).join(' ');
       }
       const tag = '<' + e.nodeName + Object.entries(values).map(([k, v]) => ' ' + k + '="' + esc(v) + '"').join('');
@@ -211,7 +211,7 @@
     for (const [name, value] of Object.entries(inherited(el))) {
       const attr = source.attrs.find(a => a.name === name);
       if (!attr) added.push(' ' + name + '="' + esc(value) + '"');
-      else if (listsAttribute(el, name) && el.getAttribute(name) !== value) changes.push({ start: attr.start - source.start, end: attr.end - source.start, value: esc(value) });
+      else if (listsAttribute(el, name) && el.getAttribute(name) !== value) changes.push({ start: attr.start - source.start, end: attr.end - source.start, value: esc(value, attr.quote) });
     }
     let pos = source.openEnd - source.start - 1;
     if (source.text[source.start + pos - 1] === '/') pos--;
@@ -221,10 +221,16 @@
 
   K.relsPath = part => { const i = part.lastIndexOf('/'); return part.slice(0, i + 1) + '_rels/' + part.slice(i + 1) + '.rels'; };
   K.owner = name => name === '_rels/.rels' ? '' : name.replace(/(^|\/)\_rels\/([^/]+)\.rels$/, '$1$2');
+  // ZIP names and targets enter the graph decoded exactly once. A literal
+  // percent from a nonconforming producer is a name character, saved as %25.
+  const barePercent = /%(?![0-9a-f]{2})/i;
+  const decodePart = path => path.includes('%') ? decodeURIComponent(path.replace(/%(?![0-9a-f]{2})/gi, '%25')) : path;
+  const slashes = name => name.replace(/\\/g, '/');
   K.resolve = function (owner, uri) {
-    if (/^[a-z][a-z\d+.-]*:|^\/\/|\\/i.test(uri)) throw new Error('Invalid internal part URI: ' + uri);
+    uri = slashes(uri);
+    if (/^[a-z][a-z\d+.-]*:|^\/\//i.test(uri)) throw new Error('Invalid internal part URI: ' + uri);
     const hash = uri.indexOf('#'), fragment = hash < 0 ? '' : uri.slice(hash);
-    const target = decodeURIComponent(hash < 0 ? uri : uri.slice(0, hash));
+    const target = decodePart(hash < 0 ? uri : uri.slice(0, hash));
     const path = target ? target.startsWith('/') ? [] : owner.split('/').slice(0, -1) : owner.split('/');
     for (const segment of target.split('/')) {
       if (!segment || segment === '.') continue;
@@ -241,62 +247,142 @@
   const escapedURI = value => value.replace(/[\u0000-\u0020\u007f-\uffff]+/g, s => encodeURI(s));
   const packages = new Map(), privateData = new WeakMap();
   K.package = id => packages.get(id);
+  // Readers can inspect a package before committing to a document. Register
+  // it once, on attachment or first use of its identity, so failed imports
+  // do not retain the entire archive or advance the document's ID sequence.
+  function register(pkg, requested) {
+    const state = privateData.get(pkg);
+    if (state.id) return state.id;
+    const id = requested || uuid();
+    if (packages.has(id)) throw new Error('Duplicate source package identity');
+    packages.set(id, pkg);
+    state.id = id;
+    return id;
+  }
   K.open = async function (zip, options = {}) {
     if (!(zip instanceof Map)) zip = await L.zip.read(zip);
-    const bytes = new Map();
+    const bytes = new Map(), unreadable = new Map();
     for (const entry of new Set(zip.values())) if (!entry.name.endsWith('/')) {
-      const name = decodeURIComponent(entry.name);
-      if (bytes.has(name)) throw new Error('Duplicate package part URI: ' + name);
-      bytes.set(name, (await entry.bytes()).slice());
-    }
-    return makePackage(bytes, options);
-  };
-  function makePackage(bytes, options = {}) {
-    const rels = new Map(), types = new Map(), parsed = new Map(), problems = [];
-    const parse = name => {
-      if (!parsed.has(name)) {
-        try { parsed.set(name, bytes.has(name) ? K.parse(XML.decode(bytes.get(name))) : null); }
-        catch (e) { problems.push(Object.freeze({ part: name, why: e.message })); parsed.set(name, null); }
+      let name;
+      try {
+        name = slashes(decodePart(entry.name));
+        if (/^\[Content_Types\]\.xml$/i.test(name)) name = '[Content_Types].xml';
+        if (/\.rels$/i.test(name)) name = name.replace(/(^|\/)_rels\/([^/]*)\.rels$/i, '$1_rels/$2.rels');
+        if (bytes.has(name)) throw new Error('Duplicate package part URI: ' + name);
+        bytes.set(name, (await entry.bytes()).slice());
+      } catch (error) {
+        if (!options.recover) throw error;
+        // Readers may still open the readable parts. Never register this as
+        // a preservation baseline or hide an error reading a required part.
+        name ??= entry.name;
+        if (!bytes.has(name)) bytes.set(name, null);
+        unreadable.set(name, error);
       }
-      return parsed.get(name);
+    }
+    return makePackage(bytes, options, unreadable);
+  };
+  const noRels = Object.freeze([]), noIds = Object.freeze(Object.create(null));
+  K.relKind = rel => rel.type.slice(rel.type.lastIndexOf('/') + 1);
+  const namedRelationship = r => NAMED_REL.test(r.type) || /\/(worksheet|chartsheet|dialogsheet|xlMacrosheet|xlIntlMacrosheet|slide|header|footer)$/.test(r.type);
+  function makePackage(bytes, options = {}, unreadable = new Map()) {
+    const rels = new Map(), ids = new Map(), types = new Map(), repaired = new Set(), problems = [];
+    const recovered = new Map();
+    const problem = (part, why) => problems.push(Object.freeze({ part, why }));
+    const parse = name => {
+      try { return bytes.get(name) ? K.parse(XML.decode(bytes.get(name))) : null; }
+      catch (e) { problem(name, e.message); return null; }
     };
-    // Part names compare case-insensitively (OPC): Word's templates name docProps/thumbnail.jpeg and store
-    // docProps/Thumbnail.jpeg. A reference finds the stored name unless two stored names differ only in case.
+    // A reference finds the stored name unless two names differ only in case.
     const folded = new Map();
     for (const name of bytes.keys()) { const key = name.toLowerCase(); folded.set(key, folded.has(key) ? null : name); }
-    const stored = name => bytes.has(name) ? name : folded.get(name.toLowerCase()) || name;
+    const find = name => {
+      if (!name) return undefined;
+      if (bytes.has(name)) return name;
+      const path = slashes(name).replace(/^\//, '');
+      return bytes.has(path) ? path : folded.get(path.toLowerCase()) || undefined;
+    };
+    const stored = name => find(name) || name;
     const defaults = new Map(), overrides = new Map();
     for (const el of elements(parse('[Content_Types].xml') || {})) {
       if (el.localName === 'Default') defaults.set((el.getAttribute('Extension') || '').toLowerCase(), el.getAttribute('ContentType'));
-      if (el.localName === 'Override') overrides.set(stored(decodeURIComponent((el.getAttribute('PartName') || '').replace(/^\//, ''))), el.getAttribute('ContentType'));
+      if (el.localName === 'Override') {
+        const name = (el.getAttribute('PartName') || '').replace(/^\//, '');
+        try { overrides.set(stored(decodePart(name)), el.getAttribute('ContentType')); }
+        catch (e) { problem('[Content_Types].xml', e.message); }
+      }
     }
     for (const name of bytes.keys()) {
       types.set(name, overrides.get(name) || defaults.get(name.split('.').pop().toLowerCase()) || null);
       if (!name.endsWith('.rels')) continue;
-      const owner = K.owner(name), list = [];
-      for (const el of elements(parse(name) || {})) {
-        if (el.localName !== 'Relationship' || el.namespaceURI !== NS.pkg) continue;
+      const owner = stored(K.owner(name)), list = [], index = Object.create(null);
+      const tree = parse(name);
+      if (!tree || tree.localName !== 'Relationships') continue;
+      const standard = tree.namespaceURI === NS.pkg;
+      // Some damaged files and the 2005 preview have a different namespace.
+      // Allow a reader to recover their content, but never carry these links
+      // into the output alongside the relationships for the converted parts.
+      if (!standard && !options.recover) continue;
+      for (const el of elements(tree)) {
+        if (el.localName !== 'Relationship' || el.namespaceURI !== tree.namespaceURI) continue;
         const external = el.getAttribute('TargetMode') === 'External', target = el.getAttribute('Target') || '';
         try {
           const dest = external ? {} : K.resolve(owner, target);
           if (!external) dest.part = stored(dest.part);
-          list.push(Object.freeze({ id: el.getAttribute('Id'), type: el.getAttribute('Type'), target, external, ...dest }));
-        } catch (e) { problems.push(Object.freeze({ part: name, why: e.message })); }
+          list.push({ id: el.getAttribute('Id'), type: el.getAttribute('Type') || '', target, external, ...dest });
+        } catch (e) { problem(name, e.message); }
       }
-      rels.set(owner && stored(owner), Object.freeze(list));
+      let allocator;
+      for (const link of list) {
+        const old = index[link.id];
+        if (old) {
+          // In damaged files an implicit relationship (e.g. fontTable) may
+          // share the ID of a picture or sheet. Keep the ID on the explicit
+          // reference, reserving every original ID before allocating another.
+          allocator ||= new Rels(list);
+          const move = namedRelationship(link) && !namedRelationship(old) ? old : link;
+          problem(name, 'Duplicate relationship ID: ' + link.id);
+          repaired.add(owner);
+          move.id = allocator.fresh();
+          index[move.id] = move;
+        }
+        index[link.id] = link;
+      }
+      if (list.length) {
+        for (const link of list) Object.freeze(link);
+        if (standard) {
+          rels.set(owner, Object.freeze(list));
+          ids.set(owner, Object.freeze(index));
+        } else {
+          recovered.set(owner, Object.freeze(index));
+          problem(name, 'Nonstandard relationship namespace');
+        }
+      }
     }
-    const rootRel = (rels.get('') || []).find(r => r.type === NS.rel + '/officeDocument' || r.type === NS.strictRel + '/officeDocument');
+    const rootRel = rels.get('')?.find(r => !r.external && (r.type === NS.rel + '/officeDocument' || r.type === NS.strictRel + '/officeDocument'));
+    const data = name => {
+      const part = find(name);
+      if (unreadable.has(part)) throw unreadable.get(part);
+      return bytes.get(part);
+    };
+    const text = name => { const b = data(name); return b ? XML.decode(b) : null; };
+    const readLinks = owner => {
+      const part = stored(owner);
+      return ids.get(part) || recovered.get(part) || noIds;
+    };
+    const error = unreadable.values().next().value;
     const pkg = Object.freeze({
-      id: options.id || uuid(), names: Object.freeze(Array.from(bytes.keys())), main: rootRel?.part || null,
-      has: name => bytes.has(name), type: name => types.get(name) || null,
-      rels: owner => rels.get(owner) || Object.freeze([]),
-      bytes: name => bytes.get(name)?.slice(), text: name => bytes.has(name) ? XML.decode(bytes.get(name)) : null,
+      get id() { return error ? null : register(pkg); }, error, names: Object.freeze(Array.from(bytes.keys())), main: rootRel?.part || null,
+      find, has: name => bytes.has(name), type: name => types.get(find(name)) || null,
+      rels: owner => rels.get(stored(owner)) || noRels, rel: (owner, id) => ids.get(stored(owner))?.[id], readLinks,
+      bytes: name => data(name)?.slice(), text,
       problems: () => problems.slice(),
       // Give readers independent trees. A reader may normalise its own DOM freely.
-      xml: name => bytes.has(name) ? K.parse(XML.decode(bytes.get(name))) : null,
+      xml: name => { const s = text(name); return s == null ? null : K.parse(s); },
     });
-    if (packages.has(pkg.id)) throw new Error('Duplicate source package identity');
-    privateData.set(pkg, { bytes, rels, types, parse }); packages.set(pkg.id, pkg);
+    if (!error) {
+      privateData.set(pkg, { repaired });
+      if (!options.defer || options.id) register(pkg, options.id);
+    }
     return pkg;
   }
   /** a preset shape's <a:gd> list: PowerPoint repairs a file whose list names some of the preset's
@@ -309,7 +395,12 @@
     const list = preset ? preset.map(([name, value]) => [name, name in adj && isFinite(adj[name]) ? adj[name] : value]) : keys.map((k) => [k, adj[k]]);
     return list.map(([name, value]) => '<a:gd name="' + esc(name) + '" fmla="val ' + Math.round(value) + '"/>').join('');
   };
-  K.attach = function (doc, pkg) { Object.defineProperty(doc, 'pkg', { value: pkg, configurable: true, writable: true, enumerable: false }); return doc; };
+  K.attach = function (doc, pkg) {
+    if (pkg?.error) throw pkg.error;
+    if (pkg) register(pkg);
+    Object.defineProperty(doc, 'pkg', { value: pkg, configurable: true, writable: true, enumerable: false });
+    return doc;
+  };
   K.subtree = function (pkg, start) {
     const names = new Set(), pending = [start];
     while (pending.length) {
@@ -321,7 +412,7 @@
     return { source: pkg.id, part: start, parts: Array.from(names) };
   };
 
-  const SHARED_SPACE = { sldLayoutId: 'sldMasterId' };
+  const SHARED_SPACE = Object.freeze({ __proto__: null, sldLayoutId: 'sldMasterId' });
   class Identities {
     constructor() { this.spaces = new Map(); this.mapping = new Map(); this.copies = new Map(); }
     canonical(id) { return /^[+-]?\d+$/.test(String(id)) && Number.isSafeInteger(+id) ? String(+id) : String(id); }
@@ -428,7 +519,7 @@
       for (const a of attrs(e)) {
         let token;
         if (relAttr(e, a) && a.value) {
-          const rel = context.pkg?.rels(part).find(r => r.id === a.value);
+          const rel = context.pkg?.rel(part, a.value);
           token = '\u0001rel:' + deps.length + '\u0001'; deps.push({ source, owner: part, id: a.value, ...rel });
         } else {
           const ref = identity(e, a, part);
@@ -438,6 +529,14 @@
       }
     });
     return { xml: K.patch(xml, changes), deps, ids, source, part, record: ac?.id || null };
+  };
+  // Each token occupies a whole attribute value. Keep unresolved tokens for
+  // the writer and escape replacements using the delimiter in the fragment.
+  K.replaceRelationships = function (fragment, resolve) {
+    return fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, n, at) => {
+      const id = resolve(fragment.deps[+n], +n);
+      return id == null ? token : esc(id, fragment.xml[at - 1]);
+    });
   };
   // Derive a property/subtree from an existing tokenised fragment. Discard metadata
   // for tokens outside the selection, so copied definitions have the right scope.
@@ -460,7 +559,7 @@
     for (const dep of fragment.deps) if (/\/diagramData$/.test(dep.type || '')) {
       let tree; try { tree = pkg.xml(dep.part); } catch (_) { continue; }
       for (const el of tree?.getElementsByTagName('*') || []) if (el.localName === 'dataModelExt') {
-        const rel = pkg.rels(fragment.part).find(r => r.id === el.getAttribute('relId'));
+        const rel = pkg.rel(fragment.part, el.getAttribute('relId'));
         if (rel) related.push({ source: pkg.id, owner: fragment.part, dataPart: dep.part, ...rel });
       }
     }
@@ -476,7 +575,7 @@
     const edits = [];
     walk(K.parse(xml), el => {
       for (const a of attrs(el)) if (names.includes(a.localName) && isGuid(a.value) && !relAttr(el, a)) {
-        const next = typeof mapping === 'function' ? mapping(a.value) : mapping[a.value] || mapping[guidKey(a.value)];
+        const next = typeof mapping === 'function' ? mapping(a.value) : (Object.hasOwn(mapping, a.value) && mapping[a.value]) || mapping[guidKey(a.value)];
         if (next && next !== a.value) {
           const p = XML.source.get(el).attrs.find(p => p.name === a.name);
           edits.push({ start: p.start, end: p.end, value: next });
@@ -490,7 +589,7 @@
     // GUID definitions can also live in model fields and in parts emitted by an
     // app-owned writer. Return their shared mapping through guidMap so those
     // parts use the same identities. The copy owns the map, including in history.
-    const guidMap = options.guidMap || {}, fields = options.guidFields || [], names = options.guidAttributes || [];
+    const guidMap = options.guidMap || Object.create(null), fields = options.guidFields || [], names = options.guidAttributes || [];
     const allocate = id => { if (isGuid(id)) { const key = guidKey(id); guidMap[key] ||= guidMap[id] || K.guid(); guidMap[id] = guidMap[key]; } };
     for (const id of options.guidValues || []) allocate(id);
     const scan = xml => { if (names.length) walk(K.parse(xml), el => { for (const a of attrs(el)) if (names.includes(a.localName) && !relAttr(el, a)) allocate(a.value); }); };
@@ -583,7 +682,7 @@
     if (!Object.keys(replacements).length) return xml;
     const tree = K.parse(xml), pos = XML.source.get(tree), slots = K.schema?.types[type];
     if (!slots) throw new Error('No schema order for ' + type);
-    const aliases = Object.fromEntries(['w', 'p', 'a', 's', 'rel'].map(k => [NS[k], 'http://purl.oclc.org/ooxml/' + ({ w: 'wordprocessingml/main', p: 'presentationml/main', a: 'drawingml/main', s: 'spreadsheetml/main', rel: 'officeDocument/relationships' })[k]]));
+    const aliases = Object.fromEntries(['w', 'p', 'a', 's', 'rel'].map(k => [NS[k], 'http://purl.oclc.org/ooxml/' + ({ __proto__: null, w: 'wordprocessingml/main', p: 'presentationml/main', a: 'drawingml/main', s: 'spreadsheetml/main', rel: 'officeDocument/relationships' })[k]]));
     const canonical = name => { for (const [transitional, strict] of Object.entries(aliases)) name = name.replace('{' + strict + '}', '{' + transitional + '}'); return name; };
     const expanded = name => canonical(name.startsWith('{') ? name : '{' + K.schema.namespaces[name.split(':')[0]] + '}' + name.split(':')[1]);
     const strict = Object.values(aliases).includes(tree.namespaceURI);
@@ -651,7 +750,7 @@
         if (value == null) {
           const start = xml.lastIndexOf(name, a.start - 2);
           edits.push({ start, end: a.end + 1, value: '' });
-        } else edits.push({ start: a.start, end: a.end, value: esc(value) });
+        } else edits.push({ start: a.start, end: a.end, value: esc(value, a.quote) });
       } else if (value != null) added.push(' ' + name + '="' + esc(value) + '"');
     }
     if (added.length) {
@@ -688,7 +787,7 @@
       if (!m || m[2] === m[2].trim().split(/\s+/).filter(Boolean).join(' ')) return xml;
     }
     const tree = K.parse(xml), rootPos = XML.source.get(tree);
-    const bindings = new Map(), additions = {}, edits = [], ignorable = new Set();
+    const bindings = new Map(), additions = Object.create(null), edits = [], ignorable = new Set();
     const declarations = new Map(), nodes = [];
     const namespacePrefix = a => a.name === 'xmlns' ? '' : a.prefix === 'xmlns' ? a.localName : null;
     for (const a of attrs(tree)) {
@@ -745,7 +844,7 @@
             if (!local.length) remove(el, a);
             else if (local.join(' ') !== a.value) {
               const p = XML.source.get(el).attrs.find(p => p.name === a.name);
-              edits.push({ start: p.start, end: p.end, value: esc(local.join(' ')) });
+              edits.push({ start: p.start, end: p.end, value: esc(local.join(' '), p.quote) });
             }
           }
         }
@@ -775,7 +874,7 @@
     return K.mergeBag(xml, replacements);
   };
   K.customProperties = function (xml, generated, current = {}, previous = {}) {
-    const tree = K.parse(xml), fresh = elements(K.parse(generated)), replacements = {}, names = new Set();
+    const tree = K.parse(xml), fresh = elements(K.parse(generated)), replacements = Object.create(null), names = new Set();
     let pid = Math.max(1, ...elements(tree).map(e => +e.getAttribute('pid') || 0));
     for (const el of elements(tree)) {
       const name = el.getAttribute('name'); names.add(name);
@@ -856,9 +955,10 @@
       if (previous === String(value) || previous != null && typeof value === 'number' && +previous === value) return;
       // an absent rotation or flip is already the default
       if (previous == null && ['rot', 'flipH', 'flipV'].includes(name) && ['0', 0].includes(value)) return;
-      const p = XML.source.get(el), a = p.attrs.find(a => a.name === name), v = esc(value).replace(/'/g, '&apos;');
-      if (a) edits.push({ start: a.start, end: a.end, value: v });
-      else { const pos = p.openEnd - (xml[p.openEnd - 2] === '/' ? 2 : 1); insertions.set(pos, (insertions.get(pos) || '') + ' ' + name + '="' + v + '"'); }
+      const p = XML.source.get(el), a = p.attrs.find(a => a.name === name);
+      // Keep the writer's &apos; spelling for font names in VML styles.
+      if (a) edits.push({ start: a.start, end: a.end, value: esc(value, "'") });
+      else { const pos = p.openEnd - (xml[p.openEnd - 2] === '/' ? 2 : 1); insertions.set(pos, (insertions.get(pos) || '') + ' ' + name + '="' + esc(value, "'") + '"'); }
     }
     function text(el, value) {
       if (!el || value == null) return;
@@ -936,6 +1036,16 @@
       this.original = original; this.list = []; this.reserved = new Set(original.map(r => r.id)); this.high = 0;
       for (const id of this.reserved) { const m = /^rId(\d+)$/.exec(id); if (m) this.high = Math.max(this.high, +m[1]); }
     }
+    fresh() {
+      let id;
+      do {
+        // A damaged input may have an ID too large to increment exactly.
+        if (this.high >= Number.MAX_SAFE_INTEGER) this.high = 0;
+        id = 'rId' + ++this.high;
+      } while (this.reserved.has(id));
+      this.reserved.add(id);
+      return id;
+    }
     add(type, target, external = false, preferred) {
       type = K.relationshipType(type);
       const same = r => K.relationshipType(r.type) === type && r.target === target && !!r.external === !!external;
@@ -946,9 +1056,9 @@
         const hit = this.list.find(same); if (hit) return hit.id;
         preferred = this.original.find(r => same(r) && !this.list.some(x => x.id === r.id))?.id;
       }
-      let id = preferred;
-      if (!id) { do { id = 'rId' + ++this.high; } while (this.reserved.has(id)); }
-      this.reserved.add(id); this.list.push({ id, type, target, external: !!external }); return id;
+      const id = preferred || this.fresh();
+      if (preferred) this.reserved.add(id);
+      this.list.push({ id, type, target, external: !!external }); return id;
     }
     xml() {
       return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="' + NS.pkg + '">' + this.list.map(r => '<Relationship Id="' + esc(r.id) + '" Type="' + esc(r.type) + '" Target="' + esc(r.external ? r.target : escapedURI(r.target)) + '"' + (r.external ? ' TargetMode="External"' : '') + '/>').join('') + '</Relationships>';
@@ -956,7 +1066,7 @@
   }
   K.Rels = Rels;
   // An original target is written back as it was only if it names the stored part exactly (not in another case)
-  const literal = (owner, target, part) => { try { return K.resolve(owner, target).part === part; } catch (_) { return false; } };
+  const literal = (owner, target, part) => { try { return !barePercent.test(target) && !target.includes('\\') && K.resolve(owner, target).part === part; } catch (_) { return false; } };
   // Elements whose relationship may go when its target is missing: the chart keeps its cached values
   const OPTIONAL_REFERENCE = new Set(['externalData']);
   const officeNull = (pkg, r) => r.target === 'NULL' && !pkg.has(r.part || 'NULL');
@@ -1177,7 +1287,7 @@
         rewritten.push({ ...r, target: r.external ? r.target : escapedURI(dest === part && target === r.part && literal(part, r.target, r.part) ? r.target : K.relative(dest, target) + (r.fragment || '')) });
       }
       if (relationships.length || pkg.has(K.relsPath(part))) {
-        const unchanged = !dangling.drop.length && relationships.length === rewritten.length && relationships.every((r, i) => r.target === rewritten[i].target);
+        const unchanged = !privateData.get(pkg)?.repaired.has(part) && !dangling.drop.length && relationships.length === rewritten.length && relationships.every((r, i) => r.target === rewritten[i].target);
         if (unchanged) this.put(K.relsPath(dest), pkg.bytes(K.relsPath(part)), 'application/vnd.openxmlformats-package.relationships+xml');
         else {
           const rels = new Rels(); for (const r of rewritten) rels.add(r.type, r.target, r.external, r.id);
@@ -1215,9 +1325,8 @@
           this.copyPart(pkg, part, dest);
           this.put(dest, xml, pkg.type(part)); cache.set(key, dest);
         }
-        fragment = K.slice(fragment, fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, index) => {
-          const dep = fragment.deps[+index];
-          return dep.source === source && dep.part === part ? this.rels(owner).add(dep.type, K.relative(owner, dest), false) : token;
+        fragment = K.slice(fragment, K.replaceRelationships(fragment, dep => {
+          if (dep.source === source && dep.part === part) return this.rels(owner).add(dep.type, K.relative(owner, dest), false);
         }));
       }
       return fragment;
@@ -1238,9 +1347,8 @@
           .map(e => ({ ...XML.source.get(e), value: K.attributes(K.raw(e), { relId: ids.get(e.getAttribute('relId')) }) }));
         return K.patch(text, patches);
       };
-      return K.slice(fragment, fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, index) => {
-        const dep = fragment.deps[+index];
-        return DIAGRAM_PART.test(dep.type || '') ? own(dep, /\/diagramData$/.test(dep.type) ? renamed : null) : token;
+      return K.slice(fragment, K.replaceRelationships(fragment, dep => {
+        if (DIAGRAM_PART.test(dep.type || '')) return own(dep, /\/diagramData$/.test(dep.type) ? renamed : null);
       }));
     }
     copyPart(pkg, part, dest, references = {}) {
@@ -1248,7 +1356,7 @@
       const rels = new Rels();
       for (const r of pkg.rels(part)) {
         if (signatureRel(r.type)) { this.keepRel(dest, { source: pkg.id, owner: part, ...r }); continue; }
-        const target = r.external ? r.target : references[r.part] || this.carry(pkg, r.part);
+        const target = r.external ? r.target : (Object.hasOwn(references, r.part) && references[r.part]) || this.carry(pkg, r.part);
         if (!target) throw new Error('Cannot copy ' + part + ': deleted dependency ' + r.part);
         rels.add(r.type, r.external ? target : K.relative(dest, target) + (r.fragment || ''), r.external, r.id);
       }
@@ -1281,9 +1389,10 @@
         if (i.hex) return value === i.id ? i.literal : (+value).toString(16).toUpperCase().padStart(i.hex, '0');
         return i.literal && value === i.id ? i.literal : (i.prefix || '') + value;
       });
-      let xml = fragment.xml.replace(/\u0001(rel|id):(\d+)\u0001/g, (_, kind, n) => {
+      let xml = fragment.xml.replace(/\u0001(rel|id):(\d+)\u0001/g, (_, kind, n, at) => {
         const value = (kind === 'rel' ? dependencies : ids)[+n];
-        if (value == null) throw new Error('Invalid fragment token'); return esc(value);
+        if (value == null) throw new Error('Invalid fragment token');
+        return esc(value, fragment.xml[at - 1]);
       });
       if (options.box) xml = K.setBox(xml, options.box);
       if (record) this.emitted.add(record);
@@ -1329,6 +1438,42 @@
   }
   K.Writer = Writer;
 
+  // Bind a generator's main part and fixed relationships to their original
+  // names. A row gives the generated path, full relationship type, ownership
+  // mode and (for package properties) whether the relationship is at the root.
+  K.begin = function (doc, format, table) {
+    const pkg = doc.pkg;
+    const consumed = new Set([NS.rel + '/officeDocument', ...(table.consumed || [])]);
+    const output = K.output(pkg, {
+      doc, format, contentType: table.contentType, convert: table.convert, audit: table.audit,
+      consumes: (base, rel, type) => consumed.has(type) || table.consumes?.(base, rel, type, output),
+      merge: (base, source, data, writer) => table.merge(doc, base, source, data, writer),
+    });
+    output.bind(table.main, pkg?.main, table.mainMode);
+    for (const [base, type, mode, root] of table.parts) {
+      // Ownership of the relationship is independent of whether this save
+      // happens to regenerate the target or carry its original bytes.
+      if (mode !== 'opaque' || !table.carryOpaque) consumed.add(type);
+      const rel = pkg?.rels(root ? '' : pkg.main).find(r => !r.external && K.relationshipType(r.type) === type);
+      output.bind(base, rel?.part, table.mode?.(base) || mode);
+    }
+    return output;
+  };
+
+  // Only an original part the model used and subsequently removed can explain
+  // missing dependencies. A shared or renamed part may still have been written.
+  K.deleted = function (writer, before, after, what) {
+    const pkg = writer.pkg;
+    if (!pkg || !before) return;
+    const remaining = new Set(after);
+    for (const part of before) {
+      if (remaining.has(part) || writer.parts.has(writer.mapping.get(writer.key(pkg, part)))) continue;
+      const id = 'deleted:' + part;
+      writer.loss({ id, what, where: part, action: 'drop', notify: false });
+      writer.coverLoss(id, [part]);
+    }
+  };
+
   // Bridge canonical generator paths to original OPC names. Apps provide their
   // ownership table and settings merge; content remains model-generated.
   K.output = function (pkg, options = {}) {
@@ -1366,12 +1511,27 @@
           if (typeof target === 'function') return r.add(type, () => mapped(target()), external, preferred);
           let destination = mapped(target);
           const source = base ? originals.get(base) : '';
-          const original = source !== undefined && pkg?.rels(source).find(rel =>
-            K.relationshipType(rel.type) === K.relationshipType(type) && !!rel.external === !!external &&
-            (external ? rel.target === destination : writer.target(pkg, rel.part) === K.resolve(owner, destination).part && (rel.fragment || '') === K.resolve(owner, destination).fragment));
-          if (original && preferred == null) {
-            preferred = original.id;
-            if (owner === source && (external || writer.target(pkg, original.part) === original.part)) destination = original.target;
+          const links = source !== undefined && pkg?.rels(source);
+          if (links?.length && preferred == null) {
+            const to = !external && K.resolve(owner, destination);
+            const kind = K.relationshipType(type);
+            let original, candidate, matches = 0;
+            for (const rel of links) {
+              if (K.relationshipType(rel.type) !== kind || !!rel.external !== !!external) continue;
+              if (external ? rel.target !== destination : writer.target(pkg, rel.part) !== to.part) continue;
+              if (external || (rel.fragment || '') === to.fragment) { original = rel; break; }
+              candidate = rel; matches++;
+            }
+            // A generator may know the part but not its fragment. Keep the
+            // suffix only on an unambiguous retained structural relationship.
+            if (!original && matches === 1 && !to.fragment && kind !== NS.rel + '/hyperlink') {
+              original = candidate;
+              destination += original.fragment;
+            }
+            if (original) {
+              preferred = original.id;
+              if (owner === source && (external || to.part === original.part && literal(owner, original.target, original.part))) destination = original.target;
+            }
           }
           return r.add(type, destination, external, preferred);
         };
@@ -1388,7 +1548,8 @@
         const rels = writer.rels(owner), tree = K.parse(typeof data === 'string' ? data : XML.decode(data));
         for (const r of elements(tree)) {
           const external = r.getAttribute('TargetMode') === 'External', target = r.getAttribute('Target');
-          rels.add(r.getAttribute('Type'), external ? target : K.relative(owner, part(K.resolve(ownerBase, target).part)), external, r.getAttribute('Id'));
+          const to = !external && K.resolve(ownerBase, target);
+          rels.add(r.getAttribute('Type'), external ? target : K.relative(owner, part(to.part)) + to.fragment, external, r.getAttribute('Id'));
         }
         return;
       }
@@ -1453,7 +1614,7 @@
     });
   };
   K.import = function (bundle) {
-    const mapping = {};
+    const mapping = Object.create(null);
     for (const source of bundle) {
       const bytes = new Map(source.parts.map(p => [p.name, Uint8Array.from(atob(p.data), c => c.charCodeAt(0))]));
       const ct = '<Types xmlns="' + NS.ct + '">' + source.parts.map(p => '<Override PartName="/' + esc(K.relative('', p.name)) + '" ContentType="' + esc(p.type) + '"/>').join('') + '</Types>';
@@ -1466,7 +1627,7 @@
     const copy = JSON.parse(JSON.stringify(object));
     const visit = v => {
       if (!v || typeof v !== 'object') return;
-      if (v.source && mapping[v.source]) v.source = mapping[v.source].id;
+      if (v.source && Object.hasOwn(mapping, v.source) && mapping[v.source]) v.source = mapping[v.source].id;
       for (const child of Object.values(v)) visit(child);
     };
     visit(copy); return copy;

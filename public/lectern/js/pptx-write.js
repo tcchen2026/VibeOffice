@@ -37,9 +37,9 @@
   const SCHEME_OK = new Set(['bg1', 'tx1', 'bg2', 'tx2', 'dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink', 'phClr']);
   function clr(c, alpha, design) {
     const a = alpha != null && alpha < 1 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : '';
-    if (c && c[0] !== '#' && SCHEME_OK.has(c)) return a ? `<a:schemeClr val="${c}">${a}</a:schemeClr>` : `<a:schemeClr val="${c}"/>`;
+    if (c && c[0] !== '#' && SCHEME_OK.has(c)) return a ? `<a:schemeClr val="${X(c)}">${a}</a:schemeClr>` : `<a:schemeClr val="${X(c)}"/>`;
     const hex = L.model.resolveColor(c || '#000000', design).replace('#', '').toUpperCase();
-    return a ? `<a:srgbClr val="${hex}">${a}</a:srgbClr>` : `<a:srgbClr val="${hex}"/>`;
+    return a ? `<a:srgbClr val="${X(hex)}">${a}</a:srgbClr>` : `<a:srgbClr val="${X(hex)}"/>`;
   }
   function fillXML(f, ctx, design) {
     if (!f) return '';
@@ -55,11 +55,11 @@
           : `<a:lin ang="${Math.round((((f.ang || 0) % 360) + 360) % 360 * 60000)}" scaled="${f.scaled === false ? 0 : 1}"/>`;
         return `<a:gradFill rotWithShape="1"><a:gsLst>${gs}</a:gsLst>${shade}</a:gradFill>`;
       }
-      case 'patt': return `<a:pattFill prst="${f.prst || 'pct50'}"><a:fgClr>${clr(f.fg || '#000000', null, design)}</a:fgClr><a:bgClr>${clr(f.bg || '#FFFFFF', null, design)}</a:bgClr></a:pattFill>`;
+      case 'patt': return `<a:pattFill prst="${X(f.prst || 'pct50')}"><a:fgClr>${clr(f.fg || '#000000', null, design)}</a:fgClr><a:bgClr>${clr(f.bg || '#FFFFFF', null, design)}</a:bgClr></a:pattFill>`;
       case 'img': {
         const rid = ctx.media(f.media);
         if (!rid) return '<a:noFill/>';
-        return `<a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="${rid}"${f.a != null && f.a < 1 ? `><a:alphaModFix amt="${Math.round(f.a * 100000)}"/></a:blip>` : '/>'}${f.crop && !f.tile ? `<a:srcRect l="${Math.round(f.crop.l * 100000)}" t="${Math.round(f.crop.t * 100000)}" r="${Math.round(f.crop.r * 100000)}" b="${Math.round(f.crop.b * 100000)}"/>` : '<a:srcRect/>'}${f.tile ? tileXML(f.tileOpts) : f.fillRect ? `<a:stretch><a:fillRect l="${Math.round(f.fillRect.l * 100000)}" t="${Math.round(f.fillRect.t * 100000)}" r="${Math.round(f.fillRect.r * 100000)}" b="${Math.round(f.fillRect.b * 100000)}"/></a:stretch>` : '<a:stretch><a:fillRect/></a:stretch>'}</a:blipFill>`;
+        return `<a:blipFill dpi="0" rotWithShape="1"><a:blip r:embed="${X(rid)}"${f.a != null && f.a < 1 ? `><a:alphaModFix amt="${Math.round(f.a * 100000)}"/></a:blip>` : '/>'}${f.crop && !f.tile ? `<a:srcRect l="${Math.round(f.crop.l * 100000)}" t="${Math.round(f.crop.t * 100000)}" r="${Math.round(f.crop.r * 100000)}" b="${Math.round(f.crop.b * 100000)}"/>` : '<a:srcRect/>'}${f.tile ? tileXML(f.tileOpts) : f.fillRect ? `<a:stretch><a:fillRect l="${Math.round(f.fillRect.l * 100000)}" t="${Math.round(f.fillRect.t * 100000)}" r="${Math.round(f.fillRect.r * 100000)}" b="${Math.round(f.fillRect.b * 100000)}"/></a:stretch>` : '<a:stretch><a:fillRect/></a:stretch>'}</a:blipFill>`;
       }
       default: return '';
     }
@@ -69,12 +69,12 @@
     if (!ln) return '';
     if (ln.t === 'none' || !ln.c) return `<${tag} w="${emu(ln && ln.w != null ? ln.w : 0.75)}"><a:noFill/></${tag}>`;
     const attrs = [`w="${emu(ln.w == null ? 0.75 : ln.w)}"`];
-    if (ln.cap) attrs.push(`cap="${ln.cap}"`);
-    if (ln.cmpd && ln.cmpd !== 'sng') attrs.push(`cmpd="${ln.cmpd}"`);
+    if (ln.cap) attrs.push(`cap="${X(ln.cap)}"`);
+    if (ln.cmpd && ln.cmpd !== 'sng') attrs.push(`cmpd="${X(ln.cmpd)}"`);
     let x = `<${tag} ${attrs.join(' ')}><a:solidFill>${clr(ln.c, ln.a, design)}</a:solidFill>`;
-    if (ln.dash && ln.dash !== 'solid') x += `<a:prstDash val="${ln.dash}"/>`;
+    if (ln.dash && ln.dash !== 'solid') x += `<a:prstDash val="${X(ln.dash)}"/>`;
     if (ln.join === 'round') x += '<a:round/>'; else if (ln.join === 'bevel') x += '<a:bevel/>';
-    const end = (e, name) => (e && e.type && e.type !== 'none' ? `<a:${name} type="${e.type}" w="${e.w || 'med'}" len="${e.len || 'med'}"/>` : '');
+    const end = (e, name) => (e && e.type && e.type !== 'none' ? `<a:${name} type="${X(e.type)}" w="${X(e.w || 'med')}" len="${X(e.len || 'med')}"/>` : '');
     x += end(ln.head, 'headEnd') + end(ln.tail, 'tailEnd');
     return x + `</${tag}>`;
   }
@@ -83,7 +83,7 @@
     const dx = sh.dx == null ? 3 : sh.dx, dy = sh.dy == null ? 3 : sh.dy;
     const dist = emu(Math.hypot(dx, dy));
     const dir = Math.round(((((Math.atan2(dy, dx) * 180) / Math.PI) + 360) % 360) * 60000);
-    return `<a:effectLst><a:outerShdw blurRad="${emu(sh.blur || 0)}" dist="${dist}" dir="${dir}" algn="tl" rotWithShape="0">${clr(sh.c || '#000000', sh.a == null ? 0.5 : sh.a, design)}</a:outerShdw></a:effectLst>`;
+    return `<a:effectLst><a:outerShdw blurRad="${emu(sh.blur || 0)}" dist="${X(dist)}" dir="${X(dir)}" algn="tl" rotWithShape="0">${clr(sh.c || '#000000', sh.a == null ? 0.5 : sh.a, design)}</a:outerShdw></a:effectLst>`;
   }
   function xfrm(sh, tag, extra) {
     const a = [];
@@ -117,7 +117,7 @@
     }
     const g = sh.geom || 'rect';
     const av = L.opc.presetAdjust(g, sh.adj);
-    return `<a:prstGeom prst="${g}"><a:avLst>${av}</a:avLst></a:prstGeom>`;
+    return `<a:prstGeom prst="${X(g)}"><a:avLst>${av}</a:avLst></a:prstGeom>`;
   }
 
   /* ---------- text ---------- */
@@ -130,9 +130,9 @@
     if (r.sz) a.push(`sz="${Math.round(r.sz * 100)}"`);
     if (r.b != null) a.push(`b="${r.b ? 1 : 0}"`);
     if (r.i != null) a.push(`i="${r.i ? 1 : 0}"`);
-    if (r.u) a.push(`u="${r.u === true ? 'sng' : r.u}"`);
-    if (r.strike) a.push(`strike="${r.strike === true ? 'sngStrike' : r.strike}"`);
-    if (r.cap) a.push(`cap="${r.cap}"`);
+    if (r.u) a.push(`u="${X(r.u === true ? 'sng' : r.u)}"`);
+    if (r.strike) a.push(`strike="${X(r.strike === true ? 'sngStrike' : r.strike)}"`);
+    if (r.cap) a.push(`cap="${X(r.cap)}"`);
     if (r.spc) a.push(`spc="${Math.round(r.spc * 100)}"`);
     if (r.base) a.push(`baseline="${Math.round(r.base)}"`);
     a.push('dirty="0"');
@@ -154,14 +154,14 @@
   function hlinkXML(link, ctx, tag) {
     tag = tag || 'a:hlinkClick';
     if (!link) return '';
-    if (link.url) { const rid = ctx.rels.add(RT('hyperlink'), link.url, true); return `<${tag} r:id="${rid}"${link.tip ? ` tooltip="${X(link.tip)}"` : ''}/>`; }
+    if (link.url) { const rid = ctx.rels.add(RT('hyperlink'), link.url, true); return `<${tag} r:id="${X(rid)}"${link.tip ? ` tooltip="${X(link.tip)}"` : ''}/>`; }
     if (link.slide) {
       const idx = ctx.slideIndex(link.slide);
-      if (idx >= 0) { const rid = ctx.rels.add(RT('slide'), ctx.slideTarget ? ctx.slideTarget(idx) : `slide${idx + 1}.xml`); return `<${tag} r:id="${rid}" action="ppaction://hlinksldjump"/>`; }
+      if (idx >= 0) { const rid = ctx.rels.add(RT('slide'), ctx.slideTarget ? ctx.slideTarget(idx) : `slide${idx + 1}.xml`); return `<${tag} r:id="${X(rid)}" action="ppaction://hlinksldjump"/>`; }
       return '';
     }
-    const jump = { next: 'nextslide', prev: 'previousslide', first: 'firstslide', last: 'lastslide', lastViewed: 'lastslideviewed', end: 'endshow' }[link.action];
-    return jump ? `<${tag} r:id="" action="ppaction://hlinkshowjump?jump=${jump}"/>` : '';
+    const jump = { __proto__: null, next: 'nextslide', prev: 'previousslide', first: 'firstslide', last: 'lastslide', lastViewed: 'lastslideviewed', end: 'endshow' }[link.action];
+    return jump ? `<${tag} r:id="" action="ppaction://hlinkshowjump?jump=${X(jump)}"/>` : '';
   }
   function buXML(bu, design, ctx) {
     if (!bu) return '';
@@ -169,9 +169,9 @@
     if (bu.c) x += `<a:buClr>${clr(bu.c, null, design)}</a:buClr>`;
     if (bu.sz && bu.sz !== 1) x += `<a:buSzPct val="${Math.round(bu.sz * 100000)}"/>`;
     if (bu.t === 'none') return x + '<a:buNone/>';
-    if (bu.t === 'num') return x + (bu.font ? `<a:buFont typeface="${X(bu.font)}"/>` : '<a:buFont typeface="+mj-lt"/>') + `<a:buAutoNum type="${bu.scheme || 'arabicPeriod'}"${bu.start && bu.start !== 1 ? ` startAt="${bu.start}"` : ''}/>`;
+    if (bu.t === 'num') return x + (bu.font ? `<a:buFont typeface="${X(bu.font)}"/>` : '<a:buFont typeface="+mj-lt"/>') + `<a:buAutoNum type="${X(bu.scheme || 'arabicPeriod')}"${bu.start && bu.start !== 1 ? ` startAt="${X(bu.start)}"` : ''}/>`;
     if (bu.t === 'char') return x + `<a:buFont typeface="${X(bu.font || 'Arial')}"/><a:buChar char="${X(bu.ch || '•')}"/>`;
-    if (bu.t === 'blip') { const rid = ctx && ctx.media ? ctx.media(bu.media) : null; return x + (rid ? `<a:buBlip><a:blip r:embed="${rid}"/></a:buBlip>` : '<a:buFont typeface="Arial"/><a:buChar char="■"/>'); }
+    if (bu.t === 'blip') { const rid = ctx && ctx.media ? ctx.media(bu.media) : null; return x + (rid ? `<a:buBlip><a:blip r:embed="${X(rid)}"/></a:buBlip>` : '<a:buFont typeface="Arial"/><a:buChar char="■"/>'); }
     return x;
   }
   const spc = (s, tag) => (s ? (s.pts != null ? `<${tag}><a:spcPts val="${Math.round(s.pts * 100)}"/></${tag}>` : `<${tag}><a:spcPct val="${pct(s.pct)}"/></${tag}>`) : '');
@@ -179,9 +179,9 @@
   function pPrXML(pp, tag, lvl, ctx, design, withDefRPr) {
     const a = [];
     if (pp.marL != null) a.push(`marL="${emu(pp.marL)}"`);
-    if (lvl) a.push(`lvl="${lvl}"`);
+    if (lvl) a.push(`lvl="${X(lvl)}"`);
     if (pp.indent != null) a.push(`indent="${emu(pp.indent)}"`);
-    if (pp.algn) a.push(`algn="${pp.algn}"`);
+    if (pp.algn) a.push(`algn="${X(pp.algn)}"`);
     let kids = spc(pp.lnSpc, 'a:lnSpc') + spc(pp.spcBef, 'a:spcBef') + spc(pp.spcAft, 'a:spcAft') + buXML(pp.bu, design, ctx);
     if (withDefRPr && pp.rPr && Object.keys(pp.rPr).length) kids += rPrXML(pp.rPr, 'a:defRPr', ctx, design);
     const xml = !a.length && !kids ? '' : kids ? `<${tag}${a.length ? ' ' + a.join(' ') : ''}>${kids}</${tag}>` : `<${tag} ${a.join(' ')}/>`;
@@ -199,8 +199,9 @@
       x += pPrXML(p.pp || {}, 'a:pPr', p.lvl || 0, ctx, design, false) || '';
       for (const r of p.rs) {
         const props = L.txt.runProps(r);
+        if (r.fld && r.noteField) { x += ctx.writer.emit(r.noteField, ctx.part); continue; }
         if (r.fld === 'math' && r.keep?.math) { x += L.properties.emit(r.keep.math, ctx) || `<a:r>${rPrXML(props, 'a:rPr', ctx, design)}<a:t>${X(r.t || '')}</a:t></a:r>`; continue; }
-        if (r.fld) { x += `<a:fld id="${ctx.fieldId ? ctx.fieldId() : K.guid()}" type="${X(r.fld)}">${rPrXML(props, 'a:rPr', ctx, design)}<a:t>${X(r.t || '')}</a:t></a:fld>`; continue; }
+        if (r.fld) { x += `<a:fld id="${X(ctx.fieldId ? ctx.fieldId() : K.guid())}" type="${X(r.fld)}">${rPrXML(props, 'a:rPr', ctx, design)}<a:t>${X(r.t || '')}</a:t></a:fld>`; continue; }
         const parts = String(r.t).split('\n');
         parts.forEach((t, i) => {
           if (i) x += `<a:br>${rPrXML(Object.assign({}, props, { link: undefined }), 'a:rPr', ctx, design)}</a:br>`;
@@ -217,11 +218,11 @@
     const ins = tx.ins || [7.2, 3.6, 7.2, 3.6];
     a.push(`wrap="${tx.wrap === false ? 'none' : 'square'}"`);
     a.push(`lIns="${emu(ins[0])}" tIns="${emu(ins[1])}" rIns="${emu(ins[2])}" bIns="${emu(ins[3])}"`);
-    a.push(`anchor="${tx.anchor || 't'}"`);
+    a.push(`anchor="${X(tx.anchor || 't')}"`);
     if (tx.anchorCtr) a.push('anchorCtr="1"');
-    if (tx.vert) a.push(`vert="${tx.vert}"`);
+    if (tx.vert) a.push(`vert="${X(tx.vert)}"`);
     if (tx.rot) a.push(`rot="${Math.round(tx.rot * 60000)}"`);
-    if (tx.cols > 1) a.push(`numCol="${tx.cols}" spcCol="${emu(tx.colGap || 0)}"`);
+    if (tx.cols > 1) a.push(`numCol="${X(tx.cols)}" spcCol="${emu(tx.colGap || 0)}"`);
     else if (tx.cols === 1) a.push('numCol="1"');
     if (extra && extra.attrs) a.push(extra.attrs);
     a.push('rtlCol="0"');
@@ -239,16 +240,16 @@
   /* ---------- shapes ---------- */
   function cNvPr(id, sh, ctx) {
     const kids = sh.link ? hlinkXML(sh.link, ctx) : '';
-    const attrs = `id="${id}" name="${X(sh.name || 'Shape ' + id)}"${sh.alt ? ` descr="${X(sh.alt)}"` : ''}${sh.hidden ? ' hidden="1"' : ''}`;
+    const attrs = `id="${X(id)}" name="${X(sh.name || 'Shape ' + id)}"${sh.alt ? ` descr="${X(sh.alt)}"` : ''}${sh.hidden ? ' hidden="1"' : ''}`;
     return L.preserve.nonVisual(sh, ctx, kids ? `<p:cNvPr ${attrs}>${kids}</p:cNvPr>` : `<p:cNvPr ${attrs}/>`);
   }
   function phXML(ph) {
     if (!ph) return '<p:nvPr/>';
     const a = [];
-    if (ph.type && ph.type !== 'obj') a.push(`type="${ph.type}"`);
+    if (ph.type && ph.type !== 'obj') a.push(`type="${X(ph.type)}"`);
     if (ph.type === 'dt') a.push('sz="half"');
     if (ph.type === 'ftr' || ph.type === 'sldNum') a.push('sz="quarter"');
-    if (ph.idx) a.push(`idx="${ph.idx}"`);
+    if (ph.idx) a.push(`idx="${X(ph.idx)}"`);
     return `<p:nvPr><p:ph${a.length ? ' ' + a.join(' ') : ''}/></p:nvPr>`;
   }
   function shapeXML(sh, ctx, design) {
@@ -281,12 +282,12 @@
       }
       case 'line': {
         const simple = sh.keep?.element === 'sp' || !!sh.tx, tag = simple ? 'sp' : 'cxnSp', nv = simple ? 'SpPr' : 'CxnSpPr';
-        return `<p:${tag}><p:nv${nv}>${cNvPr(id, sh, ctx)}<p:cNv${nv}/><p:nvPr/></p:nv${nv}><p:spPr>${xfrm(sh)}<a:prstGeom prst="${sh.geom || 'line'}"><a:avLst/></a:prstGeom>${lineXML(sh.line || { c: 'tx1', w: 0.75 }, design)}${shadowXML(sh.shadow, design)}</p:spPr>${sh.tx ? txBodyXML(sh.tx, ctx, design) : ''}</p:${tag}>`;
+        return `<p:${tag}><p:nv${nv}>${cNvPr(id, sh, ctx)}<p:cNv${nv}/><p:nvPr/></p:nv${nv}><p:spPr>${xfrm(sh)}<a:prstGeom prst="${X(sh.geom || 'line')}"><a:avLst/></a:prstGeom>${lineXML(sh.line || { c: 'tx1', w: 0.75 }, design)}${shadowXML(sh.shadow, design)}</p:spPr>${sh.tx ? txBodyXML(sh.tx, ctx, design) : ''}</p:${tag}>`;
       }
       case 'image': {
         /* a picture whose image is missing or linked from outside keeps its frame (PowerPoint shows its own placeholder) */
         const rid = ctx.media(sh.media) || (sh.linkUrl ? ctx.rels.add(RT('image'), sh.linkUrl, true) : null);
-        const blipAttr = !rid ? '' : ctx.media(sh.media) ? ` r:embed="${rid}"` : ` r:link="${rid}"`;
+        const blipAttr = !rid ? '' : ctx.media(sh.media) ? ` r:embed="${X(rid)}"` : ` r:link="${X(rid)}"`;
         const svgRid = rid && ctx.svg ? ctx.svg(sh.svgMedia || sh.media) : null;
         const c = sh.crop || {};
         const crop = c.l || c.t || c.r || c.b ? `<a:srcRect${c.l ? ` l="${Math.round(c.l * 100000)}"` : ''}${c.t ? ` t="${Math.round(c.t * 100000)}"` : ''}${c.r ? ` r="${Math.round(c.r * 100000)}"` : ''}${c.b ? ` b="${Math.round(c.b * 100000)}"` : ''}/>` : '';
@@ -298,7 +299,7 @@
         if (im.mode === 'bw') fx += '<a:biLevel thresh="50000"/>';
         if (im.mode === 'wash') fx += '<a:lum bright="70000" contrast="-70000"/>';
         else if (im.bright || im.contrast) fx += `<a:lum bright="${Math.round((im.bright || 0) * 100000)}" contrast="${Math.round((im.contrast || 0) * 100000)}"/>`;
-        if (svgRid) fx += `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${svgRid}"/></a:ext></a:extLst>`;
+        if (svgRid) fx += `<a:extLst><a:ext uri="{96DAC541-7B7A-43D3-8B79-37D633B846F1}"><asvg:svgBlip xmlns:asvg="http://schemas.microsoft.com/office/drawing/2016/SVG/main" r:embed="${X(svgRid)}"/></a:ext></a:extLst>`;
         const blip = fx ? `<a:blip${blipAttr}>${fx}</a:blip>` : `<a:blip${blipAttr}/>`;
         return `<p:pic><p:nvPicPr>${cNvPr(id, sh, ctx)}<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr>${phXML(sh.ph)}</p:nvPicPr><p:blipFill>${blip}${crop}<a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr>${xfrm(sh)}${geomXML(sh)}${sh.line && sh.line.t !== 'none' && sh.line.c ? lineXML(sh.line, design) : ''}${shadowXML(sh.shadow, design)}</p:spPr></p:pic>`;
       }
@@ -319,18 +320,18 @@
   function tableXML(sh, id, ctx, design) {
     const t = sh.tbl;
     const size = (v, original) => original && v === original.pt ? original.emu : emu(v);
-    const grid = t.cols.map((w, i) => `<a:gridCol w="${size(w, t.keep?.gridWidths?.[i])}"/>`).join('');
+    const grid = t.cols.map((w, i) => `<a:gridCol w="${X(size(w, t.keep?.gridWidths?.[i]))}"/>`).join('');
     const bd = (b, tag) => lineXML(b && b.c && b.t !== 'none' ? b : { t: 'none', w: 1 }, design, tag);
-    const rows = t.rows.map((r) => `<a:tr h="${size(r.h, r.keep?.height)}">` + r.cells.map((c) => {
+    const rows = t.rows.map((r) => `<a:tr h="${X(size(r.h, r.keep?.height))}">` + r.cells.map((c) => {
       const a = [];
-      if (c.gs > 1) a.push(`gridSpan="${c.gs}"`);
-      if (c.rs > 1) a.push(`rowSpan="${c.rs}"`);
+      if (c.gs > 1) a.push(`gridSpan="${X(c.gs)}"`);
+      if (c.rs > 1) a.push(`rowSpan="${X(c.rs)}"`);
       if (c.hm) a.push('hMerge="1"');
       if (c.vm) a.push('vMerge="1"');
       const tx = c.tx || L.txt.body();
       const ins = tx.ins || [7.2, 3.6, 7.2, 3.6];
       const ps = tx.ps && tx.ps.length ? tx.ps : [L.txt.para('')];
-      const tcPr = `<a:tcPr marL="${emu(ins[0])}" marR="${emu(ins[2])}" marT="${emu(ins[1])}" marB="${emu(ins[3])}" anchor="${tx.anchor || 't'}"${tx.vert ? ` vert="${X(tx.vert)}"` : ''}>${bd(c.bd && c.bd.l, 'a:lnL')}${bd(c.bd && c.bd.r, 'a:lnR')}${bd(c.bd && c.bd.t, 'a:lnT')}${bd(c.bd && c.bd.b, 'a:lnB')}${fillXML(c.fill || { t: 'none' }, ctx, design) || '<a:noFill/>'}</a:tcPr>`;
+      const tcPr = `<a:tcPr marL="${emu(ins[0])}" marR="${emu(ins[2])}" marT="${emu(ins[1])}" marB="${emu(ins[3])}" anchor="${X(tx.anchor || 't')}"${tx.vert ? ` vert="${X(tx.vert)}"` : ''}>${bd(c.bd && c.bd.l, 'a:lnL')}${bd(c.bd && c.bd.r, 'a:lnR')}${bd(c.bd && c.bd.t, 'a:lnT')}${bd(c.bd && c.bd.b, 'a:lnB')}${fillXML(c.fill || { t: 'none' }, ctx, design) || '<a:noFill/>'}</a:tcPr>`;
       return `<a:tc${a.length ? ' ' + a.join(' ') : ''}><a:txBody><a:bodyPr/>${lstStyleXML(null)}${parasXML(ps, ctx, design)}</a:txBody>${L.properties.cell(c, ctx, tcPr)}</a:tc>`;
     }).join('') + '</a:tr>').join('');
     const styleId = ctx.writer?.tableStyleIds?.get(t) || t.styleId;
@@ -344,7 +345,7 @@
     const fs = Math.max(8, Math.round(((sh.h / Math.max(lines.length, 1)) * 0.75) * 2) / 2);
     const rp = { sz: fs, b: !!wa.b, i: !!wa.i, font: wa.font || 'Arial Black', fill: wa.fill || { t: 'solid', c: 'accent1' }, ln: wa.line && wa.line.t !== 'none' ? wa.line : undefined, spc: wa.spc, shdX: wa.shadow || undefined };
     const tx = { anchor: 'ctr', wrap: false, ins: [7.2, 3.6, 7.2, 3.6], ps: lines.map((t) => ({ lvl: 0, pp: { algn: wa.algn || 'ctr' }, rs: t ? [Object.assign({ t }, rp)] : [], end: rp })) };
-    const warp = `<a:prstTxWarp prst="${wa.warp || 'textPlain'}"><a:avLst/></a:prstTxWarp>`;
+    const warp = `<a:prstTxWarp prst="${X(wa.warp || 'textPlain')}"><a:avLst/></a:prstTxWarp>`;
     const body = txBodyXML(tx, ctx, design, 'p:txBody', { warp, attrs: 'fromWordArt="1"' + (wa.vert ? '' : '') });
     const withShadow = body;
     return `<p:sp><p:nvSpPr>${cNvPr(id, sh, ctx)}<p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${xfrm(sh)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>${withShadow}</p:sp>`;
@@ -371,7 +372,7 @@
       const n = src && !converted ? ctx.addChart(HEAD + String(src.xml).replace(/^﻿/, '').replace(/^<\?xml[^>]*\?>\s*/, ''), src.parts) : ctx.addChart(chartXML(c, design));
       rid = ctx.rels.add(RT('chart'), ctx.part ? K.relative(ctx.part, `ppt/charts/chart${n}.xml`) : `../charts/chart${n}.xml`);
     }
-    return `<p:graphicFrame><p:nvGraphicFramePr>${cNvPr(id, sh, ctx)}<p:cNvGraphicFramePr/>${phXML(sh.ph)}</p:nvGraphicFramePr>${xfrm(sh, 'p:xfrm')}<a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="${rid}"/></a:graphicData></a:graphic></p:graphicFrame>`;
+    return `<p:graphicFrame><p:nvGraphicFramePr>${cNvPr(id, sh, ctx)}<p:cNvGraphicFramePr/>${phXML(sh.ph)}</p:nvGraphicFramePr>${xfrm(sh, 'p:xfrm')}<a:graphic><a:graphicData uri="${NS_C}"><c:chart xmlns:c="${NS_C}" r:id="${X(rid)}"/></a:graphicData></a:graphic></p:graphicFrame>`;
   }
   /** a diagram as SmartArt: data, layout, style and colour parts (js/smartart-io.js), and the drawing of its laid-out
       shapes, which applications without a SmartArt engine show */
@@ -399,7 +400,7 @@
       const ln = k.line ? lineXML(k.line, design) : '';
       const tx = local.tx ? txBodyXML(local.tx, ctx, design, 'dsp:txBody') : '';
       const r = k.txRect, txX = r ? `<dsp:txXfrm><a:off x="${emu(local.x + r[0])}" y="${emu(local.y + r[1])}"/><a:ext cx="${Math.max(0, emu(r[2] - r[0]))}" cy="${Math.max(0, emu(r[3] - r[1]))}"/></dsp:txXfrm>` : '';
-      return `<dsp:sp modelId="${modelId(k, i)}"><dsp:nvSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr>${xfrm(local)}${geomXML(k)}${fill}${ln}${shadowXML(k.shadow, design)}</dsp:spPr>${tx}${txX}</dsp:sp>`;
+      return `<dsp:sp modelId="${X(modelId(k, i))}"><dsp:nvSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvSpPr/></dsp:nvSpPr><dsp:spPr>${xfrm(local)}${geomXML(k)}${fill}${ln}${shadowXML(k.shadow, design)}</dsp:spPr>${tx}${txX}</dsp:sp>`;
     }).join('');
     const drawing = HEAD + `<dsp:drawing xmlns:dgm="${NS_DGM}" xmlns:dsp="${NS_DSP}" xmlns:a="${NS_A}"><dsp:spTree><dsp:nvGrpSpPr><dsp:cNvPr id="0" name=""/><dsp:cNvGrpSpPr/></dsp:nvGrpSpPr><dsp:grpSpPr/>${sps}</dsp:spTree></dsp:drawing>`;
     const dr = rel(ctx.addPart('ppt/diagrams', 'drawing', drawing, 'application/vnd.ms-office.drawingml.diagramDrawing+xml'), 'http://schemas.microsoft.com/office/2007/relationships/diagramDrawing');
@@ -411,7 +412,7 @@
     const lo = rel(ctx.addPart('ppt/diagrams', 'layout', IO.layoutXML(sh.sa.layout, box), ctD + 'diagramLayout+xml'), RT('diagramLayout'));
     const qs = rel(ctx.addPart('ppt/diagrams', 'quickStyle', IO.styleXML(sh.sa.style), ctD + 'diagramStyle+xml'), RT('diagramQuickStyle'));
     const cs = rel(ctx.addPart('ppt/diagrams', 'colors', IO.colorsXML(sh.sa.colors, L.diagram.palette(design), L.diagram.styleLang(sh.sa.style)), ctD + 'diagramColors+xml'), RT('diagramColors'));
-    return `<p:graphicFrame><p:nvGraphicFramePr>${cNvPr(id, sh, ctx)}<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>${xfrm(sh, 'p:xfrm')}<a:graphic><a:graphicData uri="${NS_DGM}"><dgm:relIds xmlns:dgm="${NS_DGM}" r:dm="${dm}" r:lo="${lo}" r:qs="${qs}" r:cs="${cs}"/></a:graphicData></a:graphic></p:graphicFrame>`;
+    return `<p:graphicFrame><p:nvGraphicFramePr>${cNvPr(id, sh, ctx)}<p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>${xfrm(sh, 'p:xfrm')}<a:graphic><a:graphicData uri="${NS_DGM}"><dgm:relIds xmlns:dgm="${NS_DGM}" r:dm="${X(dm)}" r:lo="${X(lo)}" r:qs="${X(qs)}" r:cs="${X(cs)}"/></a:graphicData></a:graphic></p:graphicFrame>`;
   }
   /** chart XML from the chart model: charts made or edited in Lectern */
   function chartXML(c, design) {
@@ -419,8 +420,8 @@
     const v = (x) => `<c:v>${X(x)}</c:v>`;
     const cats = c.cats || [];
     const nctx = { media: () => null };
-    const strLit = (arr) => `<c:strLit><c:ptCount val="${arr.length}"/>${arr.map((x, i) => `<c:pt idx="${i}">${v(x == null ? '' : x)}</c:pt>`).join('')}</c:strLit>`;
-    const numLit = (arr, fmt) => `<c:numLit><c:formatCode>${X(fmt || 'General')}</c:formatCode><c:ptCount val="${arr.length}"/>${arr.map((x, i) => (x == null || x === '' || !isFinite(+x) ? '' : `<c:pt idx="${i}">${v(+x)}</c:pt>`)).join('')}</c:numLit>`;
+    const strLit = (arr) => `<c:strLit><c:ptCount val="${X(arr.length)}"/>${arr.map((x, i) => `<c:pt idx="${X(i)}">${v(x == null ? '' : x)}</c:pt>`).join('')}</c:strLit>`;
+    const numLit = (arr, fmt) => `<c:numLit><c:formatCode>${X(fmt || 'General')}</c:formatCode><c:ptCount val="${X(arr.length)}"/>${arr.map((x, i) => (x == null || x === '' || !isFinite(+x) ? '' : `<c:pt idx="${X(i)}">${v(+x)}</c:pt>`)).join('')}</c:numLit>`;
     const pal = L.chart.PALETTE;
     const series = c.series || [];
     const pie = c.kind === 'pie' || c.kind === 'doughnut';
@@ -445,7 +446,7 @@
       const m = s.marker || {};
       const f = m.fill && m.fill.t !== 'img' ? fillXML(m.fill, nctx, design) : `<a:solidFill>${clr(colOf(s, i), null, design)}</a:solidFill>`;
       const ln = lineXML(Object.assign({ c: colOf(s, i), w: 0.75 }, m.line && m.line.t !== 'none' ? m.line : {}), design);
-      return `<c:marker><c:symbol val="${m.sym && m.sym !== 'auto' ? m.sym : sym || 'square'}"/><c:size val="${L.clamp(Math.round(m.size || (v2 ? 7 : 6)), 2, 72)}"/><c:spPr>${f}${ln}</c:spPr></c:marker>`;
+      return `<c:marker><c:symbol val="${X(m.sym && m.sym !== 'auto' ? m.sym : sym || 'square')}"/><c:size val="${L.clamp(Math.round(m.size || (v2 ? 7 : 6)), 2, 72)}"/><c:spPr>${f}${ln}</c:spPr></c:marker>`;
     };
     const lblXML = (s) => {
       const on = v2 ? s.lbl : c.labels ? (pie ? { showPercent: true } : { showVal: true }) : null;
@@ -453,11 +454,11 @@
       const fmt = on.fmt || (!v2 && c.numFmt) || null;
       const b = (k) => `<c:${k} val="${on[k] ? 1 : 0}"/>`;
       /* label positions each chart type accepts */
-      const POS = { col: 'ctr inEnd inBase outEnd', bar: 'ctr inEnd inBase outEnd', colStacked: 'ctr inEnd inBase', barStacked: 'ctr inEnd inBase', colPct: 'ctr inEnd inBase', barPct: 'ctr inEnd inBase', line: 't b l r ctr', lineMarkers: 't b l r ctr', scatter: 't b l r ctr', bubble: 't b l r ctr', pie: 'bestFit ctr inEnd outEnd' }[c.kind] || '';
+      const POS = { __proto__: null, col: 'ctr inEnd inBase outEnd', bar: 'ctr inEnd inBase outEnd', colStacked: 'ctr inEnd inBase', barStacked: 'ctr inEnd inBase', colPct: 'ctr inEnd inBase', barPct: 'ctr inEnd inBase', line: 't b l r ctr', lineMarkers: 't b l r ctr', scatter: 't b l r ctr', bubble: 't b l r ctr', pie: 'bestFit ctr inEnd outEnd' }[c.kind] || '';
       const pos = on.pos && POS.split(' ').includes(on.pos) ? on.pos : null;
-      return `<c:dLbls>${fmt ? `<c:numFmt formatCode="${X(fmt)}" sourceLinked="0"/>` : ''}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${pos ? `<c:dLblPos val="${pos}"/>` : ''}${b('showLegendKey')}${b('showVal')}${b('showCatName')}${b('showSerName')}${b('showPercent')}${b('showBubbleSize')}</c:dLbls>`;
+      return `<c:dLbls>${fmt ? `<c:numFmt formatCode="${X(fmt)}" sourceLinked="0"/>` : ''}<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${pos ? `<c:dLblPos val="${X(pos)}"/>` : ''}${b('showLegendKey')}${b('showVal')}${b('showCatName')}${b('showSerName')}${b('showPercent')}${b('showBubbleSize')}</c:dLbls>`;
     };
-    const head = (s, i) => `<c:idx val="${i}"/><c:order val="${i}"/><c:tx>${v(s.name || 'Series ' + (i + 1))}</c:tx>`;
+    const head = (s, i) => `<c:idx val="${X(i)}"/><c:order val="${X(i)}"/><c:tx>${v(s.name || 'Series ' + (i + 1))}</c:tx>`;
     const catVal = (s) => `<c:cat>${strLit(cats)}</c:cat><c:val>${numLit(s.vals, s.fmt || (!v2 && c.numFmt))}</c:val>`;
     const xsOf = (s) => (s.xs && s.xs.length ? s.xs : cats.map((x, k) => (isFinite(parseFloat(x)) ? parseFloat(x) : k + 1)));
     const sers = (kind, keep) => series.map((s, i) => {
@@ -468,7 +469,7 @@
           const pt = s.pts && s.pts[k];
           const f = pt && pt.fill && pt.fill.t !== 'img' ? fillXML(pt.fill, nctx, design) : `<a:solidFill>${clr((c.pieColors && c.pieColors[k]) || pal[k % pal.length], null, design)}</a:solidFill>`;
           const ln = v2 ? (s.line ? lineXML(Object.assign({ c: '#FFFFFF', w: 0.75 }, s.line), design) : '') : '<a:ln w="6350"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln>';
-          return `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/>${pt && pt.expl ? `<c:explosion val="${Math.round(pt.expl)}"/>` : ''}<c:spPr>${f}${ln}</c:spPr></c:dPt>`;
+          return `<c:dPt><c:idx val="${X(k)}"/><c:bubble3D val="0"/>${pt && pt.expl ? `<c:explosion val="${Math.round(pt.expl)}"/>` : ''}<c:spPr>${f}${ln}</c:spPr></c:dPt>`;
         }).join('');
         return `<c:ser>${head(s, i)}${s.expl ? `<c:explosion val="${Math.round(s.expl)}"/>` : ''}${dpts}${lblXML(s)}${catVal(s)}</c:ser>`;
       }
@@ -480,7 +481,7 @@
       return `<c:ser>${head(s, i)}${spFill(s, i)}<c:invertIfNegative val="0"/>${lblXML(s)}${catVal(s)}</c:ser>`;
     }).join('');
     const AX1 = 50010001, AX2 = 50010002;
-    const axIds = `<c:axId val="${AX1}"/><c:axId val="${AX2}"/>`;
+    const axIds = `<c:axId val="${X(AX1)}"/><c:axId val="${X(AX2)}"/>`;
     const ax = (v2 && c.ax) || {};
     const gridXML = (gl) => (gl && (gl.c || gl.w) ? `<c:majorGridlines><c:spPr>${lineXML(Object.assign({ c: '#D9D9D9', w: 0.75 }, gl), design)}</c:spPr></c:majorGridlines>` : '<c:majorGridlines/>');
     const grid = c.gridY !== false ? gridXML(ax.v && ax.v.grid) : '';
@@ -495,11 +496,11 @@
       return `<c:txPr><a:bodyPr${rot != null ? ` rot="${Math.round(rot * 60000)}" vert="horz"` : ''}/><a:lstStyle/><a:p><a:pPr><a:defRPr${attrs.length ? ' ' + attrs.join(' ') : ''}${inner ? `>${inner}</a:defRPr>` : '/>'}</a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr>`;
     };
     const axLine = (a) => (v2 && a && a.line ? `<c:spPr>${lineXML(Object.assign({ c: '#868686', w: 0.75 }, a.line), design)}</c:spPr>` : '');
-    const catAx = (pos, rev) => { const a = ax.c || {}; return `<c:catAx><c:axId val="${AX1}"/><c:scaling><c:orientation val="${rev ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="${a.del ? 1 : 0}"/><c:axPos val="${pos}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="${a.tick || 'out'}"/><c:minorTickMark val="none"/><c:tickLblPos val="${a.lblPos || 'nextTo'}"/>${axLine(a)}${txPrXML(v2 ? a.tx : null, c.catRot ? c.catRot : null)}<c:crossAx val="${AX2}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`; };
+    const catAx = (pos, rev) => { const a = ax.c || {}; return `<c:catAx><c:axId val="${X(AX1)}"/><c:scaling><c:orientation val="${rev ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="${a.del ? 1 : 0}"/><c:axPos val="${X(pos)}"/><c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="${X(a.tick || 'out')}"/><c:minorTickMark val="none"/><c:tickLblPos val="${X(a.lblPos || 'nextTo')}"/>${axLine(a)}${txPrXML(v2 ? a.tx : null, c.catRot ? c.catRot : null)}<c:crossAx val="${X(AX2)}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`; };
     const valAx = (pos, id, cross, g, fmtDef, a, crossBetween) => {
       a = a || {};
-      const sc = (a.max != null ? `<c:max val="${a.max}"/>` : '') + (a.min != null ? `<c:min val="${a.min}"/>` : '');
-      return `<c:valAx><c:axId val="${id}"/><c:scaling>${a.log ? `<c:logBase val="${a.log}"/>` : ''}<c:orientation val="${a.rev ? 'maxMin' : 'minMax'}"/>${sc}</c:scaling><c:delete val="${a.del ? 1 : 0}"/><c:axPos val="${pos}"/>${g ? grid : ''}<c:numFmt formatCode="${X(c.axisFmt || fmtDef || 'General')}" sourceLinked="0"/><c:majorTickMark val="${a.tick || 'out'}"/><c:minorTickMark val="none"/><c:tickLblPos val="${a.lblPos || 'nextTo'}"/>${axLine(a)}${txPrXML(v2 ? a.tx : null)}<c:crossAx val="${cross}"/><c:crosses val="autoZero"/><c:crossBetween val="${crossBetween || 'between'}"/>${a.major ? `<c:majorUnit val="${a.major}"/>` : ''}</c:valAx>`;
+      const sc = (a.max != null ? `<c:max val="${X(a.max)}"/>` : '') + (a.min != null ? `<c:min val="${X(a.min)}"/>` : '');
+      return `<c:valAx><c:axId val="${X(id)}"/><c:scaling>${a.log ? `<c:logBase val="${X(a.log)}"/>` : ''}<c:orientation val="${a.rev ? 'maxMin' : 'minMax'}"/>${sc}</c:scaling><c:delete val="${a.del ? 1 : 0}"/><c:axPos val="${X(pos)}"/>${g ? grid : ''}<c:numFmt formatCode="${X(c.axisFmt || fmtDef || 'General')}" sourceLinked="0"/><c:majorTickMark val="${X(a.tick || 'out')}"/><c:minorTickMark val="none"/><c:tickLblPos val="${X(a.lblPos || 'nextTo')}"/>${axLine(a)}${txPrXML(v2 ? a.tx : null)}<c:crossAx val="${X(cross)}"/><c:crosses val="autoZero"/><c:crossBetween val="${X(crossBetween || 'between')}"/>${a.major ? `<c:majorUnit val="${X(a.major)}"/>` : ''}</c:valAx>`;
     };
     const gap = g0.type === 'bar' && g0.gap != null ? Math.round(g0.gap) : 150;
     const ovl = (st) => (st ? 100 : g0.type === 'bar' && g0.overlap ? Math.round(g0.overlap) : 0);
@@ -508,7 +509,7 @@
     switch (c.kind) {
       case 'bar': case 'barStacked': case 'barPct': {
         const grp = c.kind === 'barPct' ? 'percentStacked' : c.kind === 'barStacked' ? 'stacked' : 'clustered';
-        plot = `<c:barChart><c:barDir val="bar"/><c:grouping val="${grp}"/><c:varyColors val="0"/>${sers('bar', (x) => !x.overlay)}<c:gapWidth val="${gap}"/>${grp !== 'clustered' ? '<c:overlap val="100"/>' : ovl(false) ? `<c:overlap val="${ovl(false)}"/>` : ''}${axIds}</c:barChart>${catAx('l', v2 ? !!(ax.c && ax.c.rev) : true)}${valAx('b', AX2, AX1, true, c.kind === 'barPct' ? '0%' : null, ax.v)}`;
+        plot = `<c:barChart><c:barDir val="bar"/><c:grouping val="${X(grp)}"/><c:varyColors val="0"/>${sers('bar', (x) => !x.overlay)}<c:gapWidth val="${X(gap)}"/>${grp !== 'clustered' ? '<c:overlap val="100"/>' : ovl(false) ? `<c:overlap val="${X(ovl(false))}"/>` : ''}${axIds}</c:barChart>${catAx('l', v2 ? !!(ax.c && ax.c.rev) : true)}${valAx('b', AX2, AX1, true, c.kind === 'barPct' ? '0%' : null, ax.v)}`;
         break;
       }
       case 'line': case 'lineMarkers':
@@ -534,15 +535,15 @@
         break;
       default: {
         const grp = c.kind === 'colStacked' ? 'stacked' : c.kind === 'colPct' ? 'percentStacked' : 'clustered';
-        plot = `<c:barChart><c:barDir val="col"/><c:grouping val="${grp}"/><c:varyColors val="0"/>${sers('bar', (x) => !x.overlay)}<c:gapWidth val="${gap}"/>${grp !== 'clustered' ? '<c:overlap val="100"/>' : ovl(false) ? `<c:overlap val="${ovl(false)}"/>` : ''}${axIds}</c:barChart>${series.some((x) => x.overlay) ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers('overlay', (x) => x.overlay)}<c:marker val="1"/>${axIds}</c:lineChart>` : ''}${catAx('b', ax.c && ax.c.rev)}${valAx('l', AX2, AX1, true, c.kind === 'colPct' ? '0%' : null, ax.v)}`;
+        plot = `<c:barChart><c:barDir val="col"/><c:grouping val="${X(grp)}"/><c:varyColors val="0"/>${sers('bar', (x) => !x.overlay)}<c:gapWidth val="${X(gap)}"/>${grp !== 'clustered' ? '<c:overlap val="100"/>' : ovl(false) ? `<c:overlap val="${X(ovl(false))}"/>` : ''}${axIds}</c:barChart>${series.some((x) => x.overlay) ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers('overlay', (x) => x.overlay)}<c:marker val="1"/>${axIds}</c:lineChart>` : ''}${catAx('b', ax.c && ax.c.rev)}${valAx('l', AX2, AX1, true, c.kind === 'colPct' ? '0%' : null, ax.v)}`;
       }
     }
     const tsz = v2 ? (c.titleTx && c.titleTx.sz) || (c.fsz || 10) * 1.2 : (c.fsz || 12) * 1.4;
     const tb = v2 && c.titleTx && c.titleTx.b === false ? 0 : 1;
     const tcol = v2 && c.titleTx && c.titleTx.color ? `<a:solidFill>${clr(c.titleTx.color, null, design)}</a:solidFill>` : '';
     const titleLines = String(c.title || '').split('\n');
-    const title = c.title ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/>${titleLines.map((t) => `<a:p><a:pPr><a:defRPr sz="${Math.round(tsz * 100)}" b="${tb}"/></a:pPr><a:r><a:rPr lang="en-US" sz="${Math.round(tsz * 100)}" b="${tb}"${tcol ? `>${tcol}</a:rPr>` : '/>'}<a:t>${X(t)}</a:t></a:r></a:p>`).join('')}</c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>` : '<c:autoTitleDeleted val="1"/>';
-    const legend = c.legend && c.legend !== 'none' ? `<c:legend><c:legendPos val="${c.legend}"/><c:overlay val="0"/>${v2 ? txPrXML(c.legendTx) : ''}</c:legend>` : '';
+    const title = c.title ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/>${titleLines.map((t) => `<a:p><a:pPr><a:defRPr sz="${Math.round(tsz * 100)}" b="${X(tb)}"/></a:pPr><a:r><a:rPr lang="en-US" sz="${Math.round(tsz * 100)}" b="${X(tb)}"${tcol ? `>${tcol}</a:rPr>` : '/>'}<a:t>${X(t)}</a:t></a:r></a:p>`).join('')}</c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>` : '<c:autoTitleDeleted val="1"/>';
+    const legend = c.legend && c.legend !== 'none' ? `<c:legend><c:legendPos val="${X(c.legend)}"/><c:overlay val="0"/>${v2 ? txPrXML(c.legendTx) : ''}</c:legend>` : '';
     const area = v2 ? `<c:spPr>${c.bg ? fillXML(c.bg, nctx, design) : '<a:noFill/>'}${c.border ? lineXML(Object.assign({ c: '#868686', w: 0.75 }, c.border), design) : '<a:ln><a:noFill/></a:ln>'}</c:spPr>` : '';
     const tcolor = v2 && c.textColor ? `<a:solidFill>${clr(c.textColor, null, design)}</a:solidFill>` : '';
     return HEAD + `<c:chartSpace xmlns:c="${NS_C}" xmlns:a="${NS_A}" xmlns:r="${NS_R}"><c:date1904 val="0"/><c:lang val="en-US"/><c:roundedCorners val="0"/><c:chart>${title}<c:plotArea><c:layout/>${plot}</c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>${area}<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${Math.round((c.fsz || 12) * 100)}">${tcolor}<a:latin typeface="${X(font)}"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr></c:chartSpace>`;
@@ -585,28 +586,28 @@
           return effectXML(a, ctx, nid, gi, a === sub[0] && sub === g.subs[0] ? (g.click ? 'clickEffect' : a.start === 'with' ? 'withEffect' : 'afterEffect') : a.start === 'after' ? 'afterEffect' : 'withEffect');
         }).join('');
         t = end;
-        return `<p:par><p:cTn id="${nid()}" fill="hold"><p:stCondLst><p:cond delay="${Math.round(start)}"/></p:stCondLst><p:childTnLst>${effs}</p:childTnLst></p:cTn></p:par>`;
+        return `<p:par><p:cTn id="${X(nid())}" fill="hold"><p:stCondLst><p:cond delay="${Math.round(start)}"/></p:stCondLst><p:childTnLst>${effs}</p:childTnLst></p:cTn></p:par>`;
       }).join('');
-      const cond = g.click ? '<p:cond delay="indefinite"/>' : '<p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="' + (ctx.timingMainId || 2) + '"/></p:cond>';
-      return `<p:par><p:cTn id="${nid()}" fill="hold"><p:stCondLst>${cond}</p:stCondLst><p:childTnLst>${subPars}</p:childTnLst></p:cTn></p:par>`;
+      const cond = g.click ? '<p:cond delay="indefinite"/>' : '<p:cond delay="indefinite"/><p:cond evt="onBegin" delay="0"><p:tn val="' + (X(ctx.timingMainId || 2)) + '"/></p:cond>';
+      return `<p:par><p:cTn id="${X(nid())}" fill="hold"><p:stCondLst>${cond}</p:stCondLst><p:childTnLst>${subPars}</p:childTnLst></p:cTn></p:par>`;
     }).join('');
     const bldXML = Array.from(bld.values()).map((b) => {
       const sh = ctx.findShape(b.sid);
       const isText = sh && sh.tx && !L.txt.isEmpty(sh.tx);
       if (!isText) return '';
-      return `<p:bldP spid="${ctx.idOf(b.sid)}" grpId="${b.grpId}"${b.para ? ' build="p"' : ''}${sh.fill && sh.fill.t !== 'none' ? ' animBg="1"' : ''}/>`;
+      return `<p:bldP spid="${X(ctx.idOf(b.sid))}" grpId="${X(b.grpId)}"${b.para ? ' build="p"' : ''}${sh.fill && sh.fill.t !== 'none' ? ' animBg="1"' : ''}/>`;
     }).join('');
-    return `<p:timing><p:tnLst><p:par><p:cTn id="${ctx.timingRootId || 1}" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="${ctx.timingMainId || 2}" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${clickPars}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst>${bldXML ? `<p:bldLst>${bldXML}</p:bldLst>` : ''}</p:timing>`;
+    return `<p:timing><p:tnLst><p:par><p:cTn id="${X(ctx.timingRootId || 1)}" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst><p:seq concurrent="1" nextAc="seek"><p:cTn id="${X(ctx.timingMainId || 2)}" dur="indefinite" nodeType="mainSeq"><p:childTnLst>${clickPars}</p:childTnLst></p:cTn><p:prevCondLst><p:cond evt="onPrev" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:prevCondLst><p:nextCondLst><p:cond evt="onNext" delay="0"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:nextCondLst></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst>${bldXML ? `<p:bldLst>${bldXML}</p:bldLst>` : ''}</p:timing>`;
   }
   function effectXML(a, ctx, nid, grpId, nodeType) {
     const spid = ctx.idOf(a.sid);
-    const tgt = a.para != null ? `<p:tgtEl><p:spTgt spid="${spid}"><p:txEl><p:pRg st="${a.para}" end="${a.para}"/></p:txEl></p:spTgt></p:tgtEl>` : `<p:tgtEl><p:spTgt spid="${spid}"/></p:tgtEl>`;
+    const tgt = a.para != null ? `<p:tgtEl><p:spTgt spid="${X(spid)}"><p:txEl><p:pRg st="${X(a.para)}" end="${X(a.para)}"/></p:txEl></p:spTgt></p:tgtEl>` : `<p:tgtEl><p:spTgt spid="${X(spid)}"/></p:tgtEl>`;
     const dur = Math.max(1, Math.round(a.dur || 500));
     const info = (L.anim && L.anim.info(a.cls, a.eff)) || { id: 10, filter: 'fade' };
     const sub = L.anim ? L.anim.subtype(a) : 0;
-    const vis = (val, delay) => `<p:set><p:cBhvr><p:cTn id="${nid()}" dur="1" fill="hold"><p:stCondLst><p:cond delay="${delay || 0}"/></p:stCondLst></p:cTn>${tgt}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="${val}"/></p:to></p:set>`;
-    const fx = (trans, filter) => `<p:animEffect transition="${trans}" filter="${filter}"><p:cBhvr><p:cTn id="${nid()}" dur="${dur}"/>${tgt}</p:cBhvr></p:animEffect>`;
-    const anim = (attr, from, to, d) => `<p:anim calcmode="lin" valueType="num"><p:cBhvr additive="base"><p:cTn id="${nid()}" dur="${d || dur}" fill="hold"/>${tgt}<p:attrNameLst><p:attrName>${attr}</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="${from}"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="${to}"/></p:val></p:tav></p:tavLst></p:anim>`;
+    const vis = (val, delay) => `<p:set><p:cBhvr><p:cTn id="${X(nid())}" dur="1" fill="hold"><p:stCondLst><p:cond delay="${X(delay || 0)}"/></p:stCondLst></p:cTn>${tgt}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="${X(val)}"/></p:to></p:set>`;
+    const fx = (trans, filter) => `<p:animEffect transition="${X(trans)}" filter="${X(filter)}"><p:cBhvr><p:cTn id="${X(nid())}" dur="${X(dur)}"/>${tgt}</p:cBhvr></p:animEffect>`;
+    const anim = (attr, from, to, d) => `<p:anim calcmode="lin" valueType="num"><p:cBhvr additive="base"><p:cTn id="${X(nid())}" dur="${X(d || dur)}" fill="hold"/>${tgt}<p:attrNameLst><p:attrName>${attr}</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="${X(from)}"/></p:val></p:tav><p:tav tm="100000"><p:val><p:strVal val="${X(to)}"/></p:val></p:tav></p:tavLst></p:anim>`;
     let kids = '';
     const filt = L.anim ? L.anim.filter(a) : 'fade';
     const off = L.anim ? L.anim.flyFrom(a.dir) : { x: '0-#ppt_w/2', y: '#ppt_y' };
@@ -619,7 +620,7 @@
         case 'ascend': kids += fx('in', 'fade') + anim('ppt_y', '#ppt_y+.1', '#ppt_y'); break;
         case 'descend': kids += fx('in', 'fade') + anim('ppt_y', '#ppt_y-.1', '#ppt_y'); break;
         case 'expand': kids += fx('in', 'fade') + anim('ppt_w', '0.7*#ppt_w', '#ppt_w'); break;
-        case 'spinner': kids += fx('in', 'fade') + anim('ppt_w', '0', '#ppt_w') + anim('ppt_h', '0', '#ppt_h') + `<p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="${nid()}" dur="${dur}" fill="hold"/>${tgt}<p:attrNameLst><p:attrName>style.rotation</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:fltVal val="360"/></p:val></p:tav><p:tav tm="100000"><p:val><p:fltVal val="0"/></p:val></p:tav></p:tavLst></p:anim>`; break;
+        case 'spinner': kids += fx('in', 'fade') + anim('ppt_w', '0', '#ppt_w') + anim('ppt_h', '0', '#ppt_h') + `<p:anim calcmode="lin" valueType="num"><p:cBhvr><p:cTn id="${X(nid())}" dur="${X(dur)}" fill="hold"/>${tgt}<p:attrNameLst><p:attrName>style.rotation</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:fltVal val="360"/></p:val></p:tav><p:tav tm="100000"><p:val><p:fltVal val="0"/></p:val></p:tav></p:tavLst></p:anim>`; break;
         default: kids += fx('in', filt);
       }
     } else if (a.cls === 'exit') {
@@ -632,40 +633,40 @@
     } else if (a.cls === 'emph') {
       const rep = a.repeat > 1 ? ` repeatCount="${a.repeat * 1000}"` : '';
       switch (a.eff) {
-        case 'spin': kids = `<p:animRot by="${Math.round((a.amount || 360) * 60000)}"><p:cBhvr><p:cTn id="${nid()}" dur="${dur}" fill="hold"${rep}/>${tgt}<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`; break;
-        case 'transparency': kids = `<p:set><p:cBhvr><p:cTn id="${nid()}" dur="${dur}" fill="hold"${rep}/>${tgt}<p:attrNameLst><p:attrName>style.opacity</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="0.5"/></p:to></p:set>`; break;
+        case 'spin': kids = `<p:animRot by="${Math.round((a.amount || 360) * 60000)}"><p:cBhvr><p:cTn id="${X(nid())}" dur="${X(dur)}" fill="hold"${rep}/>${tgt}<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`; break;
+        case 'transparency': kids = `<p:set><p:cBhvr><p:cTn id="${X(nid())}" dur="${X(dur)}" fill="hold"${rep}/>${tgt}<p:attrNameLst><p:attrName>style.opacity</p:attrName></p:attrNameLst></p:cBhvr><p:to><p:strVal val="0.5"/></p:to></p:set>`; break;
         case 'teeter': {
           const seg = Math.max(1, Math.round(dur / 5));
-          kids = [120000, -240000, 240000, -240000, 120000].map((by, i) => `<p:animRot by="${by}"><p:cBhvr><p:cTn id="${nid()}" dur="${seg}" fill="hold"><p:stCondLst><p:cond delay="${i * seg}"/></p:stCondLst></p:cTn>${tgt}<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`).join('');
+          kids = [120000, -240000, 240000, -240000, 120000].map((by, i) => `<p:animRot by="${X(by)}"><p:cBhvr><p:cTn id="${X(nid())}" dur="${X(seg)}" fill="hold"><p:stCondLst><p:cond delay="${i * seg}"/></p:stCondLst></p:cTn>${tgt}<p:attrNameLst><p:attrName>r</p:attrName></p:attrNameLst></p:cBhvr></p:animRot>`).join('');
           break;
         }
-        case 'blink': kids = `<p:anim calcmode="discrete" valueType="str"><p:cBhvr override="childStyle"><p:cTn id="${nid()}" dur="${dur}" fill="hold"${rep}/>${tgt}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="hidden"/></p:val></p:tav><p:tav tm="50000"><p:val><p:strVal val="visible"/></p:val></p:tav></p:tavLst></p:anim>`; break;
-        default: kids = `<p:animScale><p:cBhvr><p:cTn id="${nid()}" dur="${dur}" fill="hold"${rep}/>${tgt}</p:cBhvr><p:by x="${Math.round((a.amount || 150) * 1000)}" y="${Math.round((a.amount || 150) * 1000)}"/></p:animScale>`;
+        case 'blink': kids = `<p:anim calcmode="discrete" valueType="str"><p:cBhvr override="childStyle"><p:cTn id="${X(nid())}" dur="${X(dur)}" fill="hold"${rep}/>${tgt}<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cBhvr><p:tavLst><p:tav tm="0"><p:val><p:strVal val="hidden"/></p:val></p:tav><p:tav tm="50000"><p:val><p:strVal val="visible"/></p:val></p:tav></p:tavLst></p:anim>`; break;
+        default: kids = `<p:animScale><p:cBhvr><p:cTn id="${X(nid())}" dur="${X(dur)}" fill="hold"${rep}/>${tgt}</p:cBhvr><p:by x="${Math.round((a.amount || 150) * 1000)}" y="${Math.round((a.amount || 150) * 1000)}"/></p:animScale>`;
       }
     } else if (a.cls === 'path') {
       const p = L.anim ? L.anim.pathString(a) : 'M 0 0 L 0.25 0 E';
-      kids = `<p:animMotion origin="layout" path="${p}" pathEditMode="relative" ptsTypes=""><p:cBhvr><p:cTn id="${nid()}" dur="${dur}" fill="hold"/>${tgt}<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>`;
+      kids = `<p:animMotion origin="layout" path="${X(p)}" pathEditMode="relative" ptsTypes=""><p:cBhvr><p:cTn id="${X(nid())}" dur="${X(dur)}" fill="hold"/>${tgt}<p:attrNameLst><p:attrName>ppt_x</p:attrName><p:attrName>ppt_y</p:attrName></p:attrNameLst></p:cBhvr></p:animMotion>`;
     }
     const cls = a.cls === 'path' ? 'path' : a.cls;
-    return `<p:par><p:cTn id="${nid()}" presetID="${info.id}" presetClass="${cls}" presetSubtype="${sub}" fill="hold"${a.cls !== 'path' ? ` grpId="${grpId}"` : ''} nodeType="${nodeType}"><p:stCondLst><p:cond delay="${Math.round(a.delay || 0)}"/></p:stCondLst><p:childTnLst>${kids}</p:childTnLst></p:cTn></p:par>`;
+    return `<p:par><p:cTn id="${X(nid())}" presetID="${X(info.id)}" presetClass="${X(cls)}" presetSubtype="${X(sub)}" fill="hold"${a.cls !== 'path' ? ` grpId="${X(grpId)}"` : ''} nodeType="${X(nodeType)}"><p:stCondLst><p:cond delay="${Math.round(a.delay || 0)}"/></p:stCondLst><p:childTnLst>${kids}</p:childTnLst></p:cTn></p:par>`;
   }
 
   /* ---------- transitions ---------- */
   function transitionXML(tr) {
     if (!tr || (tr.type === 'none' && tr.click !== false && !tr.after)) return '';
-    const a = [`spd="${tr.spd || 'fast'}"`];
+    const a = [`spd="${X(tr.spd || 'fast')}"`];
     if (tr.click === false) a.push('advClick="0"');
     if (tr.after != null && tr.after !== '') a.push(`advTm="${Math.round(tr.after)}"`);
     let el = '';
     switch (tr.type) {
       case 'none': el = ''; break;
-      case 'blinds': case 'checker': case 'randomBar': case 'comb': el = `<p:${tr.type} dir="${tr.dir || 'horz'}"/>`; break;
-      case 'cover': case 'pull': el = `<p:${tr.type} dir="${tr.dir || 'l'}"/>`; break;
-      case 'push': case 'wipe': el = `<p:${tr.type} dir="${tr.dir || 'l'}"/>`; break;
-      case 'split': el = `<p:split orient="${tr.orient || 'horz'}" dir="${tr.dir || 'out'}"/>`; break;
-      case 'strips': el = `<p:strips dir="${tr.dir || 'lu'}"/>`; break;
-      case 'wheel': el = `<p:wheel spokes="${tr.spokes || 4}"/>`; break;
-      case 'zoom': el = `<p:zoom dir="${tr.dir || 'in'}"/>`; break;
+      case 'blinds': case 'checker': case 'randomBar': case 'comb': el = `<p:${tr.type} dir="${X(tr.dir || 'horz')}"/>`; break;
+      case 'cover': case 'pull': el = `<p:${tr.type} dir="${X(tr.dir || 'l')}"/>`; break;
+      case 'push': case 'wipe': el = `<p:${tr.type} dir="${X(tr.dir || 'l')}"/>`; break;
+      case 'split': el = `<p:split orient="${X(tr.orient || 'horz')}" dir="${X(tr.dir || 'out')}"/>`; break;
+      case 'strips': el = `<p:strips dir="${X(tr.dir || 'lu')}"/>`; break;
+      case 'wheel': el = `<p:wheel spokes="${X(tr.spokes || 4)}"/>`; break;
+      case 'zoom': el = `<p:zoom dir="${X(tr.dir || 'in')}"/>`; break;
       case 'cut': el = tr.thruBlk ? '<p:cut thruBlk="1"/>' : '<p:cut/>'; break;
       case 'fade': el = tr.thruBlk ? '<p:fade thruBlk="1"/>' : '<p:fade/>'; break;
       case 'circle': case 'diamond': case 'dissolve': case 'newsflash': case 'plus': case 'random': case 'wedge': el = `<p:${tr.type}/>`; break;
@@ -677,15 +678,15 @@
   /* ---------- masters, layouts, theme ---------- */
   function themeXML(d, name) {
     const c = d.colors;
-    const sc = (k) => `<a:${k}><a:srgbClr val="${(c[k] || '#000000').replace('#', '').toUpperCase()}"/></a:${k}>`;
+    const sc = (k) => `<a:${k}><a:srgbClr val="${X((c[k] || '#000000').replace('#', '').toUpperCase())}"/></a:${k}>`;
     /* the East Asian font as the theme's font for the script of the presentation's language, as PowerPoint writes it */
     const script = /^ja/i.test(textLang) ? 'Jpan' : /^ko/i.test(textLang) ? 'Hang' : /^zh-(cn|sg)/i.test(textLang) ? 'Hans' : /^zh/i.test(textLang) ? 'Hant' : null;
-    const fnt = (f, ea) => `<a:latin typeface="${X(f)}"/><a:ea typeface=""/><a:cs typeface=""/>` + (script && ea ? `<a:font script="${script}" typeface="${X(ea)}"/>` : '');
+    const fnt = (f, ea) => `<a:latin typeface="${X(f)}"/><a:ea typeface="${X(!script && ea || '')}"/><a:cs typeface=""/>` + (script && ea ? `<a:font script="${X(script)}" typeface="${X(ea)}"/>` : '');
     const ph = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
-    const ln = (w) => `<a:ln w="${w}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
+    const ln = (w) => `<a:ln w="${X(w)}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
     /* the style matrix of L.model.FMT */
     const FMT = L.model.FMT;
-    const fills = FMT.fills.map((g) => (!g ? ph : `<a:gradFill rotWithShape="1"><a:gsLst>${g.map(([p, mods]) => `<a:gs pos="${Math.round(p * 100000)}"><a:schemeClr val="phClr">${mods.map(([n, v]) => `<a:${n} val="${v}"/>`).join('')}</a:schemeClr></a:gs>`).join('')}</a:gsLst><a:lin ang="5400000" scaled="0"/></a:gradFill>`)).join('');
+    const fills = FMT.fills.map((g) => (!g ? ph : `<a:gradFill rotWithShape="1"><a:gsLst>${g.map(([p, mods]) => `<a:gs pos="${Math.round(p * 100000)}"><a:schemeClr val="phClr">${mods.map(([n, v]) => `<a:${n} val="${X(v)}"/>`).join('')}</a:schemeClr></a:gs>`).join('')}</a:gsLst><a:lin ang="5400000" scaled="0"/></a:gradFill>`)).join('');
     const effects = FMT.effects.map((e) => `<a:effectStyle><a:effectLst><a:outerShdw blurRad="${emu(e.blur)}" dist="${emu(e.dist)}" dir="5400000" algn="ctr" rotWithShape="0"><a:srgbClr val="000000"><a:alpha val="${Math.round(e.a * 100000)}"/></a:srgbClr></a:outerShdw></a:effectLst></a:effectStyle>`).join('');
     return HEAD + `<a:theme xmlns:a="${NS_A}" name="${X(name || d.name)}"><a:themeElements><a:clrScheme name="${X(d.name)}">${['dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'].map(sc).join('')}</a:clrScheme>` +
       `<a:fontScheme name="${X(d.name)}"><a:majorFont>${fnt(d.fonts.major || 'Arial', d.fonts.majorEA)}</a:majorFont><a:minorFont>${fnt(d.fonts.minor || 'Arial', d.fonts.minorEA)}</a:minorFont></a:fontScheme>` +
@@ -705,7 +706,7 @@
     }).join('');
   }
   function placeholderSp(id, name, ph, r, tx, ctx, d) {
-    return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${X(name)}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>${phXML(ph)}</p:nvSpPr><p:spPr>${xfrm(r)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>${txBodyXML(tx, ctx, d)}</p:sp>`;
+    return `<p:sp><p:nvSpPr><p:cNvPr id="${X(id)}" name="${X(name)}"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr>${phXML(ph)}</p:nvSpPr><p:spPr>${xfrm(r)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>${txBodyXML(tx, ctx, d)}</p:sp>`;
   }
   function masterXML(d, ctx, layoutIds) {
     let id = 1;
@@ -723,7 +724,7 @@
     const tStyle = levelsXML([L.deepMerge(L.model.DEFAULT_TX.title[0], d.tx.title[0])], ctx, d);
     const bStyle = levelsXML(L.model.DEFAULT_TX.body.map((lv, i) => L.deepMerge(lv, d.tx.body[i])), ctx, d);
     const oStyle = levelsXML(d.tx.other || L.model.DEFAULT_TX.other, ctx, d);
-    const lids = layoutIds.map((l) => `<p:sldLayoutId id="${l.id}" r:id="${l.rid}"/>`).join('');
+    const lids = layoutIds.map((l) => `<p:sldLayoutId id="${X(l.id)}" r:id="${X(l.rid)}"/>`).join('');
     return HEAD + `<p:sldMaster ${NSDECL}><p:cSld>${bgXML(d.bg || { t: 'solid', c: 'bg1' }, ctx, d)}<p:spTree>${GRP}${deco}${tp}${bp}${dt}${ft}${sn}</p:spTree></p:cSld>${CLRMAP}<p:sldLayoutIdLst>${lids}</p:sldLayoutIdLst><p:txStyles><p:titleStyle>${tStyle}</p:titleStyle><p:bodyStyle>${bStyle}</p:bodyStyle><p:otherStyle>${oStyle}</p:otherStyle></p:txStyles></p:sldMaster>`;
   }
   function layoutXML(d, key, lkey, ctx) {
@@ -743,7 +744,7 @@
       return placeholderSp(nid(), sh.name || 'Placeholder ' + (i + 1), sh.ph, fr, sh.tx, ctx, d);
     }).join('');
     const footer = ['dt', 'ftr', 'sldNum'].map((t, i) => placeholderSp(nid(), ['Date Placeholder', 'Footer Placeholder', 'Slide Number Placeholder'][i] + ' ' + (frames.length + i + 1), { type: t, idx: 10 + i }, d.ph[t], L.txt.body([{ lvl: 0, pp: {}, rs: t === 'sldNum' ? [{ t: '‹#›', fld: 'slidenum' }] : [] }]), ctx, d)).join('');
-    return HEAD + `<p:sldLayout ${NSDECL} type="${info.ox}" preserve="1"${showMaster ? '' : ' showMasterSp="0"'}><p:cSld name="${X(lkey && d.layoutNames && d.layoutNames[lkey] ? d.layoutNames[lkey] : info.name)}">${bg}<p:spTree>${GRP}${deco}${phs}${footer}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`;
+    return HEAD + `<p:sldLayout ${NSDECL} type="${X(info.ox)}" preserve="1"${showMaster ? '' : ' showMasterSp="0"'}><p:cSld name="${X(lkey && d.layoutNames && d.layoutNames[lkey] ? d.layoutNames[lkey] : info.name)}">${bg}<p:spTree>${GRP}${deco}${phs}${footer}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`;
   }
 
   /* ---------- notes ---------- */
@@ -755,8 +756,43 @@
     void W; void H;
     return HEAD + `<p:notesMaster ${NSDECL}><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>${GRP}${img}${body}</p:spTree></p:cSld>${CLRMAP}<p:notesStyle>${lvl}</p:notesStyle></p:notesMaster>`;
   }
-  function notesXML(pres, text) {
-    const paras = String(text).split('\n').map((t) => (t ? `<a:p><a:r><a:rPr lang="${X(textLang)}" dirty="0"/><a:t>${X(t)}</a:t></a:r></a:p>` : `<a:p><a:endParaRPr lang="${X(textLang)}" dirty="0"/></a:p>`)).join('');
+  // The original notes page owns its slide image, page furniture and relationships.
+  // Replace only the paragraphs of its body placeholder. Unedited paragraphs retain
+  // their complete XML, including paragraph defaults and fields with their Office IDs.
+  function editedNotesXML(pkg, slide, ctx, design) {
+    const source = slide.keep.notes.part, xml = pkg.text(source), root = K.parse(xml);
+    const shapes = Array.from(root.getElementsByTagNameNS('*', 'sp'));
+    const body = shapes.find(sp => {
+      const ph = sp.getElementsByTagNameNS('*', 'ph')[0];
+      return ph && (ph.getAttribute('type') === 'body' || (ph.getAttribute('type') || 'obj') === 'obj' && ph.getAttribute('idx') === '1');
+    });
+    const tx = body && Array.from(body.children).find(el => el.localName === 'txBody');
+    const paras = tx ? Array.from(tx.children).filter(el => el.localName === 'p') : [];
+    const text = slide.notesTx.ps.map(p => {
+      if (paras[p.noteIndex] && p.noteText === L.txt.paraText(p)) return K.raw(paras[p.noteIndex]);
+      return parasXML([p], ctx, design).replace('<a:p>', '<a:p ' + NSDECL + '>');
+    }).join('');
+    if (!paras.length) {
+      const tree = root.getElementsByTagNameNS('*', 'spTree')[0], parent = tx || body || tree;
+      if (!parent) return null;
+      let extra = text;
+      if (!tx) extra = '<p:txBody ' + NSDECL + '><a:bodyPr/><a:lstStyle/>' + text + '</p:txBody>';
+      if (!body) {
+        const ids = new Set(Array.from(tree.getElementsByTagNameNS('*', 'cNvPr'), e => +e.getAttribute('id')));
+        let id = 1; while (ids.has(id)) id++;
+        extra = '<p:sp ' + NSDECL + '><p:nvSpPr><p:cNvPr id="' + X(id) + '" name="Notes Placeholder"/><p:cNvSpPr/><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/>' + extra + '</p:sp>';
+      }
+      const pos = L.xmlTree.source.get(parent);
+      const ext = Array.from(parent.children).find(e => e.localName === 'extLst');
+      if (xml[pos.openEnd - 2] === '/') return K.patch(xml, [{ start: pos.openEnd - 2, end: pos.openEnd, value: '>' + extra + '</' + parent.nodeName + '>' }]);
+      const at = ext ? L.xmlTree.source.get(ext).start : xml.lastIndexOf('</', pos.end - 1);
+      return K.patch(xml, [{ start: at, end: at, value: extra }]);
+    }
+    const changes = paras.map((p, i) => ({ ...L.xmlTree.source.get(p), value: i ? '' : text }));
+    return K.patch(xml, changes);
+  }
+  function notesXML(pres, text, rich) {
+    const paras = rich || String(text).split('\n').map((t) => (t ? `<a:p><a:r><a:rPr lang="${X(textLang)}" dirty="0"/><a:t>${X(t)}</a:t></a:r></a:p>` : `<a:p><a:endParaRPr lang="${X(textLang)}" dirty="0"/></a:p>`)).join('');
     return HEAD + `<p:notes ${NSDECL}><p:cSld><p:spTree>${GRP}<p:sp><p:nvSpPr><p:cNvPr id="2" name="Slide Image Placeholder 1"/><p:cNvSpPr><a:spLocks noGrp="1" noRot="1" noChangeAspect="1"/></p:cNvSpPr><p:nvPr><p:ph type="sldImg"/></p:nvPr></p:nvSpPr><p:spPr/></p:sp><p:sp><p:nvSpPr><p:cNvPr id="3" name="Notes Placeholder 2"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:lstStyle/>${paras || '<a:p><a:endParaRPr lang="en-US"/></a:p>'}</p:txBody></p:sp></p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:notes>`;
   }
 
@@ -784,7 +820,7 @@
   /* ---------- main ---------- */
   async function write(pres, opts) {
     opts = opts || {};
-    const format = K.format(pres, opts.format, 'pptx'), pack = L.preserve.begin(pres, format), writer = pack.writer;
+    const format = K.format(pres, opts.format, 'pptx'), pack = K.begin(pres, format, L.preserve.ownership(pres)), writer = pack.writer;
     textLang = pres.lang || 'en-US';
     const freshName = (dir, base, ext) => pack.use(writer.name(dir, base, ext));
     const files = [];
@@ -874,13 +910,17 @@
 
     /* masters & layouts */
     const masterIdList = [];
-    const layoutPartOf = new Map(); /* designId|layoutKey|lkey -> layout file number */
-    let layoutN = 0;
-    const masterN = new Map();
+    const layoutPartOf = new Map(); /* designId|layoutKey|lkey -> saved layout part */
+    // Applying a design keeps the old masters and layouts in the library. Allocate
+    // the new parts alongside them, including when the originals use nonstandard names.
+    const designPart = (dir, stem, source, mode) => {
+      if (!source || !pres.pkg?.has(source)) return freshName(dir, stem, 'xml');
+      pack.bind(source, source, mode);
+      return source;
+    };
     let firstTheme = null;
     designIds.forEach((did, mi) => {
       const d = pres.designs[did] || L.model.buildDesign('default', pres.W, pres.H);
-      const mNum = mi + 1;
       if (d.keep?.master) {
         try {
           const kept = L.designs.write(d, pres, pack, {
@@ -907,7 +947,7 @@
             if (!mi) firstTheme = kept.theme;
             masterIdList.push({ id: kept.id, rid: writer.rels(presRels.owner).add(RT('slideMaster'), K.relative(presRels.owner, kept.part), false, kept.rid) });
             for (const [key, part] of kept.layouts) layoutPartOf.set(did + '|' + key, { part });
-            masterN.set(did, mNum); return;
+            return;
           }
         } catch (error) {
           if (error.code !== 'OOXML_DESIGN_DEPENDENCY') throw error;
@@ -919,54 +959,53 @@
       if (original && used.every(key => d.keep.layouts[key])) {
         try {
           const part = writer.carry(pres.pkg, d.keep.part);
-          pack.bind(`ppt/slideMasters/slideMaster${mNum}.xml`, d.keep.part, 'opaque');
-          pack.bind(`ppt/theme/theme${mNum}.xml`, d.keep.theme, 'opaque');
+          pack.bind(d.keep.part, d.keep.part, 'opaque');
+          if (d.keep.theme) {
+            pack.bind(d.keep.theme, d.keep.theme, 'opaque');
+            if (!mi) firstTheme = writer.target(pres.pkg, d.keep.theme);
+          }
           const dep = pres.pkg.rels(pres.pkg.main).find(r => r.part === d.keep.part && K.relationshipType(r.type) === RT('slideMaster'));
           const id = Array.from(pres.pkg.xml(pres.pkg.main).getElementsByTagName('*')).find(e => e.localName === 'sldMasterId' && Array.from(e.attributes).some(a => a.localName === 'id' && a.namespaceURI?.includes('relationships') && a.value === dep?.id))?.getAttribute('id');
           const rid = writer.rels(presRels.owner).add(dep?.type || RT('slideMaster'), K.relative(presRels.owner, part), false, dep?.id);
           masterIdList.push({ id: id || writer.ids.fresh('presentation', 'sldMasterId'), rid });
           for (const key of used) layoutPartOf.set(did + '|' + key, { original: d.keep.layouts[key] });
-          masterN.set(did, mNum);
           return;
         } catch (error) {
           writer.loss({ id: 'design:' + d.keep.part, what: 'The design was converted because its original dependencies are incomplete: ' + error.message, where: d.keep.part, action: 'conversion' });
         }
       }
-      pack.bind(`ppt/slideMasters/slideMaster${mNum}.xml`, d.keep?.part);
-      pack.bind(`ppt/theme/theme${mNum}.xml`, d.keep?.theme, d.keep?.themeValues === JSON.stringify([d.colors, d.fonts]) ? 'opaque' : 'regenerated');
-      const mRels = pack.rels(`ppt/slideMasters/slideMaster${mNum}.xml`);
-      masterN.set(did, mNum);
+      const masterPart = designPart('ppt/slideMasters', 'slideMaster', d.keep?.part);
+      const themePart = designPart('ppt/theme', 'theme', d.keep?.theme, d.keep?.themeValues === JSON.stringify([d.colors, d.fonts]) ? 'opaque' : 'regenerated');
+      if (!mi) firstTheme = pack.part(themePart);
+      const mRels = pack.rels(masterPart);
       const mid = writer.ids.fresh('presentation', 'sldMasterId');
       const keys = new Set(['title', 'text', 'blank', 'titleOnly', 'content']);
       for (const s of allSlides) if (s.design === did) keys.add(s.layout + (s.lkey ? '|' + s.lkey : ''));
       const layoutIds = [];
       for (const k of keys) {
         const [key, lkey] = k.split('|');
-        const n = ++layoutN;
-        layoutPartOf.set(did + '|' + k, n);
-        pack.bind(`ppt/slideLayouts/slideLayout${n}.xml`, d.keep?.layouts?.[k]);
-        const lRels = pack.rels(`ppt/slideLayouts/slideLayout${n}.xml`);
-        lRels.add(RT('slideMaster'), `../slideMasters/slideMaster${mNum}.xml`);
-        const lctx = { rels: lRels, media: mediaSync(lRels), slideIndex, nextId: null, idOf: () => null, fieldId: fieldIds(`ppt/slideLayouts/slideLayout${n}.xml`) };
-        add(`ppt/slideLayouts/slideLayout${n}.xml`, layoutXML(d, key, lkey, lctx));
-        add(`ppt/slideLayouts/_rels/slideLayout${n}.xml.rels`, lRels.xml());
-        overrides.push([`/ppt/slideLayouts/slideLayout${n}.xml`, CT.layout]);
-        const rid = mRels.add(RT('slideLayout'), `../slideLayouts/slideLayout${n}.xml`);
+        const layoutPart = designPart('ppt/slideLayouts', 'slideLayout', d.keep?.layouts?.[k]);
+        layoutPartOf.set(did + '|' + k, { base: layoutPart });
+        const lRels = pack.rels(layoutPart);
+        lRels.add(RT('slideMaster'), K.relative(layoutPart, masterPart));
+        const lctx = { rels: lRels, media: mediaSync(lRels), slideIndex, nextId: null, idOf: () => null, fieldId: fieldIds(layoutPart) };
+        add(layoutPart, layoutXML(d, key, lkey, lctx));
+        add(K.relsPath(layoutPart), lRels.xml());
+        overrides.push(['/' + layoutPart, CT.layout]);
+        const rid = mRels.add(RT('slideLayout'), K.relative(masterPart, layoutPart));
         layoutIds.push({ id: writer.ids.fresh('presentation', 'sldLayoutId'), rid });
       }
-      const themeN = mNum;
-      mRels.add(RT('theme'), `../theme/theme${themeN}.xml`);
-      add(`ppt/theme/theme${themeN}.xml`, themeXML(d, d.name));
-      overrides.push([`/ppt/theme/theme${themeN}.xml`, CT.theme]);
-      const mctx = { rels: mRels, media: mediaSync(mRels), slideIndex, nextId: null, idOf: () => null, fieldId: fieldIds(`ppt/slideMasters/slideMaster${mNum}.xml`) };
-      add(`ppt/slideMasters/slideMaster${mNum}.xml`, masterXML(d, mctx, layoutIds));
-      add(`ppt/slideMasters/_rels/slideMaster${mNum}.xml.rels`, mRels.xml());
-      overrides.push([`/ppt/slideMasters/slideMaster${mNum}.xml`, CT.master]);
-      masterIdList.push({ id: mid, rid: presRels.add(RT('slideMaster'), `slideMasters/slideMaster${mNum}.xml`) });
+      mRels.add(RT('theme'), K.relative(masterPart, themePart));
+      add(themePart, themeXML(d, d.name));
+      overrides.push(['/' + themePart, CT.theme]);
+      const mctx = { rels: mRels, media: mediaSync(mRels), slideIndex, nextId: null, idOf: () => null, fieldId: fieldIds(masterPart) };
+      add(masterPart, masterXML(d, mctx, layoutIds));
+      add(K.relsPath(masterPart), mRels.xml());
+      overrides.push(['/' + masterPart, CT.master]);
+      masterIdList.push({ id: mid, rid: presRels.add(RT('slideMaster'), K.relative(presRels.base, masterPart)) });
     });
 
     /* notes master */
-    const notesThemeN = designIds.length + 1;
     const sourceNotesMaster = pack.originals.get('ppt/notesMasters/notesMaster1.xml');
     let keptNotesMaster = false;
     if (sourceNotesMaster) {
@@ -974,13 +1013,14 @@
       catch (_) { /* The normal generated fallback below reports the conversion. */ }
     }
     if (!keptNotesMaster) {
-    add(`ppt/theme/theme${notesThemeN}.xml`, themeXML(pres.designs[designIds[0]] || L.model.buildDesign('default', pres.W, pres.H), 'Notes Theme'));
-    overrides.push([`/ppt/theme/theme${notesThemeN}.xml`, CT.theme]);
-    add('ppt/notesMasters/notesMaster1.xml', notesMasterXML(pres));
-    const nmRels = pack.rels('ppt/notesMasters/notesMaster1.xml');
-    nmRels.add(RT('theme'), `../theme/theme${notesThemeN}.xml`);
-    add('ppt/notesMasters/_rels/notesMaster1.xml.rels', nmRels.xml());
-    overrides.push(['/ppt/notesMasters/notesMaster1.xml', CT.notesMaster]);
+      const notesTheme = freshName('ppt/theme', 'theme', 'xml');
+      add(notesTheme, themeXML(pres.designs[designIds[0]] || L.model.buildDesign('default', pres.W, pres.H), 'Notes Theme'));
+      overrides.push(['/' + notesTheme, CT.theme]);
+      add('ppt/notesMasters/notesMaster1.xml', notesMasterXML(pres));
+      const nmRels = pack.rels('ppt/notesMasters/notesMaster1.xml');
+      nmRels.add(RT('theme'), K.relative(nmRels.base, notesTheme));
+      add('ppt/notesMasters/_rels/notesMaster1.xml.rels', nmRels.xml());
+      overrides.push(['/ppt/notesMasters/notesMaster1.xml', CT.notesMaster]);
     }
     const notesMasterRid = presRels.add(RT('notesMaster'), 'notesMasters/notesMaster1.xml');
 
@@ -996,14 +1036,14 @@
       const d = pres.designs[s.design] || pres.designs[designIds[0]];
       const sRels = pack.rels(part);
       const lk = s.design + '|' + s.layout + (s.lkey ? '|' + s.lkey : '');
-      const ln = layoutPartOf.get(lk) || layoutPartOf.get(designIds[0] + '|text') || 1;
+      const ln = layoutPartOf.get(lk) || layoutPartOf.get(s.design + '|text') || layoutPartOf.values().next().value;
       if (ln.part) {
         const dep = pres.pkg?.rels(s.keep?.part || '').find(r => r.part === ln.part && K.relationshipType(r.type) === RT('slideLayout'));
         writer.rels(sRels.owner).add(dep?.type || RT('slideLayout'), K.relative(sRels.owner, ln.part), false, dep?.id);
       } else if (ln.original) {
         const dep = pres.pkg.rels(s.keep?.part || '').find(r => r.part === ln.original && K.relationshipType(r.type) === RT('slideLayout'));
         writer.rels(sRels.owner).add(dep?.type || RT('slideLayout'), K.relative(sRels.owner, writer.target(pres.pkg, ln.original)), false, dep?.id);
-      } else sRels.add(RT('slideLayout'), K.relative(part, `ppt/slideLayouts/slideLayout${ln}.xml`));
+      } else sRels.add(RT('slideLayout'), K.relative(part, ln.base));
       let rootId = s.keep?.rootId || '1'; writer.ids.reserve(part, 'shape', rootId);
       // Some source decks reuse the structural spTree ID for an actual shape.
       // Keep the visible shape's identity (timing may target it) and repair the root.
@@ -1013,6 +1053,7 @@
       const idMap = new Map();
       const ctx = {
         writer, frames, part, place: L.t('Slide {0}', n), rels: sRels, media: mediaSync(sRels, part), svg: svgSync(sRels, part), slideIndex, fieldId: fieldIds(part),
+        layoutFrames: ln.base && L.model.layoutFrames(s.layout, d),
         slideTarget: index => K.relative(part, slideParts[index]),
         nextId: (mid) => {
           if (idMap.has(mid)) return idMap.get(mid);
@@ -1040,7 +1081,7 @@
           if (!r) return '';
           const id = ctx.nextId();
           const tx = L.txt.body([{ lvl: 0, pp: {}, rs: [run] }]);
-          return placeholderSp(id, name + ' ' + id, { type, idx: { dt: 10, ftr: 11, sldNum: 12 }[type] }, r, tx, ctx, d);
+          return placeholderSp(id, name + ' ' + id, { type, idx: { __proto__: null, dt: 10, ftr: 11, sldNum: 12 }[type] }, r, tx, ctx, d);
         };
         if (hf.dt && !has('dt')) tree += foot('dt', hf.dtAuto !== false ? { t: L.fmtDate(new Date(), hf.dtFmt || 'datetime1'), fld: hf.dtFmt || 'datetime1' } : { t: hf.dtText || '' }, 'Date Placeholder');
         if (hf.ftr && hf.ftrText && !has('ftr')) tree += foot('ftr', { t: hf.ftrText }, 'Footer Placeholder');
@@ -1051,23 +1092,43 @@
       const attrs = [];
       if (s.hidden) attrs.push('show="0"');
       if (s.hideMaster) attrs.push('showMasterSp="0"');
-      const xml = L.properties.finishSlide(s, ctx, HEAD + `<p:sld ${NSDECL}${attrs.length ? ' ' + attrs.join(' ') : ''}><p:cSld>${s.bg ? bgXML(s.bg, ctx, d) : ''}<p:spTree>${GRP.replace('id="1"', 'id="' + rootId + '"')}${tree}</p:spTree>${ctx.controls?.length ? '<p:controls>' + ctx.controls.join('') + '</p:controls>' : ''}${comments.creation}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${transition}${timing}${comments.ext}</p:sld>`);
+      const xml = L.properties.finishSlide(s, ctx, HEAD + `<p:sld ${NSDECL}${attrs.length ? ' ' + attrs.join(' ') : ''}><p:cSld>${s.bg ? bgXML(s.bg, ctx, d) : ''}<p:spTree>${GRP.replace('id="1"', 'id="' + X(rootId) + '"')}${tree}</p:spTree>${ctx.controls?.length ? '<p:controls>' + ctx.controls.join('') + '</p:controls>' : ''}${comments.creation}</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${transition}${timing}${comments.ext}</p:sld>`);
       if (s.notes && s.notes.trim() || s.keep?.notes) {
-        if (s.keep?.copy && s.keep.notes?.text === s.notes && pres.pkg?.has(s.keep.notes.part)) {
-          const target = pack.part(`ppt/notesSlides/notesSlide${n}.xml`);
-          writer.copyPart(pres.pkg, s.keep.notes.part, target, { [s.keep.part]: part });
-          sRels.add(RT('notesSlide'), K.relative(part, `ppt/notesSlides/notesSlide${n}.xml`));
+        const base = `ppt/notesSlides/notesSlide${n}.xml`, original = s.keep?.notes?.part;
+        const source = original && K.package(s.keep.source), unchanged = s.keep?.notes?.text === s.notes;
+        if (s.keep?.copy && unchanged && source?.has(original)) {
+          writer.copyPart(source, original, pack.part(base), { [s.keep.part]: part });
         } else {
-        if (s.keep?.notes && s.keep.notes.text !== s.notes) writer.loss({ id: 'notes-edit:' + s.id, what: 'Editing these notes replaces their original notes-page formatting.', where: s.keep.notes.part, action: 'conversion' });
-        pack.bind(`ppt/notesSlides/notesSlide${n}.xml`, s.keep?.notes?.part, s.keep?.notes?.text === s.notes ? 'opaque' : 'regenerated');
-        const nRels = pack.rels(`ppt/notesSlides/notesSlide${n}.xml`);
-        nRels.add(RT('notesMaster'), '../notesMasters/notesMaster1.xml');
-        nRels.add(RT('slide'), K.relative(`ppt/notesSlides/notesSlide${n}.xml`, part));
-        add(`ppt/notesSlides/notesSlide${n}.xml`, notesXML(pres, s.notes));
-        add(`ppt/notesSlides/_rels/notesSlide${n}.xml.rels`, nRels.xml());
-        overrides.push([`/ppt/notesSlides/notesSlide${n}.xml`, CT.notes]);
-        sRels.add(RT('notesSlide'), K.relative(part, `ppt/notesSlides/notesSlide${n}.xml`));
+          if (!s.keep?.copy && source === pres.pkg) pack.bind(base, original, unchanged ? 'opaque' : 'regenerated');
+          const rels = pack.rels(base);
+          let notes;
+          let noteSlide = s;
+          if (!unchanged && (!s.notesTx || L.txt.notesText(s.notesTx) !== (s.notes || ''))) {
+            const tx = s.notesTx ? L.clone(s.notesTx) : { ps: [L.txt.para('')] };
+            noteSlide = { ...s, notesTx: tx, notes: L.txt.notesText(tx) };
+            L.txt.editNotes(noteSlide, s.notes || '');
+          }
+          if (source?.has(original) && !unchanged) {
+            // The page XML can refer to a drawing, a link or any other original rId.
+            const bag = writer.rels(rels.owner);
+            for (const rel of source.rels(original)) {
+              const target = rel.external ? rel.target : rel.part === s.keep.part ? part : writer.carry(source, rel.part);
+              if (target) bag.add(rel.type, rel.external ? target : K.relative(rels.owner, target) + (rel.fragment || ''), rel.external, rel.id);
+            }
+            const nc = { ...ctx, part: rels.owner, rels, slideTarget: i => K.relative(base, slideParts[i]), media: mediaSync(rels, base) };
+            notes = editedNotesXML(source, noteSlide, nc, d);
+          }
+          if (!notes) {
+            rels.add(RT('notesMaster'), '../notesMasters/notesMaster1.xml');
+            rels.add(RT('slide'), K.relative(base, part));
+            const nc = { ...ctx, part: rels.owner, rels, media: mediaSync(rels, base), slideTarget: i => K.relative(base, slideParts[i]) };
+            notes = notesXML(pres, s.notes, !unchanged && s.notesTx ? parasXML(noteSlide.notesTx.ps, nc, d) : null);
+          }
+          add(base, notes);
+          add(K.relsPath(base), rels.xml());
+          overrides.push(['/' + base, CT.notes]);
         }
+        sRels.add(RT('notesSlide'), K.relative(part, base));
       }
       add(part, xml);
       add(K.relsPath(part), sRels.xml());
@@ -1077,7 +1138,7 @@
     L.comments.finish(commentState);
     /* charts, and the parts an unedited imported chart brings with it (workbook, style, colours, theme override) */
     let embN = 0;
-    const PART_CT = { xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', xlsb: 'application/vnd.ms-excel.sheet.binary.macroEnabled.main', xls: 'application/vnd.ms-excel', bin: 'application/vnd.openxmlformats-officedocument.oleObject', xml: 'application/xml', png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', gif: 'image/gif', emf: 'image/x-emf', wmf: 'image/x-wmf' };
+    const PART_CT = L.table({ xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12', xlsb: 'application/vnd.ms-excel.sheet.binary.macroEnabled.main', xls: 'application/vnd.ms-excel', bin: 'application/vnd.openxmlformats-officedocument.oleObject', xml: 'application/xml', png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', gif: 'image/gif', emf: 'image/x-emf', wmf: 'image/x-wmf' });
     for (const c of charts) {
       add(`ppt/charts/chart${c.n}.xml`, c.xml);
       overrides.push([`/ppt/charts/chart${c.n}.xml`, CT.chart]);
@@ -1110,14 +1171,14 @@
     if (firstTheme) writer.rels(presRels.owner).add(RT('theme'), K.relative(presRels.owner, firstTheme));
     else presRels.add(RT('theme'), 'theme/theme1.xml');
     presRels.add(RT('tableStyles'), 'tableStyles.xml');
-    const sizeType = { '720x540': 'screen4x3', '720x405': 'screen16x9', '720x450': 'screen16x10', '780x540': 'A4', '810x540': '35mm', '576x72': 'banner' }[`${Math.round(pres.W)}x${Math.round(pres.H)}`] || 'custom';
+    const sizeType = { __proto__: null, '720x540': 'screen4x3', '720x405': 'screen16x9', '720x450': 'screen16x10', '780x540': 'A4', '810x540': '35mm', '576x72': 'banner' }[`${Math.round(pres.W)}x${Math.round(pres.H)}`] || 'custom';
     const defStyle = levelsXML(L.model.DEFAULT_TX.other, { rels: presRels, media: () => null }, pres.designs[designIds[0]]);
-    const presXML = HEAD + `<p:presentation ${NSDECL} saveSubsetFonts="1"${pres.firstNum && pres.firstNum !== 1 ? ` firstSlideNum="${pres.firstNum}"` : ''}><p:sldMasterIdLst>${masterIdList.map((m) => `<p:sldMasterId id="${m.id}" r:id="${m.rid}"/>`).join('')}</p:sldMasterIdLst><p:notesMasterIdLst><p:notesMasterId r:id="${notesMasterRid}"/></p:notesMasterIdLst>${sldIds.length ? `<p:sldIdLst>${sldIds.map((s) => `<p:sldId id="${s.id}" r:id="${s.rid}"/>`).join('')}</p:sldIdLst>` : ''}<p:sldSz cx="${emu(pres.W)}" cy="${emu(pres.H)}"${sizeType !== 'custom' ? ` type="${sizeType}"` : ''}/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="${X(textLang)}"/></a:defPPr>${defStyle}</p:defaultTextStyle></p:presentation>`;
+    const presXML = HEAD + `<p:presentation ${NSDECL} saveSubsetFonts="1"${pres.firstNum && pres.firstNum !== 1 ? ` firstSlideNum="${X(pres.firstNum)}"` : ''}><p:sldMasterIdLst>${masterIdList.map((m) => `<p:sldMasterId id="${X(m.id)}" r:id="${X(m.rid)}"/>`).join('')}</p:sldMasterIdLst><p:notesMasterIdLst><p:notesMasterId r:id="${X(notesMasterRid)}"/></p:notesMasterIdLst>${sldIds.length ? `<p:sldIdLst>${sldIds.map((s) => `<p:sldId id="${X(s.id)}" r:id="${X(s.rid)}"/>`).join('')}</p:sldIdLst>` : ''}<p:sldSz cx="${emu(pres.W)}" cy="${emu(pres.H)}"${sizeType !== 'custom' ? ` type="${X(sizeType)}"` : ''}/><p:notesSz cx="6858000" cy="9144000"/><p:defaultTextStyle><a:defPPr><a:defRPr lang="${X(textLang)}"/></a:defPPr>${defStyle}</p:defaultTextStyle></p:presentation>`;
     add('ppt/presentation.xml', presXML);
     add('ppt/_rels/presentation.xml.rels', presRels.xml());
     overrides.unshift(['/ppt/presentation.xml', mainCT]);
     const sh = pres.show || {};
-    add('ppt/presProps.xml', HEAD + `<p:presentationPr ${NSDECL}><p:showPr${sh.loop ? ' loop="1"' : ''} showNarration="1"${sh.noAnim ? ' showAnimation="0"' : ''}${sh.useTimings === false ? ' useTimings="0"' : ''}>${sh.kiosk ? '<p:kiosk/>' : '<p:present/>'}${sh.from && sh.to ? `<p:sldRg st="${sh.from}" end="${sh.to}"/>` : '<p:sldAll/>'}<p:penClr>${!sh.penColor || /^#FF0000$/i.test(sh.penColor) ? '<a:prstClr val="red"/>' : clr(sh.penColor)}</p:penClr></p:showPr></p:presentationPr>`);
+    add('ppt/presProps.xml', HEAD + `<p:presentationPr ${NSDECL}><p:showPr${sh.loop ? ' loop="1"' : ''} showNarration="1"${sh.noAnim ? ' showAnimation="0"' : ''}${sh.useTimings === false ? ' useTimings="0"' : ''}>${sh.kiosk ? '<p:kiosk/>' : '<p:present/>'}${sh.from && sh.to ? `<p:sldRg st="${X(sh.from)}" end="${X(sh.to)}"/>` : '<p:sldAll/>'}<p:penClr>${!sh.penColor || /^#FF0000$/i.test(sh.penColor) ? '<a:prstClr val="red"/>' : clr(sh.penColor)}</p:penClr></p:showPr></p:presentationPr>`);
     overrides.push(['/ppt/presProps.xml', CT.presProps]);
     add('ppt/viewProps.xml', HEAD + `<p:viewPr ${NSDECL}><p:normalViewPr><p:restoredLeft sz="15620"/><p:restoredTop sz="94660"/></p:normalViewPr><p:gridSpacing cx="76200" cy="76200"/></p:viewPr>`);
     overrides.push(['/ppt/viewProps.xml', CT.viewProps]);
@@ -1141,8 +1202,8 @@
     add('_rels/.rels', rootRels.xml());
 
     const ct = HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
-      Array.from(defaults.entries()).map(([e, t]) => `<Default Extension="${e}" ContentType="${t}"/>`).join('') +
-      overrides.map(([pn, t]) => `<Override PartName="${pn}" ContentType="${t}"/>`).join('') + '</Types>';
+      Array.from(defaults.entries()).map(([e, t]) => `<Default Extension="${X(e)}" ContentType="${X(t)}"/>`).join('') +
+      overrides.map(([pn, t]) => `<Override PartName="${X(pn)}" ContentType="${X(t)}"/>`).join('') + '</Types>';
     files.unshift({ name: '[Content_Types].xml', data: ct });
     const mime = format.mime;
     const types = new Map(overrides.map(([name, type]) => [name.slice(1), type]));
@@ -1163,7 +1224,7 @@
   function tileXML(o) {
     o = o || {};
     const ALG = ['tl', 't', 'tr', 'l', 'ctr', 'r', 'bl', 'b', 'br'], FL = ['none', 'x', 'y', 'xy'];
-    return `<a:tile tx="${Math.round((o.tx || 0) * 12700)}" ty="${Math.round((o.ty || 0) * 12700)}" sx="${Math.round((o.sx || 1) * 100000)}" sy="${Math.round((o.sy || 1) * 100000)}" flip="${FL.includes(o.flip) ? o.flip : 'none'}" algn="${ALG.includes(o.algn) ? o.algn : 'tl'}"/>`;
+    return `<a:tile tx="${Math.round((o.tx || 0) * 12700)}" ty="${Math.round((o.ty || 0) * 12700)}" sx="${Math.round((o.sx || 1) * 100000)}" sy="${Math.round((o.sy || 1) * 100000)}" flip="${X(FL.includes(o.flip) ? o.flip : 'none')}" algn="${X(ALG.includes(o.algn) ? o.algn : 'tl')}"/>`;
   }
   L.pptx.write = write;
   L.pptx._internal = { chartXML, themeXML, transitionXML };

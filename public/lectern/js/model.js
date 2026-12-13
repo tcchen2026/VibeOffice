@@ -14,7 +14,7 @@
   const BODY_SIZES = [32, 28, 24, 20, 20, 20, 20, 20, 20];
   const BODY_MARL = [27, 58.5, 90, 126, 162, 198, 234, 270, 306];
   const BODY_INDENT = [-27, -22.5, -18, -18, -18, -18, -18, -18, -18];
-  M.DEFAULT_TX = {
+  M.DEFAULT_TX = L.table({
     title: [{ algn: 'ctr', marL: 0, indent: 0, lnSpc: { pct: 100 }, spcBef: { pct: 0 }, spcAft: { pct: 0 }, bu: { t: 'none' }, rPr: { font: '+mj', sz: 44, color: 'tx2' } }],
     body: BODY_SIZES.map((sz, i) => ({
       algn: 'l', marL: BODY_MARL[i], indent: BODY_INDENT[i], lnSpc: { pct: 100 }, spcBef: { pct: 20 }, spcAft: { pct: 0 },
@@ -23,7 +23,7 @@
     other: Array.from({ length: 9 }, (_, i) => ({
       algn: 'l', marL: i * 36, indent: 0, lnSpc: { pct: 100 }, spcBef: { pct: 0 }, spcAft: { pct: 0 }, bu: { t: 'none' }, rPr: { font: '+mn', sz: 18, color: 'tx1' },
     })),
-  };
+  });
 
   /* ---------- colour schemes ----------
    * 2003 slot names in brackets: bg=lt1 [Background], tx1=dk1 [Text and lines], lt2 [Shadows], dk2 [Title text],
@@ -79,11 +79,10 @@
   const DESIGNS = [];
   const defDesign = (key, name, o) => DESIGNS.push(Object.assign({ key, name }, o));
 
-  defDesign('default', 'Default Design', { colors: M.COLOR_SCHEMES[0], fonts: { major: 'Arial', minor: 'Arial' }, bg: solid('bg1') });
+  defDesign('default', 'Default Design', { colors: M.COLOR_SCHEMES[0], bg: solid('bg1') });
 
   defDesign('azure', 'Azure Horizon', {
     colors: scheme('#FFFFFF', '#1B2A41', '#7F93B2', '#FFFFFF', '#4A7BC8', '#E0A526', '#2D6BB5', '#8E7CC3', '#9BB7E3', '#1F3A6E', '#F2C76E', '#5C88C5'),
-    fonts: { major: 'Trebuchet MS', minor: 'Verdana' },
     bg: grad([[0, '#FFFFFF'], [1, '#DCE8F7']], 90),
     deco: (W, H) => [deco('rect', 0, 0, W, H * 0.2, grad([[0, '#2A4E8F'], [1, '#1F3A6E']], 90)), deco('rect', 0, H * 0.2, W, H * 0.008, solid('accent2'))],
     titleDeco: (W, H) => [deco('rect', 0, H * 0.3, W, H * 0.26, grad([[0, '#2A4E8F'], [1, '#1F3A6E']], 90)), deco('rect', 0, H * 0.56, W, H * 0.008, solid('accent2'))],
@@ -93,7 +92,6 @@
 
   defDesign('night', 'Night Sky', {
     colors: scheme('#0B1633', '#FFFFFF', '#06102A', '#FFE599', '#3D6CB3', '#FFD966', '#9FC5F8', '#C9DAF8', '#6D9EEB', '#B4A7D6', '#F6B26B', '#93C47D'),
-    fonts: { major: 'Georgia', minor: 'Verdana' },
     bg: grad([[0, '#0B1633'], [1, '#22427A']], 90),
     deco: (W, H) => {
       const stars = [[0.82, 0.06, 0.022], [0.9, 0.14, 0.014], [0.76, 0.16, 0.01], [0.94, 0.05, 0.012], [0.68, 0.05, 0.008], [0.87, 0.24, 0.009], [0.06, 0.92, 0.01], [0.13, 0.86, 0.007]];
@@ -107,7 +105,6 @@
 
   defDesign('meadow', N('Meadow'), {
     colors: scheme('#F7FBEF', '#22331A', '#A7C08F', '#2F5E1E', '#7DB04B', '#E7A93B', '#3B7D2A', '#8A9A5B', '#B9D88F', '#4E7A33', '#F3D27A', '#6A9C89'),
-    fonts: { major: 'Century Gothic', minor: 'Century Gothic' },
     bg: solid('bg1'),
     deco: (W, H) => [
       custom(0, H * 0.78, W, H * 0.22, [['M', 0, H * 0.12], ['C', W * 0.25, -H * 0.02, W * 0.45, H * 0.18, W * 0.7, H * 0.06], ['C', W * 0.85, 0, W * 0.95, H * 0.04, W, H * 0.07], ['L', W, H * 0.22], ['L', 0, H * 0.22], ['Z']], solid('#9CCB5E', 0.55)),
@@ -119,7 +116,6 @@
 
   defDesign('ember', N('Ember'), {
     colors: scheme('#FFF8F0', '#3A2414', '#C9A88C', '#8C2D04', '#E8641C', '#C1272D', '#B5651D', '#8E6C4F', '#F4A259', '#5B3A29', '#F7C59F', '#A23B05'),
-    fonts: { major: 'Franklin Gothic Medium', minor: 'Arial' },
     bg: solid('bg1'),
     deco: (W, H) => [
       deco('rect', 0, H * 0.94, W, H * 0.06, grad([[0, '#C1272D'], [1, '#F39C12']], 0)),
@@ -138,7 +134,6 @@
 
   defDesign('graphite', N('Graphite'), {
     colors: scheme('#2B2D31', '#E8EAED', '#17181B', '#FFFFFF', '#F28C28', '#58A6FF', '#79C0FF', '#B1BAC4', '#FFB86B', '#8B949E', '#3FB950', '#D2A8FF'),
-    fonts: { major: 'Arial', minor: 'Arial' },
     bg: grad([[0, '#34373D'], [1, '#232428']], 90),
     deco: (W, H) => [
       deco('parallelogram', -W * 0.04, H * 0.03, W * 0.24, H * 0.022, solid('accent1'), { adj: { adj: 60000 } }),
@@ -149,7 +144,6 @@
 
   defDesign('blueprint', N('Blueprint'), {
     colors: scheme('#1D4E89', '#E8F1FB', '#123359', '#FFFFFF', '#7FB3E6', '#FFD24D', '#B3D4F5', '#9DBCE0', '#4A86C5', '#C9DDF2', '#FFE699', '#5FA0DA'),
-    fonts: { major: 'Courier New', minor: 'Arial' },
     bg: solid('bg1'),
     deco: (W, H) => [
       deco('rect', 0, 0, W, H, { t: 'patt', prst: 'smGrid', fg: '#3D6FA8', bg: '#1D4E89' }),
@@ -160,7 +154,6 @@
 
   defDesign('capsule', N('Capsule'), {
     colors: scheme('#FFFFFF', '#1E2D33', '#9FB4BA', '#21545F', '#2BA6A0', '#9BC53D', '#1F7A8C', '#7E9C9F', '#7FD1C8', '#33658A', '#E3D96E', '#F26B38'),
-    fonts: { major: 'Trebuchet MS', minor: 'Trebuchet MS' },
     bg: solid('bg1'),
     deco: (W, H) => [
       deco('roundRect', W * 0.68, H * 0.035, W * 0.2, H * 0.05, solid('accent1'), { adj: { adj: 50000 } }),
@@ -174,7 +167,6 @@
 
   defDesign('ocean', 'Ocean Wave', {
     colors: scheme('#EEF8FB', '#0E2F3A', '#8FB9C4', '#0E4C5C', '#2A9D8F', '#F4A261', '#1D7C99', '#7A9EA8', '#8ECAE6', '#264653', '#E9C46A', '#219EBC'),
-    fonts: { major: 'Tahoma', minor: 'Tahoma' },
     bg: grad([[0, '#F4FBFD'], [1, '#C7E6EE']], 90),
     deco: (W, H) => [
       custom(0, H * 0.84, W, H * 0.16, [['M', 0, H * 0.06], ['C', W * 0.2, -H * 0.03, W * 0.35, H * 0.12, W * 0.55, H * 0.05], ['C', W * 0.75, -H * 0.02, W * 0.88, H * 0.08, W, H * 0.03], ['L', W, H * 0.16], ['L', 0, H * 0.16], ['Z']], solid('#2A9D8F', 0.45)),
@@ -186,7 +178,6 @@
 
   defDesign('parchment', N('Parchment'), {
     colors: scheme('#F4ECD8', '#3B2A1A', '#B8A27F', '#5A3A1A', '#C8A96B', '#8C5A2B', '#7B3F00', '#8A7A60', '#E1CDA0', '#6B4F2E', '#A77B4F', '#556B2F'),
-    fonts: { major: 'Book Antiqua', minor: 'Georgia' },
     bg: grad([[0, '#F7F0DE'], [1, '#E6D7B5']], 0, 'circle'),
     deco: (W, H) => [
       deco('rect', W * 0.05, H * 0.205, W * 0.9, H * 0.0035, solid('accent2')),
@@ -198,7 +189,6 @@
 
   defDesign('pixel', 'Pixel Mosaic', {
     colors: scheme('#FFFFFF', '#1A2733', '#A0AEBB', '#1F4E79', '#2E86C1', '#28B463', '#1B4F72', '#7F8C8D', '#85C1E9', '#17A589', '#F4D03F', '#AF7AC5'),
-    fonts: { major: 'Verdana', minor: 'Verdana' },
     bg: solid('bg1'),
     deco: (W, H) => {
       const cells = [[0, 0, 'accent1'], [1, 0, 'accent3'], [2, 0, 'accent2'], [3, 0, 'accent1'], [1, 1, 'accent1'], [2, 1, 'accent6'], [3, 1, 'accent3'], [2, 2, 'accent2'], [3, 2, 'accent1'], [3, 3, 'accent3']];
@@ -211,7 +201,6 @@
 
   defDesign('crimson', 'Crimson Edge', {
     colors: scheme('#FFFFFF', '#262626', '#A6A6A6', '#A4161A', '#A4161A', '#495057', '#0B6E99', '#6C757D', '#E5383B', '#343A40', '#F4ACB7', '#ADB5BD'),
-    fonts: { major: 'Georgia', minor: 'Arial' },
     bg: solid('bg1'),
     deco: (W, H) => [deco('rect', 0, 0, W * 0.03, H, solid('accent1')), deco('rect', W * 0.08, H * 0.205, W * 0.87, H * 0.0025, solid('accent1'))],
     titleDeco: (W, H) => [deco('rect', 0, 0, W * 0.03, H, solid('accent1')), deco('rect', W * 0.03, H * 0.6, W * 0.97, H * 0.006, solid('accent1'))],
@@ -221,7 +210,6 @@
 
   defDesign('glass', 'Layered Glass', {
     colors: scheme('#3A6EA5', '#FFFFFF', '#244A73', '#FFFFFF', '#9CC3EB', '#FFD166', '#CFE4FA', '#B8D0EA', '#5D93CC', '#E3F0FF', '#FFE29A', '#7AB3E6'),
-    fonts: { major: 'Tahoma', minor: 'Tahoma' },
     bg: grad([[0, '#2F5F94'], [1, '#6A9FD4']], 45),
     deco: (W, H) => [
       deco('rect', W * 0.55, -H * 0.1, W * 0.6, H * 0.7, solid('#FFFFFF', 0.08), { rot: 18 }),
@@ -233,7 +221,6 @@
 
   defDesign('radial', 'Radial Glow', {
     colors: scheme('#0D1F3C', '#DCE6F2', '#081428', '#FFFFFF', '#7FB3FF', '#FFC857', '#A9CBFF', '#8FA3BF', '#4F7CC2', '#C3D5EE', '#FF8C42', '#6FD6C6'),
-    fonts: { major: 'Arial', minor: 'Arial' },
     bg: grad([[0, '#2E5C9A'], [1, '#0D1F3C']], 0, 'circle'),
     deco: (W, H) => [deco('ellipse', W * 0.3, H * 0.95, W * 0.4, H * 0.012, solid('#7FB3FF', 0.35))],
     tx: { body: { bu: { c: 'accent1' } } },
@@ -241,7 +228,6 @@
 
   defDesign('evergreen', N('Evergreen'), {
     colors: scheme('#FBF8F3', '#2B2622', '#E9E2D7', '#1F4038', '#2F6B5B', '#C9803A', '#3F6E8C', '#8C7A66', '#93B7A8', '#5E5A55', '#E8C590', '#A8503E'),
-    fonts: { major: 'Georgia', minor: 'Calibri' },
     bg: solid('bg1'),
     /* a copper rule over the title, a hairline over the footer */
     deco: (W, H) => [deco('rect', W * 0.05, H * 0.07, W * 0.05, H * 0.008, solid('accent2')), deco('rect', W * 0.05, H * 0.905, W * 0.9, H * 0.002, solid('lt2'))],
@@ -255,8 +241,9 @@
   /** a design's name as shown: ours in the UI's language, a file's own as it is */
   M.designName = (d) => (!d ? '' : DESIGNS.some((x) => x.key === d.key && x.name === d.name) && L.t ? L.t(d.name) : d.name);
 
-  /** Build a concrete design object (data only) for a slide size. */
-  M.buildDesign = function (key, W, H) {
+  /** A design supplies artwork and sizes. New files supply their language
+   * font, while the reader gets a neutral base for the file's own theme. */
+  M.buildDesign = function (key, W, H, fontEA) {
     const t = DESIGNS.find((d) => d.key === key) || DESIGNS[0];
     decoId = 0;
     const phFrac = Object.assign({}, PH, t.ph || {});
@@ -276,23 +263,34 @@
     }
     const d = {
       id: L.uid('dsn'), key: t.key, name: t.name,
-      colors: L.clone(t.colors), fonts: L.clone(t.fonts),
+      colors: L.clone(t.colors),
+      fonts: fontEA ? { major: fontEA, minor: fontEA, majorEA: fontEA, minorEA: fontEA } : { major: 'Arial', minor: 'Arial' },
       bg: L.clone(t.bg), deco: t.deco ? t.deco(W, H) : [],
       titleDeco: t.titleDeco ? t.titleDeco(W, H) : null, titleBg: t.titleBg ? L.clone(t.titleBg) : null,
       ph, tx: txs, footer,
       ctrTitleAlgn: o.ctrTitleAlgn || 'ctr', subTitleAlgn: o.subTitleAlgn || 'ctr',
     };
-    return d;
+    return M.reviveDesign(d);
+  };
+  M.reviveDesign = design => {
+    L.dict.revive(design.colors, design.clrMap, design.ph, design.layoutDecos, design.layoutBgs,
+      design.layoutNames, design.layoutShowMaster, design.keep?.layouts);
+    return design;
+  };
+  M.revive = pres => {
+    L.dict.revive(pres.designs);
+    for (const design of Object.values(pres.designs)) M.reviveDesign(design);
+    return pres;
   };
 
   /* ---------- colour resolution ---------- */
-  const MAP = { tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' };
+  const MAP = L.table({ tx1: 'dk1', bg1: 'lt1', tx2: 'dk2', bg2: 'lt2' });
   M.resolveColor = function (c, design, fallback) {
     if (c == null || c === '') return fallback == null ? '#000000' : fallback;
     if (c[0] === '#') return c;
     const cols = (design && design.colors) || M.COLOR_SCHEMES[0];
-    const slot = (design && design.clrMap && design.clrMap[c]) || MAP[c] || c;
-    return cols[slot] || L.color.PRESET[c] || fallback || '#000000';
+    const slot = (design?.clrMap && Object.hasOwn(design.clrMap, c) && design.clrMap[c]) || MAP[c] || c;
+    return (Object.hasOwn(cols, slot) && cols[slot]) || L.color.PRESET[c] || fallback || '#000000';
   };
   M.SCHEME_SLOTS = [['lt1', N('Background')], ['dk1', 'Text and lines'], ['lt2', N('Shadows')], ['dk2', 'Title text'], ['accent1', N('Fills')], ['accent2', N('Accent')], ['hlink', 'Accent and hyperlink'], ['folHlink', 'Accent and followed hyperlink']];
   M.schemeRow = (design) => ['bg1', 'tx1', 'bg2', 'tx2', 'accent1', 'accent2', 'hlink', 'folHlink'].map((k) => ({ ref: k, hex: M.resolveColor(k, design) }));
@@ -482,7 +480,7 @@
     }
   };
 
-  M.PROMPTS = { title: 'Click to add title', ctrTitle: 'Click to add title', subTitle: 'Click to add subtitle', body: 'Click to add text', obj: 'Click to add text', tbl: 'Double click to add table', chart: 'Double click to add chart', pic: 'Click icon to add picture', dt: '', ftr: '', sldNum: '' };
+  M.PROMPTS = L.table({ title: 'Click to add title', ctrTitle: 'Click to add title', subTitle: 'Click to add subtitle', body: 'Click to add text', obj: 'Click to add text', tbl: 'Double click to add table', chart: 'Double click to add chart', pic: 'Click icon to add picture', dt: '', ftr: '', sldNum: '' });
 
   M.makePlaceholder = function (fr, design, idHint) {
     const isTitle = fr.type === 'title' || fr.type === 'ctrTitle';
@@ -498,7 +496,7 @@
     return sh;
   };
   function phName(type, idx) {
-    return ({ title: 'Title', ctrTitle: 'Title', subTitle: 'Subtitle', body: 'Text Placeholder', obj: 'Content Placeholder', tbl: 'Table Placeholder', chart: 'Chart Placeholder', dt: 'Date Placeholder', ftr: 'Footer Placeholder', sldNum: 'Slide Number Placeholder' }[type] || 'Placeholder') + ' ' + ((idx || 0) + 1);
+    return ({ __proto__: null, title: 'Title', ctrTitle: 'Title', subTitle: 'Subtitle', body: 'Text Placeholder', obj: 'Content Placeholder', tbl: 'Table Placeholder', chart: 'Chart Placeholder', dt: 'Date Placeholder', ftr: 'Footer Placeholder', sldNum: 'Slide Number Placeholder' }[type] || 'Placeholder') + ' ' + ((idx || 0) + 1);
   }
 
   /* ---------- presentation ---------- */
@@ -516,22 +514,20 @@
   ];
 
   /** the size of a new presentation, unless the user chose another (Page Setup): Widescreen, as in PowerPoint */
-  M.DEFAULT_SIZE = { w: 960, h: 540 };
+  M.DEFAULT_SIZE = L.table({ w: 960, h: 540 });
   M.newPresentation = function (opts) {
     opts = opts || {};
     const W = opts.w || M.DEFAULT_SIZE.w, H = opts.h || M.DEFAULT_SIZE.h;
-    const design = M.buildDesign(opts.design || 'default', W, H);
+    const loc = opts.locale === false ? null : L.locale?.get().slide;
+    const design = M.buildDesign(opts.design || 'default', W, H, loc?.fontEA);
     const pres = {
       W, H, firstNum: 1, title: opts.title || '',
-      designs: { [design.id]: design }, slides: [],
+      designs: L.dict({ [design.id]: design }), slides: [],
       show: { loop: false, noAnim: false, useTimings: true, from: 0, to: 0, penColor: '#FF0000', kiosk: false },
       hf: { dt: false, dtAuto: true, dtFmt: 'datetime1', dtText: '', num: false, ftr: false, ftrText: '', notOnTitle: false },
       props: { author: '', subject: '', keywords: '', comments: '', company: '', category: '', created: new Date().toISOString() },
     };
-    /* the text language and East Asian font of the UI's language, as its PowerPoint makes a new presentation
-       (common/locales.js); not for a file being read (pptx-read.js: locale false) */
-    const loc = opts.locale !== false && L.locale && L.locale.get().slide;
-    if (loc) { pres.lang = loc.lang; if (loc.fontEA) Object.assign(design.fonts, { majorEA: loc.fontEA, minorEA: loc.fontEA }); }
+    if (loc) pres.lang = loc.lang;
     if (opts.empty !== true) pres.slides.push(M.newSlide(pres, 'title', design.id));
     return pres;
   };
@@ -555,7 +551,21 @@
   M.design = (pres, slide) => {
     const d = (slide && pres.designs[slide.design]) || Object.values(pres.designs)[0];
     if (!d || !slide || !(slide.themeOverride || slide.clrMap)) return d;
-    return Object.assign({}, d, slide.themeOverride ? { colors: Object.assign({}, d.colors, slide.themeOverride) } : {}, slide.clrMap ? { clrMap: Object.assign({}, d.clrMap, slide.clrMap) } : {});
+    return Object.assign({}, d, slide.themeOverride ? { colors: Object.assign(L.dict(d.colors), slide.themeOverride) } : {}, slide.clrMap ? { clrMap: Object.assign(L.dict(d.clrMap), slide.clrMap) } : {});
+  };
+
+  /** A standalone copy has no master placeholder. Store its computed list
+   * levels on its own text body so runs still inherit when the level changes. */
+  M.captureTextLevels = (sh, design) => {
+    if (!sh.ph || !sh.tx || S.cls(sh) === 'other') return;
+    const lst = {};
+    for (let i = 0; i < 9; i++) lst[i] = L.clone(S.level(sh, i, design));
+    sh.tx.lst = lst;
+  };
+  M.detachPlaceholder = (sh, design) => {
+    if (!sh.ph || ['dt', 'ftr', 'sldNum'].includes(sh.ph.type)) return;
+    M.captureTextLevels(sh, design);
+    delete sh.ph;
   };
 
   /** Re-apply a layout: keep existing content, move it into the new frames, add/remove empty placeholders. */
@@ -565,16 +575,25 @@
     const old = slide.shapes;
     const used = new Set();
     const take = (pred) => { const s = old.find((x) => !used.has(x) && pred(x)); if (s) used.add(s); return s; };
+    const body = ph => ph && !['title', 'ctrTitle', 'dt', 'ftr', 'sldNum'].includes(ph.type);
+    // A narrower choice of layout must not expand one text box over its
+    // populated neighbour. Keep those slots and their IDs for a later reapply.
+    const slots = new Set(frames.filter(body).map(fr => fr.idx));
+    const boxes = old.filter(s => body(s.ph) && s.type === 'text');
+    const keepSlots = boxes.length > slots.size && boxes.some(s => !slots.has(s.ph.idx) && !T.isEmpty(s.tx));
     const out = [];
     for (const fr of frames) {
       const isTitle = fr.type === 'title' || fr.type === 'ctrTitle';
       let s = isTitle ? take((x) => x.ph && (x.ph.type === 'title' || x.ph.type === 'ctrTitle'))
-        : take((x) => x.ph && x.ph.type !== 'title' && x.ph.type !== 'ctrTitle' && x.ph.type !== 'dt' && x.ph.type !== 'ftr' && x.ph.type !== 'sldNum');
+        : take(x => body(x.ph) && x.ph.idx === fr.idx) || take(x => body(x.ph) && !slots.has(x.ph.idx));
       if (s && s.type === 'text') {
+        if (!isTitle && keepSlots) { out.push(s); continue; }
         const fresh = M.makePlaceholder(fr, design);
         const keep = s.tx;
+        const sameRole = s.ph.type === fr.type;
         s.ph = fresh.ph; s.x = fr.x; s.y = fr.y; s.w = fr.w; s.h = fr.h; s.rot = 0; s.name = fresh.name;
-        s.tx = Object.assign(fresh.tx, { ps: keep.ps });
+        if (!sameRole) s.tx = Object.assign(fresh.tx, { ps: keep.ps });
+        else if (fr.vert) s.tx.vert = fr.vert;
         if (keep.vert && !fr.vert) delete s.tx.vert;
         out.push(s);
       } else if (s) {
@@ -587,7 +606,10 @@
     for (const s of old) {
       if (used.has(s)) continue;
       if (s.ph && s.type === 'text' && T.isEmpty(s.tx) && !['dt', 'ftr', 'sldNum'].includes(s.ph.type)) continue; /* drop empty placeholders */
-      if (s.ph && !['dt', 'ftr', 'sldNum'].includes(s.ph.type)) { delete s.ph; s.name = (s.name || 'Text').replace(/Placeholder|Title|Subtitle/g, 'Text').trim(); }
+      if (s.ph && !['dt', 'ftr', 'sldNum'].includes(s.ph.type) && !(keepSlots && boxes.includes(s))) {
+        M.detachPlaceholder(s, design);
+        s.name = (s.name || 'Text').replace(/Placeholder|Title|Subtitle/g, 'Text').trim();
+      }
       out.push(s);
     }
     slide.layout = key;
@@ -596,10 +618,12 @@
 
   /** Apply a design template to slides (or all). Returns new design id. */
   M.applyDesign = function (pres, key, slides, opts) {
-    const d = M.buildDesign(key, pres.W, pres.H);
+    const d = M.buildDesign(key, pres.W, pres.H, L.locale?.get().slide?.fontEA);
     if (opts && opts.keepColors) d.colors = opts.keepColors;
-    pres.designs[d.id] = d;
     const targets = slides || pres.slides;
+    const previous = pres.designs[targets[0]?.design]?.fonts;
+    for (const role of ['major', 'minor', 'majorEA', 'minorEA']) if (previous?.[role]) d.fonts[role] = previous[role];
+    pres.designs[d.id] = d;
     for (const s of targets) {
       const old = pres.designs[s.design];
       s.design = d.id;
@@ -641,7 +665,7 @@
     const g = L.geom.get(geom);
     if (g.noFill || g.line) sh.fill = { t: 'none' };
     if (g.adj) sh.adj = L.clone(g.adj);
-    if (g.action) sh.link = { action: { home: 'first', back: 'prev', next: 'next', begin: 'first', end: 'last', return: 'lastViewed' }[g.action] || null };
+    if (g.action) sh.link = { action: { __proto__: null, home: 'first', back: 'prev', next: 'next', begin: 'first', end: 'last', return: 'lastViewed' }[g.action] || null };
     if (sh.link && !sh.link.action) delete sh.link;
     void d;
     return sh;
@@ -663,6 +687,49 @@
   };
   M.newImage = function (slide, media, x, y, w, h) {
     return { id: L.uid('s'), type: 'image', name: 'Picture ' + (slide.shapes.length + 1), geom: 'rect', x, y, w, h, rot: 0, media, crop: { l: 0, t: 0, r: 0, b: 0 }, line: { t: 'none' }, lockAspect: true, img: {} };
+  };
+  /** Insert or delete table rows/columns. Project each intersected merged rectangle onto
+   * the new grid, keeping the cell which owns its contents and formatting. */
+  M.editTableAxis = function (table, axis, at, count, template) {
+    const rows = table.rows, cols = table.cols, vertical = axis === 'row';
+    const spans = [];
+    rows.forEach((row, r) => row.cells.forEach((cell, c) => {
+      if (cell.hm || cell.vm || !(cell.gs > 1 || cell.rs > 1)) return;
+      const first = vertical ? r : c, size = (vertical ? cell.rs : cell.gs) || 1, end = first + size;
+      if (count > 0 ? at <= first || at >= end : at >= end || at - count <= first) return;
+      const left = Math.max(0, Math.min(at, end) - first), right = Math.max(0, end - Math.max(first, at - count));
+      const length = count > 0 ? size + count : left + right;
+      if (!length) return;
+      const start = Math.min(first, at);
+      spans.push({ owner: cell, r: vertical ? start : r, c: vertical ? c : start,
+        h: vertical ? length : cell.rs || 1, w: vertical ? cell.gs || 1 : length });
+    }));
+    function blank(cell) {
+      const n = L.clone(cell), p = cell.tx.ps[0];
+      n.tx.ps = [T.para('', p?.pp, p?.rs[0] ? T.runProps(p.rs[0]) : p?.end || { sz: 18 })];
+      delete n.gs; delete n.rs; delete n.hm; delete n.vm;
+      return n;
+    }
+    if (vertical) {
+      const src = rows[template];
+      rows.splice(at, Math.max(0, -count), ...Array.from({ length: Math.max(0, count) }, () => ({ h: src.h, cells: src.cells.map(blank) })));
+    } else {
+      cols.splice(at, Math.max(0, -count), ...Array(Math.max(0, count)).fill(cols[template]));
+      for (const row of rows) {
+        const src = row.cells[template];
+        row.cells.splice(at, Math.max(0, -count), ...Array.from({ length: Math.max(0, count) }, () => blank(src)));
+      }
+    }
+    for (const { owner, r, c, h, w } of spans) {
+      rows[r].cells[c] = owner;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const cell = rows[r + y]?.cells[c + x];
+        if (!cell) continue;
+        delete cell.gs; delete cell.rs; delete cell.hm; delete cell.vm;
+        if (x) cell.hm = true; else if (w > 1) cell.gs = w;
+        if (y) cell.vm = true; else if (h > 1) cell.rs = h;
+      }
+    }
   };
   M.newTable = function (pres, slide, rows, cols, x, y, w) {
     const d = M.design(pres, slide);
@@ -718,21 +785,21 @@
     for (const k of g.kids) each(k);
   };
   /* Deep copy with fresh ids */
-  M.dupMany = function (shapes) {
+  M.dupMany = function (shapes, design) {
     const copies = L.opc.duplicate(shapes);
     const re = (x) => { x.id = L.uid('s'); if (x.kids) x.kids.forEach(re); };
     for (const c of copies) {
       re(c);
-      if (c.ph && !['dt', 'ftr', 'sldNum'].includes(c.ph.type)) delete c.ph;
+      M.detachPlaceholder(c, design);
     }
     return copies;
   };
-  M.dup = s => M.dupMany([s])[0];
+  M.dup = (s, design) => M.dupMany([s], design)[0];
   M.dupSlide = function (slide) {
     const c = L.opc.duplicate(slide);
     c.id = L.uid('sl');
     if (c.keep) c.keep.copy = c.id;
-    const map = {};
+    const map = L.dict();
     const re = (x) => {
       const n = L.uid('s'); map[x.id] = n;
       if (x.keep?.commentAnchor?.owner === x.id) x.keep.commentAnchor.owner = n;
@@ -754,41 +821,49 @@
   };
 
   /* ---------- undo / redo ---------- */
-  const H = (L.hist = { undo: [], redo: [], limit: 100, dirty: false, lastLabel: '' });
+  // A save belongs to a particular revision. Undoing past it, or typing
+  // while the file is being written, must leave the presentation dirty.
+  let serial = 0, revision = 0, savedRevision = 0;
+  const H = (L.hist = {
+    undo: [], redo: [], limit: 100, lastLabel: '',
+    get dirty() { return revision !== savedRevision; },
+    set dirty(value) {
+      // Changes outside the undo stack (e.g. a password) survive Undo.
+      if (value) { revision = ++serial; savedRevision = null; }
+      else savedRevision = revision;
+    },
+  });
   H.snapshot = () => JSON.stringify({ W: L.pres.W, H: L.pres.H, firstNum: L.pres.firstNum, designs: L.pres.designs, slides: L.pres.slides, show: L.pres.show, hf: L.pres.hf, props: L.pres.props, title: L.pres.title, keep: L.pres.keep, ooxmlFormat: L.pres.ooxmlFormat, losses: L.pres.losses || [], shapeDefaults: L.pres.shapeDefaults, lineDefaults: L.pres.lineDefaults });
-  H.restore = (snap) => { Object.assign(L.pres, JSON.parse(snap)); };
+  H.restore = (snap) => { Object.assign(L.pres, M.revive(JSON.parse(snap))); };
+  const historyEntry = label => ({ label, snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null, revision });
   /** Record state before a mutation. coalesceKey merges rapid repeats (typing). */
   H.push = (label, coalesceKey) => {
     /* an edit made while a drag is live (one the keys held back didn't stop) ends that drag first: the drag put back
        what it moved, so this step's snapshot and the drag's own never interleave */
     if (L.ui && L.ui.dragging && L.ui.dragging()) L.ui.dragCancel();
     const now = Date.now();
-    if (coalesceKey && H._key === coalesceKey && now - H._t < 1200) { H._t = now; H.dirty = true; return; }
+    if (coalesceKey && H._key === coalesceKey && now - H._t < 1200) { H._t = now; revision = ++serial; return; }
     H._key = coalesceKey || null; H._t = now;
-    H.undo.push({ label: label || N('Edit'), snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null });
+    H.undo.push(historyEntry(label || N('Edit')));
     if (H.undo.length > H.limit) H.undo.shift();
     H.redo.length = 0;
-    H.dirty = true;
+    revision = ++serial;
     H.lastLabel = label || 'Edit';
   };
   H.breakCoalesce = () => { H._key = null; };
-  H.doUndo = () => {
-    const e = H.undo.pop();
+  H.savePoint = () => { H.breakCoalesce(); return revision; };
+  H.markSaved = point => { savedRevision = point; };
+  const stepHistory = (from, to) => {
+    const e = from.pop();
     if (!e) return false;
-    H.redo.push({ label: e.label, snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null });
+    to.push(historyEntry(e.label));
     H.restore(e.snap);
+    revision = e.revision;
     H._key = null;
     L.bus.emit('history', e);
     return true;
   };
-  H.doRedo = () => {
-    const e = H.redo.pop();
-    if (!e) return false;
-    H.undo.push({ label: e.label, snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null });
-    H.restore(e.snap);
-    H._key = null;
-    L.bus.emit('history', e);
-    return true;
-  };
+  H.doUndo = () => stepHistory(H.undo, H.redo);
+  H.doRedo = () => stepHistory(H.redo, H.undo);
   H.clear = () => { H.undo.length = 0; H.redo.length = 0; H.dirty = false; H._key = null; };
 })();

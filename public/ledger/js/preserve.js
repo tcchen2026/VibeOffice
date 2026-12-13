@@ -193,7 +193,7 @@
         const dxfs = generatedGroup('dxfs'), kept = groups.dxfs;
         if (!same(wb.dxfs, baseline.dxfs)) {
           const values = dxfs.map((el, i) => same(wb.dxfs[i], baseline.dxfs[i]) && kept[i] ? K.raw(kept[i]) : K.raw(el));
-          replacements['{' + N.s + '}dxfs'] = '<dxfs xmlns="' + N.s + '" count="' + values.length + '">' + values.join('') + '</dxfs>';
+          replacements['{' + N.s + '}dxfs'] = '<dxfs xmlns="' + N.s + '" count="' + K.esc(values.length) + '">' + values.join('') + '</dxfs>';
         }
         return K.partXML(wb.pkg.text(source), K.merge(root, replacements, 's:CT_Stylesheet'));
       },
@@ -219,34 +219,30 @@
     }
     return [...out];
   };
-  // What the user deleted takes its parts along: a sheet (its drawing, charts, tables…), and a chart, picture or add-in
-  // the sheets used when the workbook was opened (wb.extra.inUse) and no longer use. Something the model never used,
-  // or still uses, is not explained this way, and a part that is written anyway records nothing.
-  P.deletions = function (wb, writer) {
-    const pkg = wb.pkg; if (!pkg) return;
-    const written = part => writer.parts.has(writer.mapping.get(writer.key(pkg, part)));
-    const deleted = (part, what) => { const id = 'deleted:' + part; writer.loss({ id, what, where: part, action: 'drop', notify: false }); writer.coverLoss(id, [part]); };
-    const sheets = new Set(wb.sheets.map(s => s.extra.ooxmlPart).filter(Boolean));
-    for (const r of pkg.rels(pkg.main)) if (!r.external && /\/(worksheet|chartsheet|dialogsheet|xlMacrosheet|xlIntlMacrosheet)$/.test(r.type) && !sheets.has(r.part) && !written(r.part)) deleted(r.part, 'A deleted sheet takes its drawing, charts, tables and other parts along.');
-    const then = wb.extra.inUse; if (!then) return;
-    const now = new Set(P.inUse(wb));
-    for (const part of then) if (!now.has(part) && !written(part)) deleted(part, 'A deleted chart, picture or add-in takes its parts along.');
-  };
-  P.begin = function (wb, format) {
+  P.ownership = function (wb) {
     const pkg = wb.pkg;
     const previewBook = pkg?.main && pkg.xml(pkg.main)?.namespaceURI === preview2006;
     const previewTheme = /http:\/\/schemas\.microsoft\.com\/office\/officeart\/2005\/8\/oartml/.test(wb.themeXml || '');
-    const consumed = new Set([RT('officeDocument'), ...P.parts.map(p => p[1]),
-      RT('dialogsheet'), 'http://schemas.microsoft.com/office/2006/relationships/xlMacrosheet', 'http://schemas.microsoft.com/office/2006/relationships/xlIntlMacrosheet',
-      ...['worksheet', 'chartsheet', 'externalLink', 'drawing', 'image', 'chart', 'hyperlink', 'comments', 'vmlDrawing', 'table', 'control', 'ctrlProp', 'oleObject', 'customProperty'].map(RT)]);
-    const output = K.output(pkg, { doc: wb, format, consumes: (base, rel, type) => consumed.has(type) || L.slicers.consumes(type) ||
-      type === 'http://schemas.microsoft.com/office/2017/10/relationships/threadedComment' ||
-      (type === RT('queryTable') && wb.extra.queries?.some(q => q.part === rel.part)) ||
-      (type === RT('pivotTable') && wb.extra.pivots?.tables.some(t => t.part === rel.part)),
+    return {
+      main: 'xl/workbook.xml', mainMode: 'merged', parts: P.parts,
+      consumed: [
+        RT('dialogsheet'), 'http://schemas.microsoft.com/office/2006/relationships/xlMacrosheet', 'http://schemas.microsoft.com/office/2006/relationships/xlIntlMacrosheet',
+        'http://schemas.microsoft.com/office/2017/10/relationships/threadedComment',
+        ...['worksheet', 'chartsheet', 'externalLink', 'drawing', 'image', 'chart', 'hyperlink', 'comments', 'vmlDrawing', 'table', 'control', 'ctrlProp', 'oleObject', 'customProperty'].map(RT),
+      ],
+      consumes: (base, rel, type) => L.slicers.consumes(type) ||
+        (type === RT('queryTable') && wb.extra.queries?.some(q => q.part === rel.part)) ||
+        (type === RT('pivotTable') && wb.extra.pivots?.tables.some(t => t.part === rel.part)),
+      mode: base => base === 'xl/theme/theme1.xml' && !same(wb.themeXml, wb.extra.keepValues?.themeXml) ? 'regenerated' : undefined,
       convert: base => base === 'xl/theme/theme1.xml' ? L.xlsxWrite.themeXml(wb) : null,
-      merge: (base, source, data, writer) => P.merge(wb, base, source, data, writer),
+      merge: P.merge,
       audit: writer => {
-        P.deletions(wb, writer);
+        if (pkg) {
+          const sheets = pkg.rels(pkg.main).filter(r => !r.external && /\/(worksheet|chartsheet|dialogsheet|xlMacrosheet|xlIntlMacrosheet)$/.test(r.type));
+          K.deleted(writer, sheets.map(r => r.part), wb.sheets.map(s => s.extra.ooxmlPart),
+            'A deleted sheet takes its drawing, charts, tables and other parts along.');
+          if (wb.extra.inUse) K.deleted(writer, wb.extra.inUse, P.inUse(wb), 'A deleted chart, picture or add-in takes its parts along.');
+        }
         if (!previewBook && !previewTheme) return;
         for (const [part, data] of writer.parts) {
           if (!part.startsWith('xl/') || !part.endsWith('.xml')) continue;
@@ -260,7 +256,7 @@
             const scheme = [...K.parse(text).getElementsByTagName('*')].find(e => e.localName === 'clrScheme');
             if (scheme) {
               const names = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'], replacements = {};
-              names.forEach((name, i) => { const color = wb.theme.colors[i]; if (color) replacements['{' + N.a + '}' + name] = '<a:' + name + ' xmlns:a="' + N.a + '"><a:srgbClr val="' + color.slice(-6) + '"/></a:' + name + '>'; });
+              names.forEach((name, i) => { const color = wb.theme.colors[i]; if (color) replacements['{' + N.a + '}' + name] = '<a:' + name + ' xmlns:a="' + N.a + '"><a:srgbClr val="' + K.esc(color.slice(-6)) + '"/></a:' + name + '>'; });
               const pos = L.xmlTree.source.get(scheme);
               writer.put(part, K.hoistNamespaces(K.patch(text, [{ start: pos.start, end: pos.end, value: K.mergeBag(K.raw(scheme), replacements) }])));
             }
@@ -268,16 +264,8 @@
         }
         if (previewBook) writer.loss({ id: 'preview-workbook-schema', where: pkg.main, action: 'conversion', what: 'Workbook settings, styles, theme colours, shared text and calculation metadata from a pre-release Excel format were converted to current Excel markup.' });
         if (previewTheme) writer.loss({ id: 'preview-theme', where: 'Workbook theme', action: 'conversion', what: 'A pre-release Excel theme was rebuilt from its readable colours and fonts; unsupported theme details were removed.' });
-      } });
-    output.bind('xl/workbook.xml', pkg?.main, 'merged');
-    for (const sh of wb.sheets) if (sh.extra.invalidVisibility) output.writer.loss({
-      id: 'sheet-visibility:' + sh.id, where: sh.name, action: 'conversion',
-      what: 'An invalid worksheet visibility setting (' + sh.extra.invalidVisibility + ') was replaced with ' + sh.state + '. This can change which sheets are printed.' });
-    for (const [base, type, mode, root] of P.parts) {
-      const rel = pkg?.rels(root ? '' : pkg.main).find(r => K.relationshipType(r.type) === type && !r.external);
-      output.bind(base, rel?.part, base === 'xl/theme/theme1.xml' && !same(wb.themeXml, wb.extra.keepValues?.themeXml) ? 'regenerated' : mode);
-    }
-    return output;
+      },
+    };
   };
   P.merge = function (wb, base, source, generated, writer) {
     let root = writer.pkg.xml(source);

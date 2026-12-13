@@ -224,10 +224,26 @@
     return { r1: rg.r1, c1: rg.c1, r2: Math.min(rg.r2, Math.max(rg.r1, sh.maxR)), c2: Math.min(rg.c2, Math.max(rg.c1, sh.maxC)) };
   };
 
+  /** Contiguous parts of a selection after excluding filtered rows. As for
+   * Copy, manually hidden rows remain in the selection. */
+  O.visibleBands = function (sh, rg) {
+    const out = [];
+    let first = rg.r1;
+    for (let r = first; r <= rg.r2 && r < sh.rows.length; r++) {
+      if (!sh.rows[r]?.filtered) continue;
+      if (r > first) out.push({ ...rg, r1: first, r2: r - 1 });
+      first = r + 1;
+    }
+    if (first <= rg.r2) out.push({ ...rg, r1: first });
+    return out;
+  };
+
   /* ------------------------------------------------------------ clear */
   O.clear = function (sh, ranges, what) {
     what = what || 'contents';
     const wb = sh.wb;
+    ranges = ranges.flatMap(rg => O.visibleBands(sh, rg));
+    if (!ranges.length) return;
     if (what !== 'formats' && what !== 'comments' && what !== 'hyperlinks') { const a = O.cutsArray(sh, ranges); if (a) throw Object.assign(new Error('You cannot change part of an array.'), { code: 'array' }); }
     O.tx(wb, what === 'all' ? N('Clear') : what === 'formats' ? 'Clear Formats' : what === 'comments' ? 'Clear Comments' : what === 'hyperlinks' ? 'Clear Hyperlinks' : 'Clear Contents', () => {
       for (const rg0 of ranges) {
@@ -257,8 +273,9 @@
           for (const cm of Array.from(sh.comments.values())) if (M.rangeContains(rg0, cm.r, cm.c)) O.setComment(sh, cm.r, cm.c, null);
         }
         if (what === 'all' || what === 'hyperlinks') {
-          const keep = sh.links.filter((l) => !M.rangesOverlap(l.ref, rg0));
-          if (keep.length !== sh.links.length) O.setLinks(sh, keep);
+          if (sh.links.some(l => M.rangesOverlap(l.ref, rg0))) {
+            O.setLinks(sh, sh.links.flatMap(l => O.subtractRange(l.ref, rg0).map(ref => ({ ...l, ref }))));
+          }
         }
       }
     });
@@ -334,7 +351,7 @@
   O.toggleFont = function (sh, ranges, key, activeStyle) {
     const on = !(activeStyle.font && activeStyle.font[key]);
     const val = key === 'u' ? (on ? 'single' : undefined) : on || undefined;
-    O.format(sh, ranges, (st) => ({ font: { [key]: val } }), { b: 'Bold', i: 'Italic', u: 'Underline', strike: 'Strikethrough' }[key]);
+    O.format(sh, ranges, (st) => ({ font: { [key]: val } }), { __proto__: null, b: 'Bold', i: 'Italic', u: 'Underline', strike: 'Strikethrough' }[key]);
   };
   /**
    * Borders across ranges. spec: {outline, inside, top, bottom, left, right, insideH, insideV, all, none, diagUp, diagDown, line:{style,color}}
@@ -414,6 +431,11 @@
   O.setLinks = prop('Hyperlink', (sh) => sh.links.slice(), (sh, v) => { sh.links = v.slice(); });
   O.setCF = prop('Conditional Formatting', (sh) => sh.cf.slice(), (sh, v) => { sh.cf = v.slice(); sh._cfIdx = null; if (L.cf) L.cf.reset(); });
   O.setDV = prop('Validation', (sh) => sh.dv.slice(), (sh, v) => { sh.dv = v.slice(); });
+  O.intersection = function (a, b) {
+    if (!M.rangesOverlap(a, b)) return null;
+    return { r1: Math.max(a.r1, b.r1), c1: Math.max(a.c1, b.c1), r2: Math.min(a.r2, b.r2), c2: Math.min(a.c2, b.c2) };
+  };
+  O.offsetRange = (a, dr, dc) => ({ r1: a.r1 + dr, c1: a.c1 + dc, r2: a.r2 + dr, c2: a.c2 + dc });
   /** rectangle a minus rectangle b → up to four rectangles */
   O.subtractRange = function (a, b) {
     if (!M.rangesOverlap(a, b)) return [a];
@@ -701,7 +723,17 @@
   };
 
   /* ------------------------------------------------------------ insert / delete rows & columns */
-  /** move references in every formula of the workbook (op: {sheet, axis, at, n}) */
+  function adjustCharts(sh, adjust, snapshotted) {
+    sh.drawings.forEach((d, index) => {
+      if (!d.chart || !L.xchart) return;
+      const old = d.chart, now = L.xchart.adjust(old, adjust);
+      if (now === old) return;
+      d.chart = now;
+      // A later structural undo can replace the drawing object at this position.
+      if (!snapshotted) sh.wb.undo.op(() => { sh.drawings[index].chart = old; }, () => { sh.drawings[index].chart = now; });
+    });
+  }
+  /** Move references in every formula of the workbook (op: {sheet, axis, at, n}). */
   function adjustFormulas(wb, op) {
     for (const s of wb.sheets) {
       s.rows.forEach((row, r) => {
@@ -726,11 +758,11 @@
     }
     /* chart series and validation / CF formulas on other sheets */
     for (const s of wb.sheets) {
-      for (const d of s.drawings) if (d.chart && L.xchart && L.xchart.adjust) L.xchart.adjust(d.chart, (ast) => F.adjust(ast, op, s.name));
+      adjustCharts(s, ast => F.adjust(ast, op, s.name), s.name === op.sheet);
       if (s.name === op.sheet) continue;
       const beforeCF = JSON.stringify(s.cf), beforeDV = JSON.stringify(s.dv);
       for (const v of s.dv) for (const k of ['f1', 'f2']) if (v[k]) { const t = adjText(v[k], op, s.name); if (t !== v[k]) v[k] = t; }
-      for (const cf of s.cf) for (const rule of cf.rules) adjustRule(rule, op, s.name);
+      for (const cf of s.cf) for (const rule of cf.rules) adjustRule(rule, text => adjText(text, op, s.name));
       const afterCF = JSON.stringify(s.cf), afterDV = JSON.stringify(s.dv);
       if (beforeCF !== afterCF || beforeDV !== afterDV) {
         const put = (cf, dv) => { s.cf = JSON.parse(cf); s.dv = JSON.parse(dv); s._cfIdx = null; };
@@ -753,10 +785,10 @@
   function adjText(text, op, home) {
     try { const a = F.parse(String(text).replace(/^=/, '')); const r = F.adjust(a, op, home); return r.changed ? F.toText(r.ast, { store: true }) : text; } catch (e) { return text; }
   }
-  function adjustRule(rule, op, home) {
-    if (rule.f) rule.f = rule.f.map(x => adjText(x, op, home));
+  function adjustRule(rule, convert) {
+    if (rule.f) rule.f = rule.f.map(convert);
     for (const property of ['bar', 'icons', 'scale']) for (const value of rule[property]?.cfvo || []) {
-      if (value.type === 'formula' && value.val != null) value.val = adjText(value.val, op, home);
+      if (value.type === 'formula' && value.val != null) value.val = convert(value.val);
     }
   }
   /** shift a range for an insert / delete; null when it disappears */
@@ -834,7 +866,7 @@
       sh.rows.forEach((row) => { if (!row) return; row.cells.forEach((cl) => { if (cl && cl.am) { const p = shiftRange({ r1: cl.am.r, c1: cl.am.c, r2: cl.am.r, c2: cl.am.c }, axis, at, n); if (p) cl.am = { r: p.r1, c: p.c1 }; } }); });
       /* ranges hanging off the sheet */
       sh.merges = sh.merges.map((m) => shiftRange(m, axis, at, n)).filter((m) => m && (m.r1 !== m.r2 || m.c1 !== m.c2));
-      for (const cf of sh.cf) { cf.ranges = cf.ranges.map((g) => shiftRange(g, axis, at, n)).filter(Boolean); for (const rule of cf.rules) adjustRule(rule, op, sh.name); }
+      for (const cf of sh.cf) { cf.ranges = cf.ranges.map((g) => shiftRange(g, axis, at, n)).filter(Boolean); for (const rule of cf.rules) adjustRule(rule, text => adjText(text, op, sh.name)); }
       sh.cf = sh.cf.filter((cf) => cf.ranges.length);
       for (const v of sh.dv) { v.ranges = v.ranges.map((g) => shiftRange(g, axis, at, n)).filter(Boolean); for (const k of ['f1', 'f2']) if (v[k]) v[k] = adjText(v[k], op, sh.name); }
       sh.dv = sh.dv.filter((v) => v.ranges.length);
@@ -886,6 +918,112 @@
       a.to[k] = i; a.to[k + 'Off'] = off;
     } else if (a.editAs !== 'oneCell') mv(a.to);
   }
+  function moveReferences(sh, src, dr, dc, target, overwritten, shift) {
+    const from = { ...src, sheet: sh.name };
+    return (ast, home) => {
+      if (shift) {
+        // Inside the shifted columns/rows, a range straddling the insertion expands
+        // and a range straddling the deletion contracts, even beyond the used cells.
+        let changed = false;
+        const mapped = F.map(ast, n => {
+          if (n.t !== 'ref' && n.t !== 'area') return null;
+          const col = shift.axis === 'r', first = col ? 'c1' : 'r1', last = col ? 'c2' : 'r2';
+          if (n.kind || (n.t === 'ref' ? n[col ? 'c' : 'r'] < src[first] || n[col ? 'c' : 'r'] > src[last] :
+            n[first] < src[first] || n[last] > src[last])) return null;
+          const res = F.adjust(n, shift, home);
+          if (!res.changed) return null;
+          changed = true; return res.ast;
+        });
+        return { ast: mapped, changed };
+      }
+      let lost = false;
+      const mapped = F.map(ast, n => {
+        if (n.t !== 'ref' || n.book != null || n.sheet2 || (n.sheet || home || '').toLowerCase() !== target.name.toLowerCase()) return null;
+        if (M.rangeContains(overwritten, n.r, n.c) && !(sh === target && M.rangeContains(src, n.r, n.c))) {
+          lost = true; return { t: 'referr', sheet: n.sheet };
+        }
+        return null;
+      });
+      const res = F.adjustMove(mapped, from, dr, dc, home, target.name);
+      return { ast: res.ast, changed: lost || res.changed };
+    };
+  }
+  O.moveReferences = moveReferences;
+
+  // Relative CF and validation formulas are stored against the first range. If the
+  // original anchor was cut away, evaluate at the first surviving source cell before
+  // mapping its references. Explicit references into either edited sheet follow too.
+  function movedRule(item, key, ranges, origin, from, to, adjust, duplicate) {
+    if (!ranges.length) return [];
+    if (key === 'links') return ranges.map(ref => ({ ...item, ref }));
+    const first = item.ranges[0];
+    const convert = text => {
+      let ast; try { ast = F.parse(String(text).replace(/^=/, '')); } catch (_) { return text; }
+      const dr = origin.r1 - first.r1, dc = origin.c1 - first.c1;
+      if (dr || dc) ast = F.shift(ast, dr, dc);
+      const res = adjust(ast, from.name);
+      if (!res.changed && !dr && !dc && from === to) return text;
+      // adjustMove qualified the moved references. Other unqualified references
+      // still point to their original sheet when the rule moves across sheets.
+      const result = from === to ? res.ast : F.map(res.ast, n => !n.sheet && !n.book && (n.t === 'ref' || n.t === 'area') ? { ...n, sheet: from.name } : null);
+      return F.toText(result, { store: true });
+    };
+    const copy = duplicate ? L.sheetExtensions.copy(item) : structuredClone(item);
+    if (key === 'cf') copy.rules.forEach(rule => adjustRule(rule, convert));
+    else for (const prop of ['f1', 'f2']) if (copy[prop] != null) copy[prop] = convert(copy[prop]);
+    copy.ranges = ranges;
+    return [copy];
+  }
+  O.moveCellState = function (sh, src, dr, dc, target, overwritten, adjust, shift) {
+    const same = sh === target, grid = { r1: 0, c1: 0, r2: MAXR - 1, c2: MAXC - 1 };
+    const strip = shift && (dr ? { ...src, r1: 0 } : { ...src, c1: 0 });
+    for (const key of ['links', 'cf', 'dv']) {
+      const rangesOf = item => key === 'links' ? [item.ref] : item.ranges;
+      const retained = [], transferred = [];
+      for (const item of sh[key]) {
+        let keep = [], move = [], origin;
+        for (const ref of rangesOf(item)) {
+          if (shift && (dr ? ref.r2 : ref.c2) < shift.at) { keep.push(ref); continue; }
+          keep.push(...O.subtractRange(ref, strip || src));
+          const hit = O.intersection(ref, strip || src);
+          if (!hit) continue;
+          const dest = shift ? shiftRange(hit, shift.axis, shift.at, shift.n) : O.intersection(O.offsetRange(hit, dr, dc), grid);
+          if (!dest) continue;
+          if (!origin) {
+            origin = { ...hit };
+            if (shift?.n < 0) {
+              const coord = dr ? 'r1' : 'c1';
+              if (origin[coord] >= shift.at) origin[coord] = Math.max(origin[coord], shift.at - shift.n);
+            }
+          }
+          move.push(dest);
+        }
+        if (!shift && same && overwritten) keep = keep.flatMap(r => O.subtractRange(r, overwritten));
+        retained.push(...movedRule(item, key, keep, keep[0], sh, sh, adjust));
+        (same ? retained : transferred).push(...movedRule(item, key, move, origin, sh, target, adjust, !!keep.length));
+      }
+      sh[key] = retained;
+      if (!same) target[key] = target[key].flatMap(item => {
+        const keep = rangesOf(item).flatMap(r => O.subtractRange(r, overwritten));
+        return movedRule(item, key, keep, keep[0], target, target, adjust);
+      }).concat(transferred);
+      if (key === 'links') continue;
+      for (const other of sh.wb.sheets) {
+        if (other === sh || other === target || !other[key].length) continue;
+        const next = other[key].flatMap(item => movedRule(item, key, item.ranges, item.ranges[0], other, other, adjust));
+        if (JSON.stringify(next) !== JSON.stringify(other[key])) (key === 'cf' ? O.setCF : O.setDV)(other, next);
+      }
+    }
+    sh._cfIdx = target._cfIdx = null;
+    L.cf?.reset();
+    const wb = sh.wb;
+    for (const n of wb.names) {
+      let ast; try { ast = F.parse(String(n.ref).replace(/^=/, '')); } catch (_) { continue; }
+      const res = adjust(ast, wb.sheets[n.scope]?.name);
+      if (res.changed) { n.ref = F.toText(res.ast, { store: true }); n._ast = undefined; }
+    }
+    for (const sheet of wb.sheets) adjustCharts(sheet, ast => adjust(ast, sheet.name), sheet === sh || sheet === target);
+  };
   /** insert / delete cells inside a range, shifting neighbours */
   O.shiftCells = function (sh, rg, dir, insert) {
     const wb = sh.wb;
@@ -893,55 +1031,35 @@
     /* implemented as a cut / paste of the block beyond the range */
     return O.structural(sh, insert ? 'Insert Cells' : 'Delete Cells', () => {
       const h = rg.r2 - rg.r1 + 1, w = rg.c2 - rg.c1 + 1;
-      if (vertical) {
-        const last = sh.maxR;
-        const src = { r1: insert ? rg.r1 : rg.r2 + 1, c1: rg.c1, r2: last, c2: rg.c2 };
-        const dr = insert ? h : -h;
-        if (src.r2 >= src.r1) moveBlock(sh, src, dr, 0, insert ? null : rg);
-        else clearBlock(sh, rg);
-        if (insert) clearBlock(sh, rg);
-        else clearBlock(sh, { r1: Math.max(rg.r1, last - h + 1), c1: rg.c1, r2: last, c2: rg.c2 });
-      } else {
-        const last = sh.maxC;
-        const src = { r1: rg.r1, c1: insert ? rg.c1 : rg.c2 + 1, r2: rg.r2, c2: last };
-        const dc = insert ? w : -w;
-        if (src.c2 >= src.c1) moveBlock(sh, src, 0, dc, insert ? null : rg);
-        else clearBlock(sh, rg);
-        if (insert) clearBlock(sh, rg);
-        else clearBlock(sh, { r1: rg.r1, c1: Math.max(rg.c1, last - w + 1), r2: rg.r2, c2: last });
-      }
+      const dr = vertical ? (insert ? h : -h) : 0, dc = vertical ? 0 : (insert ? w : -w);
+      const src = vertical ? { ...rg, r1: insert ? rg.r1 : rg.r2 + 1, r2: MAXR - 1 } :
+        { ...rg, c1: insert ? rg.c1 : rg.c2 + 1, c2: MAXC - 1 };
+      if (!insert) clearBlock(sh, rg);
+      const shift = { sheet: sh.name, axis: vertical ? 'r' : 'c', at: vertical ? rg.r1 : rg.c1, n: dr || dc };
+      moveBlock(sh, src, dr, dc, insert ? null : rg, shift);
       sh.recalcBounds();
       LY.invalidate(sh); LY.touchMerges(sh);
     });
   };
   function clearBlock(sh, rg) { for (let r = rg.r1; r <= Math.min(rg.r2, sh.maxR); r++) { const row = sh.rows[r]; if (!row) continue; for (let c = rg.c1; c <= Math.min(rg.c2, row.cells.length - 1); c++) delete row.cells[c]; } }
   /** move a block of cells by (dr, dc) within the sheet, adjusting references to it (deleted: refs to this become #REF!) */
-  function moveBlock(sh, src, dr, dc, deleted) {
+  function moveBlock(sh, src, dr, dc, deleted, shift) {
     const wb = sh.wb;
     const buf = [];
     for (let r = src.r1; r <= Math.min(src.r2, sh.maxR); r++) { const row = sh.rows[r]; if (!row) continue; for (let c = src.c1; c <= Math.min(src.c2, row.cells.length - 1); c++) if (row.cells[c]) { buf.push([r, c, row.cells[c]]); delete row.cells[c]; } }
     for (const [r, c, cell] of buf) { const nr = r + dr, nc = c + dc; if (nr < 0 || nc < 0 || nr >= MAXR || nc >= MAXC) continue; const row = sh.rowObj(nr); row.cells[nc] = cell; if (nr > sh.maxR) sh.maxR = nr; if (nc > sh.maxC) sh.maxC = nc; }
     /* references into the moved block follow it; references into the deleted range become #REF! */
-    const range = Object.assign({ sheet: sh.name }, src);
+    const adjust = moveReferences(sh, src, dr, dc, sh, deleted || O.offsetRange(src, dr, dc), shift);
     for (const s of wb.sheets) s.rows.forEach((row, r) => { if (!row) return; row.cells.forEach((cell, c) => {
       if (!cell || cell.f == null) return;
-      let ast = C.astOf(cell); if (!ast) return;
-      let changed = false;
-      if (deleted) {
-        const out = F.map(ast, (n) => {
-          if ((n.t !== 'ref' && n.t !== 'area') || !((n.sheet == null && s === sh) || (n.sheet && n.sheet.toLowerCase() === sh.name.toLowerCase()))) return null;
-          const inDel = (rr, cc) => rr >= deleted.r1 && rr <= deleted.r2 && cc >= deleted.c1 && cc <= deleted.c2;
-          if (n.t === 'ref' && inDel(n.r, n.c)) { changed = true; return { t: 'referr', sheet: n.sheet }; }
-          return null;
-        });
-        if (changed) ast = out;
-      }
-      const res = F.adjustMove(ast, range, dr, dc, s.name, null);
-      if (res.changed || changed) { if (s !== sh) wb.undo.note(s, r, c); cell.f = F.toText(res.ast, { store: true }); cell.ast = res.ast; cell._fsrc = cell.f; cell.dirty = true; }
+      const ast = C.astOf(cell); if (!ast) return;
+      const res = adjust(ast, s.name);
+      if (res.changed) { if (s !== sh) wb.undo.note(s, r, c); cell.f = F.toText(res.ast, { store: true }); cell.ast = res.ast; cell._fsrc = cell.f; cell.dirty = true; }
     }); });
+    O.moveCellState(sh, src, dr, dc, sh, deleted, adjust, shift);
     for (const m of sh.merges) if (m.r1 >= src.r1 && m.r2 <= src.r2 && m.c1 >= src.c1 && m.c2 <= src.c2) { m.r1 += dr; m.r2 += dr; m.c1 += dc; m.c2 += dc; }
     const cm = new Map();
-    for (const v of sh.comments.values()) { const inside = M.rangeContains(src, v.r, v.c); const nv = inside ? Object.assign({}, v, { r: v.r + dr, c: v.c + dc }) : v; cm.set(M.key(nv.r, nv.c), nv); }
+    for (const v of sh.comments.values()) { if (deleted && M.rangeContains(deleted, v.r, v.c)) continue; const inside = M.rangeContains(src, v.r, v.c); const nv = inside ? Object.assign({}, v, { r: v.r + dr, c: v.c + dc }) : v; cm.set(M.key(nv.r, nv.c), nv); }
     sh.comments = cm;
     for (const cl of buf) { const cell = cl[2]; if (cell.af) cell.af = { r1: cell.af.r1 + dr, c1: cell.af.c1 + dc, r2: cell.af.r2 + dr, c2: cell.af.c2 + dc }; if (cell.am) cell.am = { r: cell.am.r + dr, c: cell.am.c + dc }; }
   }
@@ -1013,7 +1131,7 @@
           if (res.changed) { cell.f = F.toText(res.ast, { store: true }); cell.ast = res.ast; cell._fsrc = cell.f; }
         }); });
         for (const n of wb.names) { try { const a = F.parse(String(n.ref).replace(/^=/, '')); const res = F.renameSheet(a, from, to); if (res.changed) { n.ref = F.toText(res.ast, { store: true }); n._ast = undefined; } } catch (e) { /* keep */ } }
-        for (const s of wb.sheets) for (const d of s.drawings) if (d.chart && L.xchart && L.xchart.rename) L.xchart.rename(d.chart, from, to);
+        for (const s of wb.sheets) for (const d of s.drawings) if (d.chart && L.xchart && L.xchart.rename) d.chart = L.xchart.rename(d.chart, from, to);
         for (const s of wb.sheets) for (const g of s.sparklines || []) for (const it of g.items) { try { const res = F.renameSheet(F.parse(it.f), from, to); if (res.changed) it.f = F.toText(res.ast, { store: true }); } catch (e) { /* keep */ } }
         sh.name = to;
       };
@@ -1081,6 +1199,86 @@
       wb.undo.op(() => { wb.sheets.splice(wb.sheets.indexOf(copy), 1); wb.tables = wb.tables.filter((t) => t.sheet !== copy); wb.names = oldNames.map(n => ({ ...n })); }, () => { wb.sheets.splice(idx, 0, copy); wb.tables = tablesAfter; wb.names = namesAfter.map(n => ({ ...n })); });
       O.markStructural();
     });
+    return copy;
+  };
+  /** Features which the destination workbook cannot yet reproduce. */
+  O.sheetTransferWarnings = function (sheets, move) {
+    const wb = sheets[0].wb, warnings = [], names = new Set();
+    let otherSheets = false, inbound = false;
+    const selected = new Set(sheets);
+    for (const sh of wb.sheets) {
+      if (!selected.has(sh) && !move) continue;
+      sh.rows.forEach(row => row.cells.forEach(cell => {
+        if (cell?.f == null) return;
+        const ast = C.astOf(cell);
+        if (!ast) return;
+        F.walk(ast, n => {
+          if (n.book != null) return;
+          const target = wb.sheetByName(n.sheet), end = wb.sheetByName(n.sheet2);
+          if (selected.has(sh)) {
+            if (n.t === 'name' && !n.param && wb.findName(n.name, target?.index ?? sh.index)) names.add(n.name);
+            if ((target && target !== sh) || end) otherSheets = true;
+          } else if (selected.has(target) || selected.has(end)) inbound = true;
+        });
+      }));
+    }
+    if (sheets.some(sh => sh.drawings.some(d => d.chart))) warnings.push(L.t('Charts will be left out.'));
+    if (sheets.some(sh => sh.drawings.some(d => !d.chart && !d.slicerKeep))) warnings.push(L.t('Pictures and drawing objects will be left out.'));
+    if (wb.tables.some(t => selected.has(t.sheet))) warnings.push(L.t('Tables will become ordinary cells. Formulas that use the table names may stop working.'));
+    if (wb.extra.pivots?.tables.some(t => !t.omit && sheets.some(sh => sh.id === t.sheet))) warnings.push(L.t('PivotTables will become ordinary cells.'));
+    const filters = sheets.flatMap(sh => sh.drawings.map(d => d.slicerKeep).filter(Boolean));
+    const timeline = v => /\/timeline$/.test(v.rel?.type || '');
+    if (filters.some(f => !f.views?.length || f.views.some(v => !timeline(v)))) warnings.push(L.t('Slicers will be left out.'));
+    if (filters.some(f => f.views?.some(timeline))) warnings.push(L.t('Timeline filters will be left out.'));
+    if (sheets.some(sh => sh.sparklines?.length)) warnings.push(L.t('Sparklines will be left out.'));
+    if (names.size) warnings.push(L.t('Formulas that use these names may stop working: {0}.', [...names].join(', ')));
+    if (otherSheets) warnings.push(L.t('Formulas that refer to other sheets in the original workbook may stop working.'));
+    if (inbound) warnings.push(L.t('Formulas in the original workbook that refer to a moved sheet will show #REF!.'));
+    return warnings;
+  };
+  O.copyToWorkbook = function (sh, wb, at) {
+    const copy = O.addSheet(wb, wb.sheetByName(sh.name) ? wb.nextSheetName(sh.name) : sh.name, at);
+    const styles = new Map(), dxfs = new Map();
+    const style = i => {
+      if (!styles.has(i)) styles.set(i, wb.styles.add(structuredClone(sh.wb.styles.get(i || 0))));
+      return styles.get(i);
+    };
+    sh.rows.forEach((row, r) => {
+      const { cells, ...props } = row;
+      const nr = copy.rowObj(r);
+      Object.assign(nr, structuredClone(props));
+      if (row.s != null) nr.s = style(row.s);
+      cells.forEach((cell, c) => {
+        if (!cell) return;
+        const { _gnode, ast, _fsrc, ...value } = cell;
+        const n = structuredClone(value);
+        if (cell.s != null) n.s = style(cell.s);
+        if (n.f != null) {
+          n.dirty = true;
+          if (copy.name !== sh.name && C.astOf(cell)) {
+            const res = F.renameSheet(C.astOf(cell), sh.name, copy.name);
+            if (res.changed) n.f = F.toText(res.ast, { store: true });
+          }
+        }
+        copy.put(r, c, n);
+      });
+    });
+    copy.cols = structuredClone(sh.cols);
+    for (const col of copy.cols) if (col?.s != null) col.s = style(col.s);
+    if (sh.colTail) {
+      copy.colTail = structuredClone(sh.colTail);
+      if (copy.colTail.o?.s != null) copy.colTail.o.s = style(copy.colTail.o.s);
+    }
+    for (const key of ['merges', 'print', 'view', 'tabColor', 'links', 'autoFilter', 'outline', 'defColW', 'baseColW', 'defRowH', 'fileDefRowH', 'zeroHeight'])
+      copy[key] = structuredClone(sh[key]);
+    if (sh.extra.formatKeep) copy.extra.formatKeep = L.opc.duplicate(sh.extra.formatKeep);
+    const ext = L.sheetExtensions.copy({ cf: sh.cf, dv: sh.dv });
+    copy.cf = ext.cf; copy.dv = ext.dv;
+    for (const cf of copy.cf) for (const rule of cf.rules) if (rule.dxf >= 0 && sh.wb.dxfs[rule.dxf]) {
+      if (!dxfs.has(rule.dxf)) dxfs.set(rule.dxf, wb.dxfs.push(structuredClone(sh.wb.dxfs[rule.dxf])) - 1);
+      rule.dxf = dxfs.get(rule.dxf);
+    }
+    for (const [key, cm] of sh.comments) copy.comments.set(key, L.threads.copy(cm, wb));
     return copy;
   };
   O.sheetProp = function (wb, sh, key, val, label) {
@@ -1158,6 +1356,18 @@
         cm.set(M.key(nv.r, nv.c), nv);
       }
       sh.comments = cm;
+      const sorted = { r1, c1, r2: rg.r2, c2: rg.c2 };
+      sh.links = sh.links.flatMap(link => {
+        const hit = O.intersection(link.ref, sorted);
+        if (!hit) return [link];
+        const { display, ...moved } = link;
+        const parts = O.subtractRange(link.ref, sorted).map(ref => ({ ...moved, ref }));
+        for (let r = hit.r1; r <= hit.r2; r++) for (let c = hit.c1; c <= hit.c2; c++) {
+          const rr = byRows ? r1 + map.get(r - r1) : r, cc = byRows ? c : c1 + map.get(c - c1);
+          parts.push({ ...moved, ref: { r1: rr, c1: cc, r2: rr, c2: cc } });
+        }
+        return parts;
+      });
       sh.sortState = { ref: Object.assign({}, rg), keys: keys.map((k) => ({ ref: byRows ? { r1, c1: rg.c1 + k.index, r2: rg.r2, c2: rg.c1 + k.index } : { r1: rg.r1 + k.index, c1, r2: rg.r1 + k.index, c2: rg.c2 }, desc: !!k.desc })), columnSort: !byRows };
       LY.invalidate(sh);
     });

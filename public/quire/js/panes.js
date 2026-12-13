@@ -176,10 +176,10 @@
     id: 'clipboard', title: 'Clipboard', live: true,
     render(b) {
       const items = A().clipItems || [];
-      b.append(h('div', { class: 'tp-btns' }, ui.button('Paste All', () => { for (const it of items.slice().reverse()) E.pasteBlocks(it.blocks); }, { class: 'btn small' }), ui.button('Clear All', () => { items.length = 0; TP.refresh('doc'); }, { class: 'btn small' })), h('div', { class: 'tp-note', text: L.t('{0} of 24 - Clipboard. Click an item to paste.', items.length) }));
+      b.append(h('div', { class: 'tp-btns' }, ui.button('Paste All', () => { for (const it of items.slice().reverse()) E.pasteBlocks(it.blocks, { bodies: it.bodies }); }, { class: 'btn small' }), ui.button('Clear All', () => { items.length = 0; TP.refresh('doc'); }, { class: 'btn small' })), h('div', { class: 'tp-note', text: L.t('{0} of 24 - Clipboard. Click an item to paste.', items.length) }));
       for (const it of items) {
         const el = h('button', { class: 'cb-item', type: 'button' }, h('span', { html: L.icons.get(it.blocks.some((x) => x.t === 'tbl') ? 'table' : 'font') }), h('span', { class: 'cb-t', translate: 'no' }, document.createTextNode((it.text || '').slice(0, 160) || L.t('[object]'))));
-        el.addEventListener('click', () => E.pasteBlocks(it.blocks));
+        el.addEventListener('click', () => E.pasteBlocks(it.blocks, { bodies: it.bodies }));
         b.appendChild(el);
       }
     },
@@ -198,7 +198,7 @@
     }).catch((e) => { TH.loading = null; throw e; });
     return TH.loading;
   };
-  const POS = { noun: 'n.', verb: 'v.', adj: 'adj.', adv: 'adv.' };
+  const POS = L.table({ noun: 'n.', verb: 'v.', adj: 'adj.', adv: 'adv.' });
   /** entry for a word or its base form: {head, senses:[{pos, syns}], ants} */
   TH.lookup = function (word) {
     const m = TH.data;
@@ -382,7 +382,7 @@
     return parts.length ? ' + ' + parts.join(', ') : '';
   }
   /* paragraph alignments as shown */
-  const JC = { center: L.N('Centered'), right: L.N('Right'), both: L.N('Justified'), left: L.N('Left'), distribute: L.N('Distributed') };
+  const JC = L.table({ center: L.N('Centered'), right: L.N('Right'), both: L.N('Justified'), left: L.N('Left'), distribute: L.N('Distributed') });
   function styleDescription(d, id) {
     const s = d.styles[id] || D.builtinStyles()[id];
     if (!s) return id;
@@ -478,8 +478,8 @@
       const ind = pp.ind || {}, sp = pp.sp || {};
       const lineSp = !sp.line ? L.t('single') : sp.rule === 'auto' || !sp.rule ? (sp.line === 1 ? L.t('single') : sp.line === 2 ? L.t('double') : L.t('{0} lines', sp.line)) : sp.rule === 'exact' ? L.t('Exactly {0} pt', sp.line) : L.t('At least {0} pt', sp.line);
       const ul = (L.dlg.UNDERLINES || []).find((x) => x[0] === r.u);
-      const START = { nextPage: L.N('New page'), continuous: L.N('Continuous'), evenPage: L.N('Even page'), oddPage: L.N('Odd page'), nextColumn: L.N('New column') };
-      box.append(...[head(L.N('Font'), () => L.dlg.font()), row(L.N('FONT:'), [`${r.font || ''} ${r.sz || 12} pt`, r.b && L.t('Bold'), r.i && L.t('Italic')].filter(Boolean).join(', ')), r.color && r.color !== 'auto' ? row('Font color:', '#' + r.color) : null, r.u && r.u !== 'none' ? row('Underline:', L.t(ul ? ul[1] : r.u)) : null, r.hl ? row('Highlight:', L.t(ui.colorName(L.R.HIGHLIGHT[r.hl] || r.hl))) : null, r.caps ? row('Effects:', L.t('All caps')) : null, r.smallCaps ? row('Effects:', L.t('Small caps')) : null, r.vert ? row('Position:', L.t({ superscript: L.N('Superscript'), subscript: L.N('Subscript') }[r.vert] || r.vert)) : null, row('Language:', L.t(r.lang ? A().langName(r.lang) : 'English (U.S.)')),
+      const START = L.table({ nextPage: L.N('New page'), continuous: L.N('Continuous'), evenPage: L.N('Even page'), oddPage: L.N('Odd page'), nextColumn: L.N('New column') });
+      box.append(...[head(L.N('Font'), () => L.dlg.font()), row(L.N('FONT:'), [`${r.font || ''} ${r.sz || 12} pt`, r.b && L.t('Bold'), r.i && L.t('Italic')].filter(Boolean).join(', ')), r.color && r.color !== 'auto' ? row('Font color:', '#' + r.color) : null, r.u && r.u !== 'none' ? row('Underline:', L.t(ul ? ul[1] : r.u)) : null, r.hl ? row('Highlight:', L.t(ui.colorName(L.R.HIGHLIGHT[r.hl] || r.hl))) : null, r.caps ? row('Effects:', L.t('All caps')) : null, r.smallCaps ? row('Effects:', L.t('Small caps')) : null, r.vert ? row('Position:', L.t({ __proto__: null, superscript: L.N('Superscript'), subscript: L.N('Subscript') }[r.vert] || r.vert)) : null, row('Language:', L.t(r.lang ? A().langName(r.lang) : 'English (U.S.)')),
         head(L.N('Paragraph'), () => L.dlg.paragraph()), row('Paragraph Style:', D.styleDisplayName(d.styles[p.pPr.style || 'Normal'])), row('Alignment:', L.t(JC[pp.jc || 'left'] || pp.jc)), row('Indentation:', !ind.fl ? L.t('Left: {0}, Right: {1}', fl(ind.l), fl(ind.r)) : ind.fl < 0 ? L.t('Left: {0}, Right: {1}, Hanging: {2}', fl(ind.l), fl(ind.r), fl(-ind.fl)) : L.t('Left: {0}, Right: {1}, First line: {2}', fl(ind.l), fl(ind.r), fl(ind.fl))),
         row('Spacing:', L.t('Before: {0} pt, After: {1} pt, Line spacing: {2}', L.round(sp.b || 0, 1), L.round(sp.a || 0, 1), lineSp)),
         pp.keepNext || pp.keepLines || pp.pageBreakBefore ? row('Line and Page Breaks:', [pp.keepNext && L.t('Keep with next'), pp.keepLines && L.t('Keep lines together'), pp.pageBreakBefore && L.t('Page break before')].filter(Boolean).join(', ')) : null,

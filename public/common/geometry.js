@@ -8,7 +8,7 @@
   const n = (v) => (Math.abs(v) < 1e-9 ? 0 : Math.round(v * 100) / 100);
   /* ---------- preset table: each preset's name as Office shows it, what kind of shape it is, its adjustments for a new
      one; the shapes themselves are DrawingML's own definitions (common/presets.js), evaluated below ---------- */
-  const G = {};
+  const G = L.dict();
   let markers = 0;
   const def = (name, label, opts) => { G[name] = Object.assign({ name, label }, opts || {}); };
   /* basic shapes */
@@ -162,18 +162,18 @@
 
   /* ---------- DrawingML's own preset definitions (common/presets.js), evaluated as Office does ---------- */
   const ANG = Math.PI / 10800000;   // DrawingML angles are 60000ths of a degree
-  const FMLA = {
+  const FMLA = L.table({
     '*/': (x, y, z) => (x * y) / z, '+-': (x, y, z) => x + y - z, '+/': (x, y, z) => (x + y) / z, '?:': (x, y, z) => (x > 0 ? y : z),
     abs: (x) => Math.abs(x), at2: (x, y) => Math.atan2(y, x) / ANG, cat2: (x, y, z) => x * Math.cos(Math.atan2(z, y)),
     cos: (x, y) => x * Math.cos(y * ANG), max: (x, y) => Math.max(x, y), min: (x, y) => Math.min(x, y),
     mod: (x, y, z) => Math.sqrt(x * x + y * y + z * z), pin: (x, y, z) => (y < x ? x : y > z ? z : y),
     sat2: (x, y, z) => x * Math.sin(Math.atan2(z, y)), sin: (x, y) => x * Math.sin(y * ANG), sqrt: (x) => Math.sqrt(Math.max(0, x)),
     tan: (x, y) => x * Math.tan(y * ANG), val: (x) => x,
-  };
+  });
   const spec = (name) => (L.presetShapes && Object.prototype.hasOwnProperty.call(L.presetShapes, name) ? L.presetShapes[name] : null);
   /** the guides of a preset in a w×h box: the shape's own adjust values (adj), else the preset's, then its formulas */
   function guideValues(def, w, h, adj) {
-    const v = { w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ss: Math.min(w, h), ls: Math.max(w, h),
+    const v = { __proto__: null, w, h, l: 0, t: 0, r: w, b: h, hc: w / 2, vc: h / 2, ss: Math.min(w, h), ls: Math.max(w, h),
       cd2: 10800000, cd4: 5400000, cd8: 2700000, '3cd4': 16200000, '3cd8': 8100000, '5cd8': 13500000, '7cd8': 18900000 };
     const get = (a) => {
       if (typeof a === 'number') return a;
@@ -268,9 +268,9 @@
       return {
         pos: where,
         set(x, y, w, h, adj) {
-          const a = Object.assign({}, adj), v = guideValues(def, w, h, a), out = {};
+          const a = L.dict(adj), v = guideValues(def, w, h, a), out = L.dict();
           const range = (lo, hi) => [v.get(lo), v.get(hi)];
-          const at = (ref, val) => where(w, h, Object.assign({}, a, { [ref]: val }));
+          const at = (ref, val) => where(w, h, Object.assign(L.dict(a), { [ref]: val }));
           const dist = (ref) => (val) => { const p = at(ref, val); return Math.hypot(p[0] - x, p[1] - y); };
           if (kind === 'xy') {
             if (ref1) { const [lo, hi] = range(min1, max1); a[ref1] = out[ref1] = least((val) => Math.abs(at(ref1, val)[0] - x), lo, hi, +v[ref1] || 0, (val) => at(ref1, val)[0] - x); }
@@ -573,7 +573,7 @@
   /* Preset pattern fills (a:pattFill prst, ECMA-376 ST_PresetPatternVal): 8×8 bitmaps, rows top to bottom, high bit
      left, anchored at the shape's top-left corner. Taken from what PowerPoint draws: its PDF of a deck with each preset
      in a rectangle embeds every tile as a 64×64 image (tools/patterns/). */
-  const PATTERNS = {
+  const PATTERNS = L.table({
     pct5: [0x80, 0, 0, 0, 0x08, 0, 0, 0], pct10: [0x80, 0, 0x08, 0, 0x80, 0, 0x08, 0], pct20: [0x88, 0, 0x22, 0, 0x88, 0, 0x22, 0],
     pct25: [0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22], pct30: [0xAA, 0x44, 0xAA, 0x11, 0xAA, 0x44, 0xAA, 0x11],
     pct40: [0xAA, 0x55, 0xAA, 0x51, 0xAA, 0x55, 0xAA, 0x15], pct50: [0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55],
@@ -600,10 +600,10 @@
     divot: [0, 0x10, 0x08, 0x10, 0, 0x80, 0x01, 0x80], shingle: [0x03, 0x84, 0x48, 0x30, 0x0C, 0x02, 0x01, 0x01],
     wave: [0, 0x18, 0x25, 0xC0, 0, 0x18, 0x25, 0xC0], trellis: [0xFF, 0x66, 0xFF, 0x99, 0xFF, 0x66, 0xFF, 0x99],
     zigZag: [0x81, 0x42, 0x24, 0x18, 0x81, 0x42, 0x24, 0x18],
-  };
+  });
   /* each pattern's name, as Office's pattern pickers show it (UI text, translated where it is shown) */
   const N = (x) => x;
-  const PATTERN_NAMES = { pct5: '5%', pct10: '10%', pct20: '20%', pct25: '25%', pct30: '30%', pct40: '40%', pct50: '50%', pct60: '60%', pct70: '70%', pct75: '75%', pct80: '80%', pct90: '90%',
+  const PATTERN_NAMES = L.table({ pct5: '5%', pct10: '10%', pct20: '20%', pct25: '25%', pct30: '30%', pct40: '40%', pct50: '50%', pct60: '60%', pct70: '70%', pct75: '75%', pct80: '80%', pct90: '90%',
     horz: N('Horizontal'), vert: N('Vertical'), ltHorz: N('Light horizontal'), ltVert: N('Light vertical'), dkHorz: N('Dark horizontal'), dkVert: N('Dark vertical'),
     narHorz: N('Narrow horizontal'), narVert: N('Narrow vertical'), dashHorz: N('Dashed horizontal'), dashVert: N('Dashed vertical'), cross: N('Cross'),
     dnDiag: N('Downward diagonal'), upDiag: N('Upward diagonal'), ltDnDiag: N('Light downward diagonal'), ltUpDiag: N('Light upward diagonal'),
@@ -612,7 +612,7 @@
     lgCheck: N('Large checker board'), smGrid: N('Small grid'), lgGrid: N('Large grid'), dotGrid: N('Dotted grid'), smConfetti: N('Small confetti'),
     lgConfetti: N('Large confetti'), horzBrick: N('Horizontal brick'), diagBrick: N('Diagonal brick'), solidDmnd: N('Solid diamond'), openDmnd: N('Outlined diamond'),
     dotDmnd: N('Dotted diamond'), plaid: N('Plaid'), sphere: N('Sphere'), weave: N('Weave'), divot: N('Divot'), shingle: N('Shingle'), wave: N('Wave'),
-    trellis: N('Trellis'), zigZag: N('Zig zag') };
+    trellis: N('Trellis'), zigZag: N('Zig zag') });
   /** SVG path of a pattern's set bits, one 1×1 square each, in an 8×8 box */
   const patternPath = (bits) => {
     let d = '';
@@ -624,12 +624,12 @@
     PATTERNS,
     PATTERN_NAMES,
     patternPath,
-    presets: G,
+    presets: Object.freeze(G),
     get: (name) => G[name] || G.rect,
     isLine: (name) => !!(G[name] && G[name].isLine),
     adj(sh) {
       const sp = spec(sh.geom);
-      return Object.assign(sp ? Object.fromEntries((sp.av || []).map((a) => [a[0], a[2]])) : {}, sh.adj || {});
+      return Object.assign(L.dict(), sp ? Object.fromEntries((sp.av || []).map(a => [a[0], a[2]])) : null, sh.adj);
     },
     parts(sh, w, h) {
       w = Math.max(w, 0.01); h = Math.max(h, 0.01);
@@ -666,7 +666,7 @@
     marker(defs, end, color, lw, isHead) {
       if (!end || !end.type || end.type === 'none') return null;
       const svg = (tag, a) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
-      const id = 'lnEnd' + (++markers), sz = { sm: 2, med: 3, lg: 5 };
+      const id = 'lnEnd' + (++markers), sz = L.table({ sm: 2, med: 3, lg: 5 });
       const k = Math.max(lw || 0.75, 2) / Math.max(lw || 0.75, 0.1);
       const m = svg('marker', { id, viewBox: '0 0 10 10', refX: end.type === 'arrow' ? 9 : end.type === 'oval' || end.type === 'diamond' ? 5 : 8, refY: 5, markerWidth: (sz[end.len || 'med'] || 3) * k, markerHeight: (sz[end.w || 'med'] || 3) * k, orient: isHead ? 'auto-start-reverse' : 'auto', markerUnits: 'strokeWidth' });
       switch (end.type) {

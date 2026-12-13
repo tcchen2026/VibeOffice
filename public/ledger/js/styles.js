@@ -45,7 +45,7 @@
   function custom(wb, name) {
     const ts = wb.tableStyles && wb.tableStyles.custom && wb.tableStyles.custom.find((t) => t.name === name);
     if (!ts) return null;
-    const map = { wholeTable: 'whole', headerRow: 'header', totalRow: 'total', firstRowStripe: 'band1', secondRowStripe: 'band2', firstColumn: 'firstCol', lastColumn: 'lastCol', firstColumnStripe: 'colBand1', secondColumnStripe: 'colBand2' };
+    const map = L.table({ wholeTable: 'whole', headerRow: 'header', totalRow: 'total', firstRowStripe: 'band1', secondRowStripe: 'band2', firstColumn: 'firstCol', lastColumn: 'lastCol', firstColumnStripe: 'colBand1', secondColumnStripe: 'colBand2' });
     const spec = {};
     for (const e of ts.elements) {
       const key = map[e.type];

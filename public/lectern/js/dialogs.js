@@ -19,7 +19,7 @@
     const sc = ui.schemeColors ? ui.schemeColors(design()).find((x) => x.ref === c) : null;
     return sc ? L.t(sc.tip) : c;
   };
-  const FILL_KIND = { grad: L.N('Gradient'), patt: L.N('Pattern'), img: L.N('Picture') };
+  const FILL_KIND = L.table({ grad: L.N('Gradient'), patt: L.N('Pattern'), img: L.N('Picture') });
   /** a button that edits a Fill (mode 'fill') or a line's colour (mode 'line'); returns the element with .get(), .set() */
   function fillPicker(fill, mode, onChange) {
     const line = mode === 'line';
@@ -188,7 +188,7 @@
     ui.dialog({ title: 'Change Case', body, width: 240, buttons: [{ label: 'OK', primary: true, onClick: () => D.applyCase(mode) }, { label: 'Cancel' }] });
   };
   D.applyCase = function (mode) {
-    const fn = { sentence: L.sentenceCase, lower: (s) => s.toLowerCase(), upper: (s) => s.toUpperCase(), title: L.titleCase, toggle: L.toggleCase }[mode];
+    const fn = { __proto__: null, sentence: L.sentenceCase, lower: (s) => s.toLowerCase(), upper: (s) => s.toUpperCase(), title: L.titleCase, toggle: L.toggleCase }[mode];
     L.fmt.run((r) => (r.fld || typeof r.t !== 'string' ? r : Object.assign({}, r, { t: fn(r.t) })), 'Change Case', (wa) => { wa.text = fn(wa.text); });
   };
 
@@ -250,7 +250,7 @@
     let seed = name.split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7) >>> 0;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const noise = (base, amt, scale) => { const img = g.getImageData(0, 0, S, S); const [r, gg, b] = L.color.hexToRgb(base); for (let i = 0; i < S * S; i++) { const n = (rnd() - 0.5) * amt * (scale || 1); img.data[i * 4] = r + n; img.data[i * 4 + 1] = gg + n; img.data[i * 4 + 2] = b + n; img.data[i * 4 + 3] = 255; } g.putImageData(img, 0, 0); };
-    const P = {
+    const P = L.table({
       'Canvas': () => { noise('#E9E1CC', 30); g.globalAlpha = 0.15; for (let i = 0; i < S; i += 2) { g.fillStyle = i % 4 ? '#fff' : '#a08a60'; g.fillRect(0, i, S, 1); g.fillRect(i, 0, 1, S); } },
       'Denim': () => { noise('#3E5F8A', 40); g.globalAlpha = 0.25; g.strokeStyle = '#cfe0f5'; for (let i = -S; i < S; i += 3) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke(); } },
       'Paper bag': () => { noise('#B8915F', 26); g.globalAlpha = 0.2; for (let i = 0; i < 40; i++) { g.fillStyle = rnd() > 0.5 ? '#8a6a3e' : '#d6b88a'; g.fillRect(rnd() * S, rnd() * S, rnd() * 20, 1); } },
@@ -269,7 +269,7 @@
       'Woven mat': () => { g.fillStyle = '#D8C08E'; g.fillRect(0, 0, S, S); for (let y = 0; y < S; y += 16) for (let x = 0; x < S; x += 16) { g.fillStyle = (x + y) % 32 ? '#c2a46b' : '#e8d3a5'; g.fillRect(x, y, 16, 8); g.fillStyle = (x + y) % 32 ? '#e8d3a5' : '#c2a46b'; g.fillRect(x, y + 8, 16, 8); } g.globalAlpha = 0.1; noise('#8a6a3e', 50); },
       'Stationery': () => { g.fillStyle = '#FFFFF4'; g.fillRect(0, 0, S, S); g.strokeStyle = '#B9D3EE'; for (let y = 8; y < S; y += 16) { g.beginPath(); g.moveTo(0, y + 0.5); g.lineTo(S, y + 0.5); g.stroke(); } },
       'Fabric': () => { noise('#B04A5A', 30); g.globalAlpha = 0.2; for (let i = 0; i < S; i += 4) { g.fillStyle = '#fff'; g.fillRect(i, 0, 1, S); g.fillRect(0, i, S, 1); } },
-    };
+    });
     (P[name] || P.Canvas)();
     g.globalAlpha = 1;
     texCache[name] = c.toDataURL('image/png');
@@ -302,7 +302,7 @@
         else stops = [{ p: 0, c: cc1, a: 1 - tr1 }, { p: 1, c: cc2, a: 1 - tr2 }];
         if (v === 1 || v === 3) stops = stops.map((s) => ({ p: 1 - s.p, c: s.c, a: s.a })).reverse();
         if (v >= 2) stops = stops.map((s) => ({ p: s.p / 2, c: s.c, a: s.a })).concat(stops.slice(0, -1).reverse().map((s) => ({ p: 1 - s.p / 2, c: s.c, a: s.a })));
-        const ang = { horz: 90, vert: 0, dup: 315, ddn: 45, corner: 0, center: 0 }[style];
+        const ang = { __proto__: null, horz: 90, vert: 0, dup: 315, ddn: 45, corner: 0, center: 0 }[style];
         return { t: 'grad', stops, ang, path: style === 'center' ? 'circle' : style === 'corner' ? 'rect' : 'lin' };
       };
       const refreshVariants = () => {
@@ -601,12 +601,35 @@
 
   /* ---------- Find / Replace ---------- */
   const findState = { what: '', with: '', mc: false, ww: false, pos: null };
+  function searchPattern(fs) {
+    const flags = fs.mc ? 'g' : 'gi';
+    const esc = fs.what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(fs.ww ? `\\b${esc}\\b` : esc, flags);
+  }
+  function paragraphMatches(p, re) {
+    const fields = [];
+    let offset = 0;
+    for (const r of p.rs) {
+      const end = offset + r.t.length;
+      if (r.fld) fields.push([offset, end]);
+      offset = end;
+    }
+    return Array.from(L.txt.paraText(p).matchAll(re)).filter(m =>
+      !fields.some(([a, b]) => m.index < b && m.index + m[0].length > a));
+  }
+  function replaceMatch(tx, pi, start, end, text) {
+    const p = tx.ps[pi];
+    let offset = 0;
+    const first = p.rs.find(r => (offset += r.t.length) > start);
+    if (!first) return;
+    const props = L.txt.runProps(first);
+    L.txt.deleteRange(tx, { p0: pi, o0: start, p1: pi, o1: end });
+    return L.txt.insertAt(tx, { p: pi, o: start }, text, props);
+  }
   function findNext(fs) {
     const slides = L.pres.slides;
     if (!slides.length || !fs.what) return false;
-    const flags = fs.mc ? 'g' : 'gi';
-    const esc = fs.what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const re = new RegExp(fs.ww ? `\\b${esc}\\b` : esc, flags);
+    const re = searchPattern(fs);
     const startSlide = E().idx;
     let after = fs.pos;
     if (L.te.active()) { const s = L.te.getSel(); const t = L.te.target(); if (s && t) after = { slide: E().idx, sid: t.sh.id, cell: L.te.state.cell, p: Math.max(s.p0, s.p1), o: Math.max(s.o1, s.o0) }; }
@@ -622,11 +645,8 @@
       for (const t of targets) {
         if (!passed) { if (t.sh.id === after.sid && String(t.cell) === String(after.cell)) passed = 'here'; else continue; }
         for (let pi = 0; pi < t.tx.ps.length; pi++) {
-          const text = L.txt.paraText(t.tx.ps[pi]);
-          re.lastIndex = 0;
-          let m;
-          while ((m = re.exec(text))) {
-            if (passed === 'here' && (pi < after.p || (pi === after.p && m.index < after.o))) { if (!m[0].length) re.lastIndex++; continue; }
+          for (const m of paragraphMatches(t.tx.ps[pi], re)) {
+            if (passed === 'here' && (pi < after.p || (pi === after.p && m.index < after.o))) continue;
             fs.pos = { slide: si, sid: t.sh.id, cell: t.cell, p: pi, o: m.index + m[0].length };
             if (L.app.view !== 'normal') L.app.setView('normal');
             if (E().idx !== si) E().goto(si);
@@ -692,9 +712,7 @@
       if (!t) return;
       select(cur);
       L.hist.push(L.N('Spelling'));
-      const props = L.txt.propsAt(t.tx, { p: cur.pi, o: cur.a + 1 });
-      L.txt.deleteRange(t.tx, { p0: cur.pi, o0: cur.a, p1: cur.pi, o1: cur.b });
-      L.txt.insertAt(t.tx, { p: cur.pi, o: cur.a }, to, props);
+      replaceMatch(t.tx, cur.pi, cur.a, cur.b, to);
       L.te.rerender({ p0: cur.pi, o0: cur.a + to.length, p1: cur.pi, o1: cur.a + to.length });
       E().touched();
       const d = to.length - (cur.b - cur.a);
@@ -745,20 +763,30 @@
     ui.dialog({ title: replace ? 'Replace' : 'Find', body, width: 440, buttons: btns });
     function doReplaceOne() {
       if (L.te.active()) {
-        const sel = L.te.selectedText();
-        const match = findState.mc ? sel === findState.what : sel.toLowerCase() === findState.what.toLowerCase();
-        if (match && sel) { L.hist.push(L.N('Replace')); L.te.insertText(findState.with); }
+        const sel = L.txt.norm(L.te.currentSel()), tx = L.te.target().tx;
+        if (findState.what && sel.p0 === sel.p1 && paragraphMatches(tx.ps[sel.p0], searchPattern(findState)).some(m =>
+          m.index === sel.o0 && m.index + m[0].length === sel.o1)) {
+          L.hist.push(L.N('Replace'));
+          const pos = replaceMatch(tx, sel.p0, sel.o0, sel.o1, findState.with);
+          L.te.rerender({ p0: pos.p, o0: pos.o, p1: pos.p, o1: pos.o });
+          E().touched();
+        }
       }
       if (!findNext(findState)) notFound();
     }
     function replaceAll() {
       if (!findState.what) return 0;
       if (L.te.active()) L.te.end();
-      const esc = findState.what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const re = new RegExp(findState.ww ? `\\b${esc}\\b` : esc, findState.mc ? 'g' : 'gi');
+      const re = searchPattern(findState);
       let n = 0;
       L.hist.push('Replace All');
-      const fix = (tx) => { for (const p of tx.ps) for (const r of p.rs) { if (r.fld) continue; r.t = r.t.replace(re, () => { n++; return findState.with; }); } };
+      const fix = tx => {
+        for (let pi = tx.ps.length - 1; pi >= 0; pi--) {
+          for (const m of paragraphMatches(tx.ps[pi], re).reverse()) {
+            replaceMatch(tx, pi, m.index, m.index + m[0].length, findState.with); n++;
+          }
+        }
+      };
       for (const s of L.pres.slides) M.walk(s.shapes, (sh) => { if (sh.tx) fix(sh.tx); if (sh.tbl) sh.tbl.rows.forEach((r) => r.cells.forEach((c) => fix(c.tx))); if (sh.wa) sh.wa.text = sh.wa.text.replace(re, () => { n++; return findState.with; }); });
       if (!n) L.hist.undo.pop();
       E().render(); L.bus.emit('slides-changed');

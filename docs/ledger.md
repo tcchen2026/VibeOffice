@@ -13,6 +13,10 @@ Setup, Sort, Chart Wizard, Insert Function, Text Import Wizard and some forty mo
 
 ## Using it
 
+Choose **Cast to TV** from **File** or beside **Print Preview** on the Standard toolbar. In the web edition, the dialog explains casting and offers **Download** for the desktop app or **Later** to return to the worksheet.
+
+The desktop app shows the current worksheet viewport, including visible charts and drawing objects, on a local DLNA MediaRenderer. Scrolling or switching worksheets updates the same stream. **Direct stream (MPEG-TS)** sends six pictures per second. Clear it to use HLS if your TV cannot play the direct stream. Click the red **Casting to TV Now** bar at the top of the sending window and check **Freeze picture** to keep the TV on the current view while working elsewhere in the workbook. The bar adds **· Picture frozen** until you clear the checkbox. Choose **Stop casting** when finished.
+
 Open https://vibeoffice.work/ledger/. The app is `public/ledger/`; paths below are relative to it unless
 they start with `tools/`. To run it locally, see [testing.md](testing.md). Everything runs in the browser; there is no back end and no network
 service behind any feature. Two things are fetched at run time: the spelling word lists in
@@ -30,8 +34,11 @@ script list in `tools/ledger/build/make.py`, then run `python3 tools/ledger/buil
 **File.** New (blank, or from eight built-in templates: Loan Amortization, Expense Statement, Sales
 Invoice, Timecard, Personal Monthly Budget, Task Tracker, Shopping List, Weekly Schedule), Open, Close, Save, Save As with every format listed under
 *File formats*, Save as Web Page, Page Setup, Print Area, Print Preview, Print (to PDF), Send To,
-Properties. Several workbooks can be open at once (Window menu). A new workbook follows the UI's
-language: A4, and Japanese, Korean or Chinese defaults for font and row height ([i18n.md](i18n.md), Defaults).
+Properties. Several workbooks can be open at once (Window menu). Blank workbooks, templates and
+the sample share the [UI language’s default font](i18n.md#defaults-for-new-documents), paper
+size and row height at creation. Switching languages leaves open workbooks unchanged.
+While editing a cell or the formula bar, Ctrl+S (Command+S on macOS) checks the entry and saves
+it without moving to another cell. If the entry needs correction, resolve it and save again.
 
 **Edit.** Multi-level Undo and Redo, including structural changes (inserting or deleting rows,
 sorting, moving sheets). Cut, Copy, Paste, Paste Special (values, formulas, formats, comments,
@@ -40,12 +47,33 @@ items), Fill (Down, Right, Up, Left, Across Worksheets, Series with linear, grow
 types, Justify), Clear, Delete, Delete Sheet, Move or Copy Sheet, Find and Replace (Find All list,
 within sheet or workbook, by rows or columns, formulas, values or comments, match case or entire cell),
 Go To and Go To Special, Edit Links. Copying to and from other programs carries tab-separated text and
-HTML tables.
+HTML tables. Copy, Clear (including the Delete key), Paste and Paste Special skip rows excluded
+by a filter. Manually hidden rows still count. Paste fills the visible rows in order, adjusting
+relative references to the actual destination cells. If a filter leaves too few rows for the
+copied block, Ledger warns before writing. To move cells across filtered rows, clear the filter
+first or use Copy.
 Ctrl+D and Ctrl+R fill the entire selected range, including empty destinations beyond the used
 cells, and copy formatting and translated relative formulas. A single destination cell copies
 from above or from the left; whole-row/column selections bound only the selected whole dimension.
 On protected sheets, fill checks every cell in that bounded selection, including blank cells
 and destinations beyond the ordinary selection probe, before making any changes.
+
+Hyperlinks follow their cells through sorting, copying, cutting, dragging and shifting cells.
+Cutting or shifting cells also moves their validation and conditional-format ranges and updates
+defined names and chart references. Undo and Redo restore chart references on every affected sheet.
+Copying a filtered range includes the rows the filter shows, including rows hidden by hand.
+
+Move or Copy to another workbook carries comments, validation, conditional formatting, hyperlinks
+and sheet defaults. Ledger asks before leaving out drawings, tables, PivotTables, slicers, timelines or sparklines, or transferring
+formulas that depend on names or other source sheets. Moving a sheet also warns when formulas in
+the original workbook will show `#REF!`.
+
+Saving an opened CSV or delimited text file in the same format retains its delimiter, text
+qualifier and byte-order mark. Double quotes are the default. The Text Import Wizard can
+select single quotes. Windows-1252 files keep their encoding when the edited text fits.
+Characters outside that encoding are saved in UTF-8 with a BOM so Excel reads them correctly.
+A new CSV uses commas. In semicolon-delimited data, Ledger
+continues to interpret `1,500` as the number 1500.
 
 **Entering data.** Excel's own input rules: numbers, percentages, currency, fractions (`1 1/2`),
 dates and times in the usual short forms, a leading apostrophe for text, formulas with point mode
@@ -528,6 +556,12 @@ browser drivers exercise the shipping readers/writers, real undo operations and 
 Independent ZIP/XML checks, Open XML SDK diagnostics and openpyxl comparisons are separate from the
 app's own reopen check. Commands and comparison policies are in [testing.md](testing.md).
 
+The 2026-12-13 package comparison against `f4e2936` covered 951 workbooks. Outcomes matched
+in all 12,363 save, repeat and edit attempts, including 344 existing failures and 2,887 exclusions.
+Only the three inputs using backslashes in ZIP entry names changed on save. All 75 affected saves
+passed independent package checks. Ledger now recognises their original sheets and no longer
+reports the workbook parts as orphans.
+
 In Excel 2016 (`16.0.4266.1003`, 2026-11-03), the unedited saves of the corpus's 729 workbooks **open without repair
 in 716** (with b9f4c69, which fixed `universal-content-strict`; 45 of them stopped later, at a prompt during PDF export:
 nothing to print, 44, and a large operation); the other 13 are originals Excel also refuses or repairs. One of those,
@@ -605,15 +639,15 @@ layout or support for every formula or external data source.
 | `js/tables.js` | Table/column fragments and identities, query fields and copies, deleted-field retention and structural edits |
 | `../common/core.js`, `../common/zip.js` | Utilities, file saving, PDF entry point, ZIP reader/writer |
 | `../common/pdf.js`, `../common/pdftext.js` | Loaded on PDF export: writer with links and outlines, canvas text recorder and SVG text collection; `print.js` maps cell links and sheet bookmarks to the exported pages |
-| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js`, `js/xml.js` | Shared XML parser and OOXML preservation core; `js/xml.js` aliases the shared tree as `L.xml`. Original package ownership, settings merges and style/string identities are implemented. |
+| `../common/xml.js`, `../common/opc.js`, `../common/opc-order.js`, `js/xml.js` | Shared XML parser, attribute and Excel string escaping, OOXML preservation core. `js/xml.js` aliases the shared tree as `L.xml`. Original package ownership, settings merges and style/string identities are implemented. |
 | `../common/sha.js`, `../common/crypto.js` | SHA-1/256/384/512 and AES, Office document encryption (standard and agile) |
 | `js/model.js`, `js/ops.js` | Workbook model (sparse rows, shared styles, names, tables), undo history, every editing operation |
 | `js/formula.js`, `js/calc.js` | Formula language (A1, R1C1, structured references, `@`, spills), calculation engine and dependency graph |
 | `js/fn-core.js`, `js/fn-lookup.js`, `js/fn-stat.js`, `js/fn-fin.js`, `js/fn-eng.js`, `js/fninfo.js` | The 519 worksheet functions and their catalogue for Insert Function |
 | `../common/numfmt.js`, `js/layout.js`, `js/render.js`, `js/cf.js`, `js/styles.js` | Number formats, text measurement, the canvas renderer (with the 17 cell fill patterns, as Excel draws them: docs/testing.md), conditional formats, list styles |
-| `js/grid.js`, `js/editor.js`, `js/clipboard.js` | Selection, scrolling, keyboard and mouse; in-cell editing and point mode; clipboard |
-| `js/preserve.js` | Package ownership, workbook/property merges and retained style indices |
-| `js/xlsx-read.js`, `js/xlsx-write.js`, `js/csv.js`, `js/xmlss.js` | File formats |
+| `js/grid.js`, `js/editor.js`, `js/clipboard.js` | Selection, scrolling, keyboard and mouse, in-cell editing and point mode, clipboard with the shared tab-separated text reader in `../common/core.js` |
+| `js/preserve.js` | Ledger's ownership rules for the shared writer, sheet and object usage, workbook and property merges, retained style indices |
+| `js/xlsx-read.js`, `js/xlsx-write.js`, `js/csv.js`, `js/xmlss.js` | File formats. Workbook import and export use the same package index for sheet names, relationships and content types. |
 | `../common/dml.js`, `../common/charts.js`, `js/xchart.js`, `js/drawing.js`, `../common/geometry.js`, `../common/metafile.js` | DrawingML, chart model and SVG drawing, Chart Wizard, pictures and AutoShapes, WMF/EMF |
 | `js/filter.js`, `js/print.js`, `../common/spell.js`, `js/spell.js`, `js/panes.js` | AutoFilter, printing and Print Preview, the shared spelling engine with Ledger's Spelling dialog and AutoCorrect, task panes and templates |
 | `../common/ui.js`, `../common/search.js`, `../common/icons.js`, `../common/looks.css`, `../common/ui.css`, `js/commands.js`, `js/dialogs*.js`, `js/app.js` | Menus, toolbars and dialogs; Search commands; original 16×16 icons; the command registry; the application controller |

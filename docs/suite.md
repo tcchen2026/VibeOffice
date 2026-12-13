@@ -37,6 +37,8 @@ No page draws a title bar of its own: the browser tab, or the system title bar o
 
 What runs the pages, a browser or the desktop app (`desktop/`, Tauri): `VO.host.kind` (`web`, `desktop`), `platform`, `version`, `onFiles(fn)` for files the system asks us to open (the PWA's `launchQueue`, or the desktop app's command line; the Start Center hands them to their app), `openUrl(url)` (a new tab, or the default browser), `newWindow(url)` / `closeWindow()` (an app in a window of its own; File ▸ Exit closes it) and `uiScale()` / `setUiScale(n)` (the desktop app's zoom; `null` on the web). Pages use `VO.host` for anything the two differ in. The interface, its rules and what is planned are in docs/desktop.md (Host interface).
 
+All three apps offer **Cast to TV** on the Standard toolbar and under **File**. On the web, **Download** opens `VO.DOWNLOAD_URL`, the desktop releases page also listed in the Start Center’s structured data. With native host version 6 or later, each app supplies a `castView()` hook to `VO.attach` with its document viewport and visible layers, or a canvas. The shared command takes DOM snapshots at layout size and uses the canvas to scale, centre and clip each layer inside 1280 × 720. This avoids WebKit painting positioned slide content at the top left of a larger SVG. It submits H.264 pictures through `VO.host.cast`. Host version 7 adds **Direct stream (MPEG-TS)** at six independent pictures per second. Clearing it selects HLS at two pictures per second, also used by version 6. A presentation calls `ui.setPresentationRoot(element)` on entry and `ui.setPresentationRoot(null)` on exit so the sender’s cast bar, dialogs and menus follow the show. [Desktop casting](desktop.md#casting-to-a-tv)
+
 ## App launch: `VO.launch` and `VO.attach`
 
 | URL | The app starts with |
@@ -87,10 +89,11 @@ One copy of everything the three apps share; a change here is a change in every 
 |---|---|---|
 | `looks.css` | the looks: every chrome colour, font and shadow as a named setting, one block per look (see Looks) | all, and the Start Center |
 | `ui.css` | the chrome: layout of menus, toolbars, task panes, dialogs, controls, status bar, from the look's settings; each app's CSS follows and wins | all |
-| `core.js` | DOM helpers, colours, units, events, storage, file saving (`L.saveFile`, which tells `vo-saved`), PDF entry point, media store, fonts and substitutes, Symbol and Wingdings characters (`L.mapSymbolChar`), pictures' brightness and contrast as Office draws them (`L.lumFilter`), platform (`L.isMac`, `L.isMobile`: iOS or Android) | all |
+| `core.js` | DOM helpers, colours, units, events, storage, tab-separated clipboard cells (`L.parseTSV`), file saving (`L.saveFile`, which tells `vo-saved`), PDF entry point, media store, fonts and substitutes, Symbol and Wingdings characters (`L.mapSymbolChar`), pictures' brightness and contrast as Office draws them (`L.lumFilter`), platform (`L.isMac`, `L.isMobile`: iOS or Android) | all |
 | `pdf.js` | PDF 1.7 writer (asynchronous `L.buildPDF`), generated empty font for text supplied by collectors, links, outlines and document language; the shared URI filter omits `javascript:`, `vbscript:` and `data:` links while retaining web, mail, FTP, file and relative targets; bounded SVG batches and JPEG encoding for page pictures | on first PDF export |
 | `pdftext.js` | Visible words for the PDF layer: `collectDOM(page, scale, options)` for Quire, Lectern and Ledger's SVG pictures; `recordCanvas(ctx)` and `canvasLines(canvas, scale, options)` for Ledger's actual cell/header/footer drawing. Rectangle clips, transforms, squeezed text and child-canvas copies retain their positions; Ledger orders cells by row. Mixed bidi words carry browser-resolved `visual` text. Lectern opts into `transforms: true` for rotated HTML boxes. `collectLinks(page, scale, resolve, options)` shares the DOM geometry; each app resolves destinations against its exported pages. `language(...tags)` validates document metadata without substituting the UI locale | `L.pdfModule(true)`, on each app's first PDF export |
 | `ui.js` | commands, menus, toolbars (with Toolbar Options »), Tools ▸ Customize (`ui.customize`, `ui.toolbarPrefs`), the status bar's right end (`ui.statusGroup`, `ui.zoomSlider`, `ui.paneToggle`), the Undo/Redo list (`ui.historyMenu`), combo boxes, dialogs (with their access keys), colour menus, password and prompt boxes, drags and brushes (`ui.drag`, `ui.brush`, below); the events `vo-command`, `vo-busy`, `vo-message` (what the user does, followed by the assistant) | all |
+| `cast.js` | Cast to TV command, desktop download dialog on the web, native receiver picker and document viewport capture | document windows |
 | `search.js` | Search commands, the box at the top right of every app (see Search commands) | all |
 | `ribbon.js` | the ribbon of the Paper 2016 look, drawn from each app's `js/ribbon.js` (see The ribbon) | all |
 | `icons.js` | the 16×16 icon sets (common, document, spreadsheet), `L.icons.add`, `L.icons.kit` | all |
@@ -322,6 +325,8 @@ the current feature and edit-behaviour tables are in [Quire](quire.md#what-a-sav
 [Lectern](lectern.md#what-a-save-keeps-converts-and-drops). Conversions to Markdown, CSV, PDF and other
 formats have their own rules.
 
+- Treat file names and IDs such as `constructor` and `__proto__` as literal keys. Use `L.table(entries)` for frozen lookups and `L.dict()` or a `Map` for data collected while reading. JSON restores an ordinary object prototype, so restore model dictionaries with `L.dict.revive` after cloning or loading a snapshot.
+- Escape values when writing XML. `L.xmlTree.text` writes text, `L.xmlTree.esc` (also `L.xesc` and `L.opc.esc`) writes attributes, and `L.xmlTree.escText` handles Excel string escapes. Supply the original quote when patching an attribute. Resolve fragment tokens before serializing their values because their delimiters are forbidden in XML.
 - OOXML preservation uses `common/opc.js`: immutable package bytes stay outside JSON history; model fragments carry source identities and dependency references. Classify parts as opaque, merged or regenerated. Preserve original identities unless every referrer is regenerated; duplicates remap definitions and references together. Merge settings-like parts only; regenerate content parts with model-attached fragments. Record conversions and drops in the document's loss ledger.
 - Save and drafts keep the main-part variant and encryption. Save As changes the filename/type only after a successful download. Show the unacknowledged entries marked `notify` in the Compatibility Checker after preparing the file and before download (see [What the user is told](#what-the-user-is-told)); acknowledge only a successful user save. Drafts neither show nor acknowledge the checker. Recompute writer losses on every save so cancelling a conversion does not poison the next save.
 - Preserved content-control boundaries and binding updates participate in undo. Keep boundaries balanced through edits and paste, remap copied identities together, and roll back the whole transaction when a content/deletion lock forbids it. Typed value commands retain their binding; ordinary typing that converts a typed control records that conversion.
@@ -366,6 +371,11 @@ JSON-safe mapping. Copies allocate these IDs during the edit, so undo, drafts an
 the same IDs. `remapGuids` applies that mapping when the app writes a dependent part. It changes
 identity attributes only: relationship IDs, text, URLs and extension URIs keep their own meaning.
 
+`L.opc.begin(doc, format, table)` starts a save with the rules from `L.preserve.ownership(doc)`.
+It binds the main part and fixed relationships to their stored names. Each app supplies the
+relationship types it handles, any changes to part ownership for this save, and its own merge,
+conversion and audit functions. An opaque part can still have its relationship written by the app.
+
 The loss ledger distinguishes conversion from deletion and keeps stable entry identities. Specific
 object conversion/deletion notices can account for their opaque dependency trees with `coverLoss`;
 this suppresses redundant part notices without removing any parts or crossing rewritten-content
@@ -373,17 +383,30 @@ boundaries. Unexplained missing parts still produce their own loss entries: `unr
 the original used (reached through relationships from the package root, where a relationship its owner
 must name by id counts only if the owner's markup names it), a writer defect unless a notice where it
 happened accounts for it; `orphan:` for a part nothing in the original used. The check walks only the
-owners on a path to a missing part, so it costs nothing on an ordinary save. What the user deleted is
-recorded as `deleted:` and accounts for its parts: a slide or sheet with what only it used, and a picture, chart,
-media clip, add-in or shape's tags the document used when it was opened (each app's `L.preserve.inUse`) and no
-longer uses. Something the model never used, or still uses, is not explained this way, so in an edit run
-`unreferenced:` keeps meaning a writer defect. Digital
+owners on a path to a missing part, so it costs nothing on an ordinary save.
+
+Each app identifies the slides, sheets and objects in use. `L.opc.deleted(writer, before, after, what)`
+compares their original part names with the current ones, skipping anything still used or written under
+another name. Each removed part gets a silent `deleted:` entry that also accounts for its opaque
+dependencies. This keeps unexplained losses visible during edit tests. Digital
 signatures are removed and reported because a changed package cannot retain their validity; that notice
 accounts for the signature parts.
 
-Part names compare case-insensitively, as OPC defines them: a relationship to `docProps/thumbnail.jpeg`
-finds a stored `docProps/Thumbnail.jpeg`, and the save writes the stored name. A relationship to a part
-the original lacks no longer stops its owner from being carried: Office's own `Target="NULL"` (an image
+The three readers and the save code use the same package index. `pkg.find` prefers an exact part
+name and falls back to a unique case-insensitive match. A link to `docProps/thumbnail.jpeg` finds
+a stored `docProps/Thumbnail.jpeg`, and the save writes the stored name. ZIP separators are
+normalised and names are decoded once. A relationship's `target` retains the original spelling,
+`part` names its internal destination and `fragment` keeps any suffix beginning with `#`.
+External addresses stay intact.
+
+`pkg.rel(owner, id)` and `pkg.rels(owner)` refer to the same immutable records. When a damaged
+file assigns one ID to a picture and a font table, the picture keeps the explicit reference and the
+font table receives an unused ID. Ties keep the first relationship and assign fresh IDs to the rest.
+`pkg.problems()` records the conflict. The readers use `pkg.readLinks(owner)` to look up these
+records by ID. During recovery it can also supply links from a pre-release or damaged namespace
+if the owner has no standard relationships. Only standard relationships are eligible for preservation.
+
+A relationship to a part the original lacks no longer stops its owner from being carried. Office's own `Target="NULL"` (an image
 that isn't there, in Excel 2007 templates' themes and PowerPoint pictures) is written back as it was; one
 the owner's markup doesn't name (a glossary's web settings) is dropped; one only an optional element
 names (`c:externalData`, a chart's embedded workbook) goes with that element, and the chart keeps its

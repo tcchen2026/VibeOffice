@@ -1,3 +1,4 @@
+import site from '../tools/test-public.cjs';
 // Preset pattern fills (public/common/geometry.js, PATTERNS), one table for Lectern and Quire, as PowerPoint draws them:
 // tests/patterns.powerpoint.json was read from PowerPoint's PDF of the deck tools/patterns/deck.mjs makes
 // (tools/patterns/read-pdf.py). Ledger's cell patterns (js/render.js, CELL_PATTERNS) are learned from Excel for Mac's PDF
@@ -22,7 +23,8 @@ const excelMac = JSON.parse(fs.readFileSync(path.join(root, 'tests/patterns.exce
 
 test('the 54 presets, each the tile PowerPoint draws', () => {
   assert.equal(Object.keys(powerpoint).length, 54);
-  assert.deepEqual(G.PATTERNS, powerpoint);
+  assert.equal(Object.getPrototypeOf(G.PATTERNS), null);
+  assert.deepEqual({ ...G.PATTERNS }, powerpoint);
 });
 
 test('light lines are closer together than the plain ones, as in PowerPoint', () => {
@@ -33,8 +35,8 @@ test('light lines are closer together than the plain ones, as in PowerPoint', ()
 });
 
 test('Lectern and Quire keep no table of their own', () => {
-  for (const f of ['public/lectern/js/render.js', 'public/quire/js/drawing.js']) {
-    const src = fs.readFileSync(path.join(root, f), 'utf8');
+  for (const f of ['lectern/js/render.js', 'quire/js/drawing.js']) {
+    const src = fs.readFileSync(site(f), 'utf8');
     assert.match(src, /L\.geom\.PATTERNS/, f);
     assert.doesNotMatch(src, /pct50:\s*\[/, f);
   }
@@ -54,7 +56,8 @@ test('Ledger: the 17 cell patterns from Excel for Mac, at single pixels', () => 
     want[n] = g < 0 ? everyOther(t) : g === 0 ? excelMac.mediumGray.map((r) => r ^ 0xFF) : excelMac[GREYS[g - 1]];
   }
   assert.equal(Object.keys(excelMac).length, 17);
-  assert.deepEqual(RD.CELL_PATTERNS, want);
+  assert.equal(Object.getPrototypeOf(RD.CELL_PATTERNS), null);
+  assert.deepEqual({ ...RD.CELL_PATTERNS }, want);
 });
 
 test('Ledger: each grey covers what its name says', () => {
@@ -63,7 +66,24 @@ test('Ledger: each grey covers what its name says', () => {
 });
 
 test('Ledger: the Format Cells swatches use the same table', () => {
-  const src = fs.readFileSync(path.join(root, 'public/ledger/js/dialogs.js'), 'utf8');
+  const src = fs.readFileSync(site('ledger/js/dialogs.js'), 'utf8');
   assert.match(src, /L\.render\.patternURL/);
   assert.doesNotMatch(src, /darkGray:\s*\[/);
+});
+
+test('drawing tables only answer for defined names and cannot be extended', () => {
+  const L = globalThis.L;
+  const table = L.table({ constructor: 'defined' });
+  assert.equal(table.constructor, 'defined');
+  for (const t of [table, G.PATTERNS, RD.CELL_PATTERNS, L.color.PRESET]) {
+    assert.equal(Object.isFrozen(t), true);
+    assert.equal(t.__proto__, undefined);
+    assert.equal(t.toString, undefined);
+  }
+  assert.equal(G.get('constructor'), G.get('rect'));
+});
+
+test('an unknown cell pattern has a solid preview even when its name is inherited by ordinary objects', () => {
+  const preview = type => decodeURIComponent(RD.patternURL(type, '#123456', '#eeeeee'));
+  for (const type of ['constructor', '__proto__', 'missing']) assert.match(preview(type), /<rect [^>]*fill="#123456"/);
 });

@@ -1,3 +1,4 @@
+import site from '../../tools/test-public.cjs';
 // VO.host (public/common/suite.js), the pages' side of the desktop app's host interface (docs/desktop.md):
 // with the desktop host (tests/desktop/host-stub.js) a file Windows starts us with opens in its app and
 // no service worker is registered, the version is the app's and links go to the system; in a browser the
@@ -81,7 +82,7 @@ test('desktop: an app window\'s Recent Files are the Start Center\'s: its lists 
 test('desktop: a file dropped on a window with a document opens in a new window, with its bytes', () => {
   const { r } = shot('ledger/', [{ wait: 2000 }, { js: `L.app.openFiles([new File(['x,y\\n1,2\\n'], 'Dropped.csv')]); return '1'`, wait: 2500 },
     { js: `return JSON.stringify({ path: location.pathname, title: document.title, newWindow: stubSession.newWindow || '' })` }], ...stubbed, '--qs', 'doc&file=Budget.csv');
-  assert.deepEqual(r, { path: '/ledger/', title: 'Dropped.csv - Ledger', newWindow: 'http://127.0.0.1:8760/ledger/?doc' });
+  assert.deepEqual(r, { path: '/ledger/', title: 'Dropped.csv - Ledger', newWindow: new URL('/ledger/?doc', process.env.BASE || 'http://127.0.0.1:8760').href });
 });
 
 test('desktop: the Start Center lists Recent Files the native side keeps, and opens an unsaved version', () => {
@@ -184,10 +185,10 @@ test('no browser storage in the desktop app: the stub removes what host.rs does,
   const names = /\b(localStorage|sessionStorage|indexedDB|BroadcastChannel|navigator\.storage|navigator\.serviceWorker|caches\.(open|match|keys|delete|has))\b/;
   const bad = [];
   const walk = (dir) => {
-    for (const e of fs.readdirSync(path.join(root, 'public', dir), { withFileTypes: true })) {
+    for (const e of fs.readdirSync(site(dir), { withFileTypes: true })) {
       const rel = dir ? dir + '/' + e.name : e.name;
       if (e.isDirectory()) { if (rel !== 'common/i18n') walk(rel); }
-      else if (/\.(js|html)$/.test(e.name) && !allowed.has(rel) && names.test(fs.readFileSync(path.join(root, 'public', rel), 'utf8'))) bad.push(rel);
+      else if (/\.(js|html)$/.test(e.name) && !allowed.has(rel) && names.test(fs.readFileSync(site(rel), 'utf8'))) bad.push(rel);
     }
   };
   walk('');

@@ -61,6 +61,7 @@ export async function openPage(app, options = {}) {
     // the page says it is automated (navigator.webdriver), so the assistant waits to be asked instead of walking in
     if (options.automated) await send('Emulation.setAutomationOverride', { enabled: true });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: WATCH_CSP });
+    if (options.init) await send('Page.addScriptToEvaluateOnNewDocument', { source: options.init });
     // Capture the actual app snapshot/recovery hooks, without touching the user's IndexedDB.
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
       let vo;

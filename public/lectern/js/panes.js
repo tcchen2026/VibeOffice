@@ -44,7 +44,7 @@
   function thumbWidth() { return Math.max(60, (LP.body.clientWidth || 190) - 48); }
   function renderThumbs() {
     const pres = L.pres;
-    const box = h('div', { class: 'thumbs', role: 'listbox', 'aria-label': 'Slides' });
+    const box = h('div', { class: 'thumbs', role: 'listbox', 'aria-multiselectable': 'true', 'aria-label': 'Slides' });
     const w = thumbWidth();
     pres.slides.forEach((s, i) => box.appendChild(thumbItem(s, i, w)));
     keepFocus(() => L.clear(LP.body).appendChild(box));
@@ -60,7 +60,7 @@
   }
   function thumbItem(s, i, w) {
     const sel = L.app.slideSel;
-    const it = h('div', { class: 'th' + (i === E().idx ? ' cur' : '') + (sel.has(i) ? ' sel' : '') + (s.hidden ? ' hiddenslide' : ''), 'data-i': i, role: 'option', 'aria-selected': String(i === E().idx) });
+    const it = h('div', { class: 'th' + (i === E().idx ? ' cur' : '') + (sel.has(i) ? ' sel' : '') + (s.hidden ? ' hiddenslide' : ''), 'data-i': i, role: 'option', 'aria-selected': String(sel.has(i)) });
     const meta = h('div', { class: 'th-meta' }, h('span', { class: 'th-num', text: String(i + (L.pres.firstNum || 1)) }));
     if ((s.trans && s.trans.type && s.trans.type !== 'none') || (s.anims && s.anims.length)) {
       const star = h('span', { class: 'th-star', 'data-tip': 'Play animations', html: '<svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 .8l1.5 3.2 3.4.4-2.5 2.3.7 3.4L6 8.4 2.9 10.1l.7-3.4L1.1 4.4l3.4-.4z" fill="none" stroke="#333"/></svg>' });
@@ -92,7 +92,7 @@
   };
   LP.markCurrent = function () {
     if (!LP.list) return;
-    L.$$('.th', LP.list).forEach((el) => { const i = +el.dataset.i; el.classList.toggle('cur', i === E().idx); el.classList.toggle('sel', L.app.slideSel.has(i)); el.setAttribute('aria-selected', String(i === E().idx)); });
+    L.$$('.th', LP.list).forEach((el) => { const i = +el.dataset.i; el.classList.toggle('cur', i === E().idx); el.classList.toggle('sel', L.app.slideSel.has(i)); el.setAttribute('aria-selected', String(L.app.slideSel.has(i))); });
     scrollCur();
   };
   function onThumbDown(e, i) {
@@ -152,6 +152,9 @@
 
   /* --- outline --- */
   let olDirty = false, olHistPushed = false;
+  const outlineParagraph = new WeakMap();
+  const outlineText = p => L.txt.paraText(p).replace(/\n/g, ' ');
+  const rowText = row => row.textContent.replace(/\u00a0/g, ' ');
   function renderOutline() {
     const ol = h('div', { class: 'outline' + (L.app.opts.outlinePlain ? ' plain' : ''), contenteditable: 'true', spellcheck: String(!!L.app.opts.spell), role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Outline|pane' });
     L.pres.slides.forEach((s, i) => {
@@ -162,8 +165,9 @@
       ol.appendChild(row);
       const body = bodyShape(s);
       if (body) for (const p of body.tx.ps) {
-        const t = L.txt.paraText(p).replace(/\n/g, ' ');
+        const t = outlineText(p);
         const r = h('div', { class: 'ol-row body', 'data-lvl': p.lvl || 0 });
+        outlineParagraph.set(r, p);
         r.appendChild(document.createTextNode(t));
         if (!t) r.appendChild(h('br'));
         ol.appendChild(r);
@@ -210,7 +214,25 @@
   }
   function onOutlineKey(e) {
     const row = rowCaret();
-    if (!row) return;
+    if (!row || e.isComposing) return;
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key)) {
+      // Native Undo cannot undo the list levels we changed on the rows.
+      e.preventDefault(); e.stopPropagation();
+      const i = Array.from(LP.outline.children).indexOf(row);
+      const r = getSelection().getRangeAt(0).cloneRange();
+      r.setStart(row, 0);
+      const offset = r.toString().length;
+      LP.commitOutline(true);
+      if (e.shiftKey || e.key.toLowerCase() === 'y') L.app.redo(); else L.app.undo();
+      const target = LP.outline.children[Math.min(i, LP.outline.children.length - 1)];
+      if (target && !L.te.active()) {
+        LP.outline.focus();
+        const node = target.firstChild;
+        if (node?.nodeType === 3) getSelection().collapse(node, Math.min(offset, node.length));
+        else getSelection().collapse(target, 0);
+      }
+      return;
+    }
     if (e.key === 'Enter') {
       e.preventDefault();
       if (!olHistPushed) { L.hist.push('Outline Edit'); olHistPushed = true; }
@@ -225,8 +247,27 @@
       nr.appendChild(tail);
       if (!nr.textContent) { L.clear(nr); nr.appendChild(h('br')); }
       if (!row.textContent) { L.clear(row); row.appendChild(h('br')); }
+      const source = outlineParagraph.get(row);
+      if (source) {
+        const tx = { ps: [L.clone(source)] };
+        L.txt.editPlainText(tx, outlineText(source), rowText(row) + rowText(nr));
+        L.txt.splitPara(tx, { p: 0, o: rowText(row).length });
+        outlineParagraph.set(row, tx.ps[0]);
+        outlineParagraph.set(nr, tx.ps[1]);
+      }
       if (e.ctrlKey && row.classList.contains('title')) { nr.className = 'ol-row body'; nr.dataset.lvl = '0'; }
-      row.after(nr);
+      if (nr.classList.contains('title')) {
+        // Splitting a title does not transfer the slide's body to its new neighbour.
+        if (!row.textContent && nr.textContent) {
+          if (row.dataset.slide) nr.dataset.slide = row.dataset.slide;
+          delete row.dataset.slide;
+          row.after(nr);
+        } else {
+          let last = row;
+          while (last.nextElementSibling?.classList.contains('body')) last = last.nextElementSibling;
+          last.after(nr);
+        }
+      } else row.after(nr);
       const c = document.createRange(); c.setStart(nr, 0); c.collapse(true); s.removeAllRanges(); s.addRange(c);
       olDirty = true; styleOutline(); commitSoon();
       return;
@@ -235,7 +276,7 @@
       e.preventDefault();
       const demote = e.key === 'Tab' ? !e.shiftKey : e.key === 'ArrowRight';
       if (!olHistPushed) { L.hist.push('Outline Edit'); olHistPushed = true; }
-      if (demote) { if (row.classList.contains('title')) { if (row.previousElementSibling) { row.className = 'ol-row body'; row.dataset.lvl = '0'; } } else row.dataset.lvl = Math.min(4, (+row.dataset.lvl || 0) + 1); }
+      if (demote) { if (row.classList.contains('title')) { if (row.previousElementSibling) { row.className = 'ol-row body'; row.dataset.lvl = '0'; } } else row.dataset.lvl = Math.min(8, (+row.dataset.lvl || 0) + 1); }
       else if (row.classList.contains('body')) { const lv = +row.dataset.lvl || 0; if (lv === 0) row.className = 'ol-row title'; else row.dataset.lvl = lv - 1; }
       olDirty = true; styleOutline(); commitSoon();
     }
@@ -244,38 +285,58 @@
   LP.commitOutline = function (keepFocus) {
     if (!olDirty || !LP.outline) return;
     olDirty = false;
-    const rows = Array.from(LP.outline.children).map((r) => ({ title: r.classList.contains('title'), lvl: +r.dataset.lvl || 0, text: r.textContent.replace(/ /g, ' ') }));
+    const rows = Array.from(LP.outline.children, row => ({ row, title: row.classList.contains('title'), lvl: +row.dataset.lvl || 0, text: rowText(row) }));
     const groups = [];
     for (const r of rows) {
-      if (r.title || !groups.length) groups.push({ title: r.title ? r.text : '', body: r.title ? [] : [r] });
+      if (r.title || !groups.length) groups.push({ row: r.row, title: r.title ? r.text : '', body: r.title ? [] : [r] });
       else groups[groups.length - 1].body.push(r);
     }
     const pres = L.pres;
+    // Row positions change during an insert. Match each surviving title to
+    // its original slide, including notes, drawings and retained package parts.
+    const remaining = new Map(pres.slides.map(s => [s.id, s]));
+    const ordered = [];
     groups.forEach((g, i) => {
-      let s = pres.slides[i];
-      if (!s) { s = M.newSlide(pres, 'text', (pres.slides[i - 1] || pres.slides[0] || {}).design); M.insertSlides(pres, pres.slides.length, [s]); }
+      let s = remaining.get(g.row.dataset.slide);
+      if (s) remaining.delete(s.id);
+      else {
+        s = M.newSlide(pres, 'text', (ordered.at(-1) || pres.slides[0])?.design);
+        L.preserve.joinSection(pres, i ? ordered : pres.slides, i, [s]);
+        g.row.dataset.slide = s.id;
+      }
+      ordered.push(s);
       let t = s.shapes.find((x) => x.ph && (x.ph.type === 'title' || x.ph.type === 'ctrTitle'));
       if (!t && g.title) { M.applyLayout(pres, s, s.layout === 'blank' || s.layout === 'contentOnly' ? 'titleOnly' : s.layout); t = s.shapes.find((x) => x.ph && (x.ph.type === 'title' || x.ph.type === 'ctrTitle')); }
-      if (t && L.txt.plain(t.tx).replace(/\n/g, ' ') !== g.title) L.txt.setPlain(t.tx, g.title);
+      if (t && L.txt.plain(t.tx).replace(/\n/g, ' ') !== g.title) {
+        if (t.tx.ps.length === 1) L.txt.editPlainText(t.tx, outlineText(t.tx.ps[0]), g.title);
+        else L.txt.setPlain(t.tx, g.title);
+      }
       let b = bodyShape(s);
       if (!b && g.body.some((x) => x.text)) { M.applyLayout(pres, s, s.layout === 'titleOnly' || s.layout === 'blank' ? 'text' : s.layout); b = bodyShape(s); }
       if (b) {
-        const old = b.tx.ps;
-        b.tx.ps = (g.body.length ? g.body : [{ lvl: 0, text: '' }]).map((r, k) => {
-          const src = old[k] || old[old.length - 1] || L.txt.para('');
-          if (old[k] && L.txt.paraText(old[k]).replace(/\n/g, ' ') === r.text && (old[k].lvl || 0) === r.lvl) return old[k];
-          const rp = src.rs[0] ? L.txt.runProps(src.rs[0]) : src.end || {};
-          return { lvl: r.lvl, pp: L.clone(src.pp || {}), rs: r.text ? [Object.assign({ t: r.text }, rp)] : [], end: L.clone(rp) };
+        let change;
+        b.tx.ps = (g.body.length ? g.body : [{ lvl: 0, text: '' }]).map(r => {
+          const p = outlineParagraph.get(r.row) || L.txt.para('');
+          if (r.lvl !== (p.lvl || 0)) {
+            change ||= L.txt.levelChanger(b, b.tx, M.design(pres, s));
+            change(p, r.lvl);
+          }
+          L.txt.editPlainText({ ps: [p] }, outlineText(p), r.text);
+          if (r.row) outlineParagraph.set(r.row, p);
+          return p;
         });
       }
     });
-    /* titles removed: drop slides that only held text */
-    for (let i = pres.slides.length - 1; i >= groups.length; i--) {
-      const s = pres.slides[i];
-      const onlyText = s.shapes.every((x) => x.ph && x.type === 'text');
-      if (onlyText && pres.slides.length > 1) pres.slides.splice(i, 1);
+    // A removed title cannot discard content which the Outline never showed.
+    for (const s of remaining.values()) {
+      const body = bodyShape(s);
+      const extra = s.shapes.some(x => x !== body && !(x.type === 'text' && ['title', 'ctrTitle'].includes(x.ph?.type)));
+      if (extra || s.notes || s.comments?.length || s.anims?.length || !ordered.length)
+        ordered.splice(pres.slides.indexOf(s), 0, s);
     }
+    pres.slides = ordered;
     if (E().idx >= pres.slides.length) E().idx = pres.slides.length - 1;
+    L.app.slideSel = new Set([E().idx]);
     olHistPushed = false;
     E().render();
     L.bus.emit('slides-changed', { keepOutline: true });
@@ -286,25 +347,48 @@
 
   /* ================= notes pane ================= */
   const NP = (P.notes = {});
+  // A textarea draws both kinds of line break as LF. Use its pre-edit selection
+  // to retain the DrawingML kind of every untouched break, even between equal lines.
+  NP.bindEditor = function (el, get, change) {
+    let selection, soft = false;
+    el.addEventListener('keydown', e => { soft = e.key === 'Enter' && e.shiftKey; });
+    el.addEventListener('keyup', () => { soft = false; });
+    el.addEventListener('beforeinput', e => { selection = { start: el.selectionStart, end: el.selectionEnd, type: e.inputType }; });
+    el.addEventListener('input', () => {
+      const before = get() || '', display = L.txt.displayNotes(before), after = el.value;
+      let a = 0, b = display.length, end = after.length;
+      let left = selection?.start ?? b, right = selection?.end ?? 0;
+      if (selection && left === right && display.length > after.length) {
+        const removed = display.length - after.length;
+        if (selection.type.endsWith('Backward')) left = Math.max(0, left - removed);
+        if (selection.type.endsWith('Forward')) right = Math.min(b, right + removed);
+      }
+      while (a < left && a < end && display[a] === after[a]) a++;
+      while (b > a && b > right && end > a && display[b - 1] === after[end - 1]) { b--; end--; }
+      let inserted = after.slice(a, end);
+      if (soft) inserted = inserted.replace(/\n/g, '\u2028');
+      selection = null; soft = false;
+      change(before.slice(0, a) + inserted + before.slice(b));
+    });
+  };
   NP.mount = function (el) {
     NP.el = el;
-    NP.ed = h('div', { class: 'notes-in', contenteditable: 'true', spellcheck: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Speaker notes', 'data-ph': L.t('Click to add notes') });
+    NP.ed = h('textarea', { class: 'notes-in', spellcheck: 'true', 'aria-label': 'Speaker notes', placeholder: L.t('Click to add notes') });
     el.appendChild(NP.ed);
-    NP.ed.addEventListener('input', () => {
+    NP.bindEditor(NP.ed, () => E().slide()?.notes, text => {
       const s = E().slide();
       if (!s || s.isMaster) return;
       L.hist.push(L.N('Notes'), 'notes:' + s.id);
-      s.notes = NP.ed.innerText.replace(/\n$/, '');
-      if (!NP.ed.textContent) NP.ed.innerHTML = '';
+      L.txt.editNotes(s, text);
     });
-    NP.ed.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData && e.clipboardData.getData('text/plain')) || ''); });
     NP.ed.addEventListener('focus', () => { if (L.te.active()) L.te.end(); });
   };
   NP.render = function () {
     if (!NP.ed) return;
     const s = E().slide();
-    NP.ed.contentEditable = s && !s.isMaster ? 'true' : 'false';
-    NP.ed.textContent = s && !s.isMaster ? s.notes || '' : '';
+    NP.ed.readOnly = !s || !!s.isMaster;
+    const text = L.txt.displayNotes(s && !s.isMaster ? s.notes : '');
+    if (NP.ed.value !== text) NP.ed.value = text;
   };
 
   /* ================= Slide Sorter ================= */
@@ -393,10 +477,12 @@
     const sb = h('div', { class: 'np-slide', style: `left:${(pw - sw) / 2}px;top:${ph * 0.075}px;width:${sw}px;height:${shh}px` });
     sb.appendChild(L.render.thumb(L.pres, s, sw, { index: E().idx }));
     const ny = ph * 0.075 + shh + ph * 0.05;
-    const notes = h('div', { class: 'np-notes', contenteditable: 'true', spellcheck: 'true', style: `left:${pw * 0.1}px;top:${ny}px;width:${pw * 0.8}px;height:${ph - ny - ph * 0.08}px;font-size:${Math.max(11, pw / 48)}px`, role: 'textbox', 'aria-label': 'Notes' });
-    notes.textContent = s.notes || '';
-    notes.addEventListener('input', () => { L.hist.push(L.N('Notes'), 'notes:' + s.id); s.notes = notes.innerText.replace(/\n$/, ''); });
-    notes.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData && e.clipboardData.getData('text/plain')) || ''); });
+    const notes = h('textarea', { class: 'np-notes', spellcheck: 'true', style: `left:${pw * 0.1}px;top:${ny}px;width:${pw * 0.8}px;height:${ph - ny - ph * 0.08}px;font-size:${Math.max(11, pw / 48)}px`, role: 'textbox', 'aria-label': 'Notes' });
+    notes.value = L.txt.displayNotes(s.notes);
+    NP.bindEditor(notes, () => s.notes, text => {
+      L.hist.push(L.N('Notes'), 'notes:' + s.id);
+      L.txt.editNotes(s, text);
+    });
     page.append(sb, notes, h('div', { class: 'pv-hdr', style: `right:${pw * 0.05}px;bottom:${ph * 0.03}px`, text: String(E().idx + (L.pres.firstNum || 1)) }));
     NV.el.appendChild(page);
   };
@@ -446,7 +532,7 @@
       slides.forEach(([s, i], n) => {
         const p = page();
         const w = pw * 0.67; const hh = cell(p, s, i, (pw - w) / 2, ph * 0.07, w);
-        p.appendChild(h('div', { class: 'pv-text', style: `left:${pw * 0.1}px;top:${ph * 0.07 + hh + ph * 0.04}px;width:${pw * 0.8}px;height:${ph * 0.4}px;font-size:${pw / 50}px`, text: s.notes || '', translate: 'no' }));
+        p.appendChild(h('div', { class: 'pv-text', style: `left:${pw * 0.1}px;top:${ph * 0.07 + hh + ph * 0.04}px;width:${pw * 0.8}px;height:${ph * 0.4}px;font-size:${pw / 50}px`, text: L.txt.displayNotes(s.notes), translate: 'no' }));
         footer(p, n + 1);
       });
     } else if (o.what === 'outline') {
@@ -461,7 +547,7 @@
       footer(p, pn);
     } else {
       const per = o.per;
-      const layouts = { 1: [[0.5, 0.5, 0.8]], 2: [[0.5, 0.28, 0.6], [0.5, 0.72, 0.6]], 3: [[0.3, 0.2, 0.42], [0.3, 0.5, 0.42], [0.3, 0.8, 0.42]], 4: [[0.28, 0.3, 0.42], [0.72, 0.3, 0.42], [0.28, 0.7, 0.42], [0.72, 0.7, 0.42]], 6: [[0.28, 0.2, 0.4], [0.72, 0.2, 0.4], [0.28, 0.5, 0.4], [0.72, 0.5, 0.4], [0.28, 0.8, 0.4], [0.72, 0.8, 0.4]], 9: [[0.2, 0.2, 0.28], [0.5, 0.2, 0.28], [0.8, 0.2, 0.28], [0.2, 0.5, 0.28], [0.5, 0.5, 0.28], [0.8, 0.5, 0.28], [0.2, 0.8, 0.28], [0.5, 0.8, 0.28], [0.8, 0.8, 0.28]] }[per];
+      const layouts = { __proto__: null, 1: [[0.5, 0.5, 0.8]], 2: [[0.5, 0.28, 0.6], [0.5, 0.72, 0.6]], 3: [[0.3, 0.2, 0.42], [0.3, 0.5, 0.42], [0.3, 0.8, 0.42]], 4: [[0.28, 0.3, 0.42], [0.72, 0.3, 0.42], [0.28, 0.7, 0.42], [0.72, 0.7, 0.42]], 6: [[0.28, 0.2, 0.4], [0.72, 0.2, 0.4], [0.28, 0.5, 0.4], [0.72, 0.5, 0.4], [0.28, 0.8, 0.4], [0.72, 0.8, 0.4]], 9: [[0.2, 0.2, 0.28], [0.5, 0.2, 0.28], [0.8, 0.2, 0.28], [0.2, 0.5, 0.28], [0.5, 0.5, 0.28], [0.8, 0.5, 0.28], [0.2, 0.8, 0.28], [0.5, 0.8, 0.28], [0.8, 0.8, 0.28]] }[per];
       for (let k = 0, pn = 1; k < slides.length; k += per, pn++) {
         const p = page();
         layouts.forEach(([cx, cy, wf], j) => {
@@ -625,7 +711,7 @@
   }
   P.layoutSVG = layoutSVG;
   /* the headings of M.LAYOUTS' groups */
-  const LAYOUT_GROUPS = { 'Text Layouts': L.N('Text Layouts:'), 'Content Layouts': L.N('Content Layouts:'), 'Text and Content Layouts': L.N('Text and Content Layouts:'), 'Other Layouts': L.N('Other Layouts:') };
+  const LAYOUT_GROUPS = L.table({ 'Text Layouts': L.N('Text Layouts:'), 'Content Layouts': L.N('Content Layouts:'), 'Text and Content Layouts': L.N('Text and Content Layouts:'), 'Other Layouts': L.N('Other Layouts:') });
   TP.register({
     id: 'layout', title: 'Slide Layout',
     render(b) {
@@ -795,7 +881,7 @@
       const sh = M.shapeById(slide, a.sid);
       if (a.start === 'click' || i === 0) step += a.start === 'click' ? 1 : 0;
       const label = (sh ? sh.name : '?') + (sh && sh.tx ? ': ' + L.txt.plain(sh.tx).slice(0, 24) : '');
-      const col = { entr: '#2f9a3a', emph: '#c9a100', exit: '#d33a2c', path: '#555' }[a.cls];
+      const col = { __proto__: null, entr: '#2f9a3a', emph: '#c9a100', exit: '#d33a2c', path: '#555' }[a.cls];
       const li = h('div', { class: 'li' + (a.id === CA.selId ? ' on' : ''), 'data-tip': `${L.t(L.anim.name(a))} — ${label}` },
         h('span', { class: 'li-num', text: a.start === 'click' ? String(step) : '' }),
         h('span', { class: 'li-ico', html: a.start === 'click' ? '<svg width="10" height="14" viewBox="0 0 10 14"><rect x="1" y="1" width="8" height="12" rx="4" fill="#fff" stroke="#555"/><path d="M5 1v5" stroke="#555"/></svg>' : a.start === 'after' ? '<svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#fff" stroke="#555"/><path d="M6 3v3l2 1" stroke="#555" fill="none"/></svg>' : '' }),

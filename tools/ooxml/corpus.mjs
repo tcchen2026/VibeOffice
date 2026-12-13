@@ -10,11 +10,11 @@ export async function corpus(app, argv = process.argv.slice(2)) {
   const opt = (name, fallback) => { const i = args.indexOf(name); return i < 0 ? fallback : args.splice(i, 2)[1]; };
   const flag = name => { const i = args.indexOf(name); return i >= 0 && !!args.splice(i, 1); };
   const save = opt('--save', null), limit = +opt('--limit', Infinity), timeout = +opt('--timeout', 120000);
-  const edits = flag('--edit'), resume = flag('--resume');
+  const deterministic = flag('--deterministic'), edits = flag('--edit'), resume = flag('--resume');
   const editScenarios = { quire: 'text,format,geometry,duplicate,delete-object', ledger: 'text,format,geometry,duplicate,delete-object,insert-row,delete-row,insert-column,delete-column,rename-sheet,delete-sheet', lectern: 'text,format,geometry,duplicate,delete-object,insert-slide,delete-slide' };
   const scenarios = opt('--scenarios', edits ? editScenarios[app] : 'save,repeat').split(',');
   const [source, output] = args;
-  if (!source || !output || args.length !== 2) throw new Error('Usage: corpus SOURCE RESULTS.jsonl [--save DIR] [--edit | --scenarios save,repeat,text,...] [--limit N] [--resume]');
+  if (!source || !output || args.length !== 2) throw new Error('Usage: corpus SOURCE RESULTS.jsonl [--save DIR] [--edit | --scenarios save,repeat,text,...] [--limit N] [--resume] [--deterministic]');
   const ext = app === 'quire' ? /\.(docx|docm|dotx|dotm)$/i : app === 'ledger' ? /\.(xlsx|xlsm|xltx|xltm)$/i : /\.(pptx|pptm|ppsx|ppsm|potx|potm)$/i;
   const files = (fs.statSync(source).isDirectory() ? fs.readdirSync(source).filter(f => ext.test(f)).sort().map(f => path.join(source, f)) : ext.test(source) ? [source] : fs.readFileSync(source, 'utf8').split('\n').filter(Boolean).map(f => path.resolve(path.dirname(source), f))).slice(0, limit);
   const done = new Set();
@@ -27,7 +27,16 @@ export async function corpus(app, argv = process.argv.slice(2)) {
   const interrupt = async () => { await close(); process.exit(130); };
   process.once('SIGINT', interrupt); process.once('SIGTERM', interrupt);
   const helper = fs.readFileSync(fileURLToPath(new URL('./scenarios.js', import.meta.url)), 'utf8');
-  const fresh = async () => { await page?.close(); page = await openPage(app, { timeout, persistence: false }); await page.evaluate(helper); };
+  const init = fs.readFileSync(new URL('./repeatable.js', import.meta.url), 'utf8')
+    + (deterministic ? '\ncorpusTest.reset = corpusTest.install();' : '');
+  const fresh = async () => {
+    await page?.close();
+    const start = performance.now();
+    page = await openPage(app, { timeout, persistence: false, automated: true, init });
+    page.startMs = performance.now() - start;
+    if (deterministic && app === 'lectern') await page.evaluate('corpusTest.fonts()');
+    await page.evaluate(helper);
+  };
   try {
     await fresh();
     for (const file of files) {
@@ -55,9 +64,10 @@ export async function corpus(app, argv = process.argv.slice(2)) {
           }
           if (page.errors.length) { result.consoleErrors = page.errors.slice(); result.status = 'failed'; }
         } catch (e) { result = { status: 'failed', error: e.message }; await fresh(); }
+        if (page.startMs != null) { result.startMs = page.startMs; delete page.startMs; }
         if (result.status === 'failed') failed++;
         fs.appendFileSync(output, JSON.stringify({ ...base, ...result, ms: Date.now() - t }) + '\n');
-        if (++n % 25 === 0) { console.error(`${app}: ${n} attempts, ${failed} failures`); await fresh(); }
+        if (++n % (deterministic ? 100 : 25) === 0) { console.error(`${app}: ${n} attempts, ${failed} failures`); await fresh(); }
       }
     }
   } finally { await close(); process.removeListener('SIGINT', interrupt); process.removeListener('SIGTERM', interrupt); }
@@ -66,7 +76,8 @@ export async function corpus(app, argv = process.argv.slice(2)) {
 }
 
 async function run(o) {
-  const L = window.L, result = { status: 'ok' }, artifacts = {};
+  corpusTest.reset?.(o.name + '/' + o.scenario);
+  const L = window.L, result = { status: 'ok', losses: [] }, artifacts = {};
   const bytes = Uint8Array.from(atob(o.data), c => c.charCodeAt(0));
   const format = o.name.split('.').pop().toLowerCase();
   const read = async data => o.app === 'quire' ? (await L.docx.read(data)).doc : o.app === 'ledger' ? L.xlsxRead.read(data) : L.pptx.read(data);
@@ -76,8 +87,15 @@ async function run(o) {
   };
   const encode = async blob => { const b = new Uint8Array(await blob.arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
   const save = async (kind, doc) => { const blob = await write(doc); if (o.save) artifacts[kind] = await encode(blob); return blob; };
+  let phase = 'read';
   try {
+    let start = performance.now();
     let doc = await read(bytes);
+    result.readMs = performance.now() - start;
+    result.losses = doc.losses || [];
+    phase = 'digest';
+    result.model = await corpusTest.digest(doc);
+    phase = 'scenario';
     if (o.app === 'lectern' && doc.pkg) {
       const list = Array.from(doc.pkg.xml(doc.pkg.main).children).find(e => e.localName === 'sldIdLst');
       const original = list ? Array.from(list.children).filter(e => e.localName === 'sldId').length : 0;
@@ -88,8 +106,13 @@ async function run(o) {
     const operation = corpusScenario(o.app, doc, o.scenario);
     result.changed = operation.changed;
     if (operation.expectedSlides !== undefined) result.expectedSlides = operation.expectedSlides;
-    const first = await save('saved', doc);
+    phase = 'save';
+    start = performance.now();
+    const first = await write(doc);
+    result.saveMs = performance.now() - start;
+    if (o.save) artifacts.saved = await encode(first);
     result.bytes = first.size;
+    phase = 'reopen';
     const reread = await read(new Uint8Array(await first.arrayBuffer()));
     if (result.slides) {
       result.slides.saved = reread.slides.length;
@@ -117,10 +140,11 @@ async function run(o) {
       await save('recovered', doc);
     }
     if (doc.losses) result.losses = doc.losses;
-    if (o.save) result.artifacts = artifacts;
   } catch (e) {
+    result.phase = phase;
     result.status = e.excluded || e.code === 'password' ? 'excluded' : 'failed';
     result.error = e.stack || String(e);
   }
+  if (o.save) result.artifacts = artifacts;
   return result;
 }

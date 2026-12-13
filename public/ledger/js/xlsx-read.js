@@ -29,54 +29,17 @@
   R.helpers = { kids, kid, path, at, rid, num, bool };
 
   /* ------------------------------------------------------------ package */
-  class Pkg {
-    constructor(zip) { this.zip = zip; this.cache = new Map(); }
-    has(p) { return this.zip.has(p) || this.find(p) != null; }
-    find(p) {
-      if (this.zip.has(p)) return p;
-      const low = p.toLowerCase();
-      for (const k of this.zip.keys()) if (k.toLowerCase() === low) return k;
-      return null;
-    }
-    async bytes(p) { const k = this.find(p); if (!k) return null; return this.zip.get(k).bytes(); }
-    async text(p) { const b = await this.bytes(p); return b ? XML.decode(b) : null; }
-    async xml(p) {
-      const t = await this.text(p);
-      if (t == null) return null;
-      try { return XML.parse(t); } catch (e) {
-        const clean = t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
-        try { return XML.parse(clean); } catch (e2) { return null; }
-      }
-    }
-    async rels(p) {
-      const i = p.lastIndexOf('/');
-      const rp = (i < 0 ? '' : p.slice(0, i + 1)) + '_rels/' + p.slice(i + 1) + '.rels';
-      if (this.cache.has(rp)) return this.cache.get(rp);
-      const out = new Map();
-      const el = await this.xml(rp);
-      for (const r of kids(el, 'Relationship')) {
-        const mode = at(r, 'TargetMode');
-        const target = at(r, 'Target') || '';
-        out.set(at(r, 'Id'), { type: (at(r, 'Type') || '').replace(/^.*\//, ''), target: mode === 'External' ? target : resolve(p, target), external: mode === 'External', raw: target });
-      }
-      this.cache.set(rp, out);
-      return out;
+  // Ordinary cells and formatting use the lightweight tree. The preservation
+  // graph retains strict, source-positioned XML separately.
+  function readXML(pkg, part) {
+    const t = pkg.text(part);
+    if (t == null) return null;
+    try { return XML.parse(t); } catch (e) {
+      const clean = t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+      try { return XML.parse(clean); } catch (e2) { return null; }
     }
   }
-  function resolve(base, target) {
-    target = target.replace(/\\/g, '/');
-    if (target[0] === '/') return target.slice(1);
-    const parts = base.split('/');
-    parts.pop();
-    for (const seg of target.split('/')) {
-      if (seg === '..') parts.pop();
-      else if (seg !== '.' && seg !== '') parts.push(decodeURIComponent(seg));
-    }
-    return parts.join('/');
-  }
-  R.resolve = resolve;
-  const relOfType = (rels, type) => { for (const r of rels.values()) if (r.type === type) return r; return null; };
-  const relsOfType = (rels, type) => Array.from(rels.values()).filter((r) => r.type === type);
+  const relOfType = (rels, type) => Object.values(rels).find(r => !r.external && K.relKind(r) === type);
 
   /* ------------------------------------------------------------ colours, fonts, fills, borders */
   function color(el) {
@@ -149,7 +112,7 @@
     return null;
   }
   R.fill = fill;
-  const SIDES = { left: 'l', right: 'r', top: 't', bottom: 'b', diagonal: 'd', start: 'l', end: 'r', vertical: 'v', horizontal: 'h' };
+  const SIDES = L.table({ left: 'l', right: 'r', top: 't', bottom: 'b', diagonal: 'd', start: 'l', end: 'r', vertical: 'v', horizontal: 'h' });
   function border(el) {
     if (!el) return null;
     const b = {};
@@ -206,7 +169,7 @@
       };
       const order = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'];
       order.forEach((n, i) => { const v = get(n); if (v) th.colors[i] = v; });
-      th.scheme = {};
+      th.scheme = L.dict();
       for (const n of order) th.scheme[n] = th.colors[order.indexOf(n)];
     }
     const fs = kid(elems, 'fontScheme');
@@ -220,7 +183,7 @@
 
   /* ------------------------------------------------------------ styles */
   function readStyles(el, wb) {
-    const out = { xf: [0], dxfs: [], numFmts: {}, cellStyles: [], namedStyles: [], tableStyles: null };
+    const out = { xf: [0], dxfs: [], numFmts: L.dict(), cellStyles: [], namedStyles: [], tableStyles: null };
     if (!el) return out;
     const nfs = kid(el, 'numFmts');
     for (const n of kids(nfs, 'numFmt')) out.numFmts[+at(n, 'numFmtId')] = at(n, 'formatCode') || 'General';
@@ -263,7 +226,7 @@
       return st;
     };
     const named = csXfs.map((x) => styleOf(x, null));
-    const csNames = {};
+    const csNames = L.dict();
     for (const cs of kids(kid(el, 'cellStyles'), 'cellStyle')) {
       const xid = num(cs, 'xfId', 0);
       const o = { name: at(cs, 'name') || 'Style ' + xid, xfId: xid };
@@ -381,7 +344,7 @@
   }
   const reAttrFast = /([\w:]+)="([^"]*)"/g;
   function attrsFast(s) {
-    const o = {};
+    const o = Object.create(null);
     if (!s) return o;
     reAttrFast.lastIndex = 0;
     let m;
@@ -574,7 +537,8 @@
     if (at(ps, 'horizontalDpi')) p.dpi = num(ps, 'horizontalDpi', 600);
   }
   async function readWorksheet(pkg, part, sh, ctx) {
-    const text = await pkg.text(part);
+    const links = pkg.readLinks(part);
+    const text = pkg.text(part);
     if (text == null) return;
     const sd = sliceSheetData(text);
     let el;
@@ -584,7 +548,6 @@
     L.sheetObjects.capture(sh, part, sd.rest);
     L.opc.captureAC(el, sd.rest);
     resolveAC(el);
-    const rels = await pkg.rels(part);
     /* sheet properties */
     const pr = kid(el, 'sheetPr');
     if (pr) {
@@ -703,7 +666,7 @@
       if (!rg) continue;
       const o = { ref: rg };
       const id = rid(h, 'id');
-      if (id && rels.get(id)) o.target = rels.get(id).raw;
+      const link = id && links[id]; if (link) o.target = link.target;
       if (at(h, 'location') != null) o.location = at(h, 'location');
       if (at(h, 'display') != null) o.display = at(h, 'display');
       if (at(h, 'tooltip') != null) o.tooltip = at(h, 'tooltip');
@@ -721,27 +684,27 @@
     for (const b of kids(kid(el, 'rowBreaks'), 'brk')) sh.print.rowBreaks.push(num(b, 'id', 0));
     for (const b of kids(kid(el, 'colBreaks'), 'brk')) sh.print.colBreaks.push(num(b, 'id', 0));
     /* comments (legacy) */
-    const cm = relOfType(rels, 'comments');
-    if (cm) await readComments(pkg, cm.target, sh);
-    const vmlRel = (() => { const ld = kid(el, 'legacyDrawing'); return ld && rels.get(rid(ld, 'id')); })();
-    if (vmlRel) await readVmlNotes(pkg, vmlRel.target, sh);
+    const cm = relOfType(links, 'comments');
+    if (cm) await readComments(pkg, cm.part, sh);
+    const vmlRel = (() => { const ld = kid(el, 'legacyDrawing'); return ld && links[rid(ld, 'id')]; })();
+    if (vmlRel) await readVmlNotes(pkg, vmlRel.part, sh);
     /* Complete threads, including files without legacy note text. */
-    const tcm = relOfType(rels, 'threadedComment');
-    if (tcm) await readThreaded(pkg, tcm.target, sh, ctx);
+    const tcm = relOfType(links, 'threadedComment');
+    if (tcm) await readThreaded(pkg, tcm.part, sh, ctx);
     /* tables */
     for (const tp of kids(kid(el, 'tableParts'), 'tablePart')) {
-      const r = rels.get(rid(tp, 'id'));
-      if (r) await readTable(pkg, r.target, sh, ctx);
+      const r = links[rid(tp, 'id')];
+      if (r) await readTable(pkg, r.part, sh, ctx);
     }
     /* drawing (pictures, charts, shapes) */
     const dr = kid(el, 'drawing');
-    if (dr) { const r = rels.get(rid(dr, 'id')); if (r) await readDrawing(pkg, r.target, sh, ctx); }
+    if (dr) { const r = links[rid(dr, 'id')]; if (r) await readDrawing(pkg, r.part, sh, ctx); }
     /* Excel 2010+ extensions: x14 data validations, conditional formats, sparklines */
     const ext = kid(el, 'extLst');
     if (ext) readSheetExt(ext, sh, ctx);
     /* background picture */
     const pic = kid(el, 'picture');
-    if (pic) { const r = rels.get(rid(pic, 'id')); if (r) { const b = await pkg.bytes(r.target); if (b) sh.background = ctx.media(r.target, b); } }
+    if (pic) { const r = links[rid(pic, 'id')]; if (r) { const b = pkg.bytes(r.part); if (b) sh.background = ctx.media(r.part, b); } }
     /* parts we preserve verbatim */
     const keep = [];
     for (const n of ['customSheetViews', 'phoneticPr', 'scenarios', 'dataConsolidate', 'customProperties', 'cellWatches', 'ignoredErrors', 'smartTags', 'oleObjects', 'controls', 'webPublishItems', 'protectedRanges']) {
@@ -910,7 +873,7 @@
   }
 
   async function readComments(pkg, part, sh) {
-    const el = await pkg.xml(part);
+    const el = readXML(pkg, part);
     if (!el) return;
     const authors = kids(kid(el, 'authors'), 'author').map((a) => a.textContent);
     for (const c of kids(kid(el, 'commentList'), 'comment')) {
@@ -938,7 +901,7 @@
     L.threads.notes(sh, part);
   }
   async function readVmlNotes(pkg, part, sh) {
-    const t = await pkg.text(part);
+    const t = pkg.text(part);
     if (!t) return;
     /* VML is not always well-formed XML (unclosed <br> in old files): scan shapes with regexes */
     const re = /<v:shape\b([^>]*)>([\s\S]*?)<\/v:shape>/g;
@@ -965,7 +928,7 @@
     L.threads.read(sh, part, ctx.persons);
   }
   async function readTable(pkg, part, sh, ctx) {
-    const el = await pkg.xml(part);
+    const el = readXML(pkg, part);
     if (!el) return;
     const ref = F.parseRange(at(el, 'ref') || '');
     if (!ref) return;
@@ -1000,7 +963,8 @@
     return { c: v('col'), cOff: v('colOff') / EMU, r: v('row'), rOff: v('rowOff') / EMU };
   }
   async function readDrawing(pkg, part, sh, ctx) {
-    const el = await pkg.xml(part);
+    const links = pkg.readLinks(part);
+    const el = readXML(pkg, part);
     if (!el) return;
     sh.extra.ooxmlDrawing = part;
     // Shape XML is saved as an opaque object. Capture before selecting a
@@ -1028,7 +992,6 @@
     const owned = new Set((sh.extra.objectGroups || []).flatMap(g => g.ids));
     const slicers = L.slicers.captureDrawing(el, sh, part);
     resolveAC(el, true);
-    const rels = await pkg.rels(part);
     let anchors = 0, unshown = 0;
     for (const a of el.children) {
       const kind = a.localName;
@@ -1041,7 +1004,7 @@
       const obj = a.children.find((c) => /^(pic|graphicFrame|sp|grpSp|cxnSp|contentPart)$/.test(c.localName));
       const record = slicers.get(a), kept = !record && held.get(a);
       if (!obj && !record && !kept) continue;
-      let d = obj && await readDrawingObject(pkg, obj, rels, ctx, sh);
+      let d = obj && await readDrawingObject(pkg, obj, links, ctx, sh);
       if (!d && record) d = { kind: 'shape', text: record.names.join(', '), geom: 'rect' };
       if (!d && kept) d = keptFrame(kept.xml, obj);
       if (!d) { unshown++; continue; }
@@ -1076,18 +1039,18 @@
     return { kind: 'frame', id: num(cnv, 'id', 0), name: at(cnv, 'name') || '', descr: at(cnv, 'descr') || undefined, hidden: bool(cnv, 'hidden', false) || undefined, label, xml };
   }
   const FRAME_LOCKS = ['noGrp', 'noDrilldown', 'noSelect', 'noChangeAspect', 'noMove', 'noResize'];
-  async function readDrawingObject(pkg, obj, rels, ctx, sh) {
+  async function readDrawingObject(pkg, obj, links, ctx, sh) {
     const nv = obj.children.find((c) => /^nv/.test(c.localName));
     const cNv = kid(nv, 'cNvPr');
     const base = { id: num(cNv, 'id', 0), name: at(cNv, 'name') || '', descr: at(cNv, 'descr') || undefined, hidden: bool(cNv, 'hidden', false) || undefined };
     if (obj.localName === 'pic') {
       const blip = obj.getElementsByTagName('*').find((e) => e.localName === 'blip');
-      const re = blip && rid(blip, 'embed') ? rels.get(rid(blip, 'embed')) : null;
-      const rl = blip && rid(blip, 'link') ? rels.get(rid(blip, 'link')) : null;
+      const re = blip && rid(blip, 'embed') ? links[rid(blip, 'embed')] : null;
+      const rl = blip && rid(blip, 'link') ? links[rid(blip, 'link')] : null;
       let media = null;
-      if (re && !re.external) { const bytes = await pkg.bytes(re.target); if (bytes) media = ctx.media(re.target, bytes); }
+      if (re && !re.external) { const bytes = pkg.bytes(re.part); if (bytes) media = ctx.media(re.part, bytes); }
       /* a linked picture (Insert Picture ▸ Link to File, or a URL) keeps its link even when the image cannot be loaded here */
-      const imgLink = rl && rl.external ? rl.raw : re && re.external ? re.raw : undefined;
+      const imgLink = rl && rl.external ? rl.target : re && re.external ? re.target : undefined;
       if (!media && !imgLink) return null;
       const d = Object.assign(base, { kind: 'image', media, imgLink });
       const sp = kid(obj, 'spPr');
@@ -1104,25 +1067,25 @@
         else if (e.localName === 'alphaModFix') fx.alpha = num(e, 'amt', 100000) / 100000;
       }
       if (Object.keys(fx).length) d.fx = fx;
-      const hl = kid(cNv, 'hlinkClick'); if (hl) { const hr = rels.get(rid(hl, 'id')); if (hr) d.link = hr.raw; }
+      const hl = kid(cNv, 'hlinkClick'); if (hl) { const hr = links[rid(hl, 'id')]; if (hr) d.link = hr.target; }
       return d;
     }
     if (obj.localName === 'graphicFrame') {
       const gd = obj.getElementsByTagName('*').find((e) => e.localName === 'graphicData');
       const ch = gd && gd.children.find((e) => e.localName === 'chart');
       if (ch) {
-        const r = rels.get(rid(ch, 'id'));
+        const r = links[rid(ch, 'id')];
         if (!r) return null;
-        const xml = await pkg.text(r.target);
+        const xml = pkg.text(r.part);
         if (!xml) return null;
-        const d = Object.assign(base, { kind: 'chart', xml, part: r.target });
-        const crels = await pkg.rels(r.target);
+        const d = Object.assign(base, { kind: 'chart', xml, part: r.part });
+        const crels = Object.values(pkg.readLinks(r.part));
         /* chart-specific parts (colours, style, user shapes) are kept as-is */
         const extras = [];
-        for (const cr of crels.values()) {
+        for (const cr of crels) {
           if (cr.external) continue;
-          const b = await pkg.bytes(cr.target);
-          if (b) extras.push({ type: cr.type, name: cr.target.split('/').pop(), bytes: b });
+          const b = pkg.bytes(cr.part);
+          if (b) extras.push({ type: K.relKind(cr), name: cr.part.split('/').pop(), bytes: b });
         }
         if (extras.length) d.chartParts = extras;
         if (L.xchart && L.xchart.read) { try { d.chart = L.xchart.read(XML.parse(xml), ctx.wb, sh); } catch (e) { d.chart = null; } }
@@ -1131,7 +1094,7 @@
         const cid = cNv.getElementsByTagName('*').find((e) => e.localName === 'creationId');
         const lockList = locks ? FRAME_LOCKS.filter((k) => at(locks, k) != null).map((k) => [k, at(locks, k)]) : [];
         d.frame = { macro: at(obj, 'macro'), published: at(obj, 'fPublished'), title: at(cNv, 'title'), locks: lockList.length ? Object.fromEntries(lockList) : null, creationId: cid ? at(cid, 'id') : null };
-        const hl = kid(cNv, 'hlinkClick'); if (hl) { const hr = rels.get(rid(hl, 'id')); if (hr) d.link = hr.raw; }
+        const hl = kid(cNv, 'hlinkClick'); if (hl) { const hr = links[rid(hl, 'id')]; if (hr) d.link = hr.target; }
         return d;
       }
       return null; /* SmartArt, slicers, timelines: not shown */
@@ -1140,10 +1103,10 @@
       /* shapes, text boxes and groups: keep their XML; a group's pictures are loaded to be drawn with it */
       const d = Object.assign(base, { kind: 'shape', xml: XML.serialize(obj), tag: obj.localName });
       if (obj.localName === 'grpSp') {
-        const media = {};
+        const media = L.dict();
         for (const b of obj.getElementsByTagName('*').filter((e) => e.localName === 'blip')) {
-          const id = rid(b, 'embed'), r = id && rels.get(id);
-          if (r && !r.external && !media[id]) { const bytes = await pkg.bytes(r.target); if (bytes) media[id] = ctx.media(r.target, bytes); }
+          const id = rid(b, 'embed'), r = id && links[id];
+          if (r && !r.external && !media[id]) { const bytes = pkg.bytes(r.part); if (bytes) media[id] = ctx.media(r.part, bytes); }
         }
         if (Object.keys(media).length) d.groupMedia = media;
       }
@@ -1179,7 +1142,7 @@
       if (!pick) pick = fb || null;
       if (pick) {
         /* the lifted children lose the namespace declarations made on mc:AlternateContent / mc:Choice */
-        const decl = {};
+        const decl = L.dict();
         for (const e of [ac, pick]) if (e.attrs) for (const k in e.attrs) if (k === 'xmlns' || k.startsWith('xmlns:')) decl[k] = e.attrs[k];
         for (const n of pick.childNodes) if (n.nodeType === 1) for (const k in decl) if (!n.attrs || n.attrs[k] === undefined) { const p = k.slice(6); if (!p || n.lookupNamespaceURI(p) == null) n.setAttribute(k, decl[k]); }
         ac.replaceWith(...pick.childNodes.slice());
@@ -1214,18 +1177,16 @@
         const err = new Error('xls'); err.code = 'xls'; err.bytes = bytes; throw err;
       } else throw e;
     }
-    const pkg = new Pkg(zip);
-    const rootRels = await pkg.rels('');
-    const off = Array.from(rootRels.values()).find((r) => r.type === 'officeDocument');
-    let wbPart = off ? off.target : 'xl/workbook.xml';
-    if (!pkg.has(wbPart)) wbPart = pkg.find('xl/workbook.xml') || Array.from(zip.keys()).find((k) => /workbook\.xml$/.test(k));
+    const pkg = await K.open(zip, { recover: true, defer: true });
+    const main = pkg.main || relOfType(pkg.readLinks(''), 'officeDocument')?.part;
+    const wbPart = pkg.find(main) || pkg.find('xl/workbook.xml') || pkg.names.find(k => /workbook\.xml$/i.test(k));
     if (!wbPart) throw new Error(N('This file is not an Excel workbook.'));
-    const wbEl = await pkg.xml(wbPart);
+    const wbEl = readXML(pkg, wbPart);
     if (!wbEl) throw new Error(N('The workbook part is damaged.'));
-    const wrels = await pkg.rels(wbPart);
+    const wrels = pkg.readLinks(wbPart);
     const wb = new M.Workbook();
-    try { L.opc.attach(wb, await L.opc.open(zip)); }
-    catch (error) { L.opc.loss(wb, { id: 'package', what: 'Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.', detail: error.message, where: wbPart, action: 'drop', notify: true }); }
+    if (!pkg.error) K.attach(wb, pkg);
+    else K.loss(wb, { id: 'package', what: 'Part of this file couldn\'t be read. Anything in it that VibeOffice can\'t edit itself, such as macros or embedded objects, won\'t be saved.', detail: pkg.error.message, where: wbPart, action: 'drop', notify: true });
     wb.ooxmlFormat = L.opc.variant(wb.pkg, 'xlsx');
     wb.strict = /purl\.oclc\.org/.test(wbEl.lookupNamespaceURI(wbEl.prefix) || '');
     const wpr = kid(wbEl, 'workbookPr');
@@ -1247,14 +1208,14 @@
     if (bv) { wb.active = num(bv, 'activeTab', 0); wb.firstTab = num(bv, 'firstSheet', 0); if (at(bv, 'showSheetTabs') === '0') wb.hideTabs = true; if (at(bv, 'showHorizontalScroll') === '0') wb.hideHScroll = true; if (at(bv, 'showVerticalScroll') === '0') wb.hideVScroll = true; if (at(bv, 'tabRatio')) wb.tabRatio = num(bv, 'tabRatio', 600); }
     /* theme, styles, strings */
     const themeRel = relOfType(wrels, 'theme');
-    if (themeRel) { const te = await pkg.xml(themeRel.target); wb.theme = readTheme(te); wb.themeXml = await pkg.text(themeRel.target); }
+    if (themeRel) { const te = readXML(pkg, themeRel.part); wb.theme = readTheme(te); wb.themeXml = pkg.text(themeRel.part); }
     const stRel = relOfType(wrels, 'styles');
-    const st = readStyles(stRel ? await pkg.xml(stRel.target) : null, wb);
+    const st = readStyles(stRel ? readXML(pkg, stRel.part) : null, wb);
     wb.dxfs = st.dxfs;
     wb.cellStyles = st.namedStyles.length ? st.namedStyles : wb.cellStyles;
     wb.tableStyles = st.tableStyles;
     const sstRel = relOfType(wrels, 'sharedStrings');
-    const sst = sstRel ? readSST((await pkg.text(sstRel.target)) || '') : [];
+    const sst = sstRel ? readSST(pkg.text(sstRel.part) || '') : [];
     /* media dedupe: one entry per package part */
     const mediaMap = new Map();
     wb.media = new Map();
@@ -1262,28 +1223,29 @@
       if (mediaMap.has(partName)) return mediaMap.get(partName);
       const ext = partName.split('.').pop().toLowerCase();
       const id = 'img' + (wb.media.size + 1);
-      wb.media.set(id, { part: partName, bytes: bytes2, ext, type: ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml', webp: 'image/webp' })[ext] || 'application/octet-stream', name: partName.split('/').pop() });
+      wb.media.set(id, { part: partName, bytes: bytes2, ext, type: ({ __proto__: null, png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp', emf: 'image/x-emf', wmf: 'image/x-wmf', tif: 'image/tiff', tiff: 'image/tiff', svg: 'image/svg+xml', webp: 'image/webp' })[ext] || 'application/octet-stream', name: partName.split('/').pop() });
       mediaMap.set(partName, id);
       return id;
     };
     /* people for threaded comments */
     const personRel = relOfType(wrels, 'person');
     let persons = null;
-    if (personRel) { const pe = await pkg.xml(personRel.target); persons = new Map(); for (const p of kids(pe, 'person')) persons.set(at(p, 'id'), at(p, 'displayName') || ''); }
+    if (personRel) { const pe = readXML(pkg, personRel.part); persons = new Map(); for (const p of kids(pe, 'person')) persons.set(at(p, 'id'), at(p, 'displayName') || ''); }
     const ctx = { wb, sst, xf: st.xf, media, persons };
     /* sheets */
     const sheetEls = kids(kid(wbEl, 'sheets'), 'sheet');
     const sheetParts = [];
     for (const s of sheetEls) {
-      const r = wrels.get(rid(s, 'id'));
-      const kind = r ? (r.type === 'chartsheet' ? 'chartsheet' : r.type === 'dialogsheet' ? 'dialogsheet' : r.type === 'xlMacrosheet' || r.type === 'xlIntlMacrosheet' ? 'macrosheet' : 'worksheet') : 'worksheet';
+      const r = wrels[rid(s, 'id')];
+      const type = r && K.relKind(r);
+      const kind = type === 'chartsheet' || type === 'dialogsheet' ? type : type === 'xlMacrosheet' || type === 'xlIntlMacrosheet' ? 'macrosheet' : 'worksheet';
       const sh = wb.addSheet(XML.unx(at(s, 'name') || 'Sheet' + (wb.sheets.length + 1)), null, kind);
       sh.sheetId = num(s, 'sheetId', wb.sheets.length);
-      if (r && !r.external) sh.extra.ooxmlPart = r.target;
+      if (r && !r.external) sh.extra.ooxmlPart = r.part;
       const state = at(s, 'state');
       if (state === 'hidden' || state === 'veryHidden') sh.state = state;
       else if (state && state !== 'visible') sh.extra.invalidVisibility = state;
-      sheetParts.push({ sh, part: r ? r.target : null });
+      sheetParts.push({ sh, part: r ? r.part : null });
     }
     /* defined names (before formulas are calculated) */
     for (const d of kids(kid(wbEl, 'definedNames'), 'definedName')) {
@@ -1298,13 +1260,12 @@
     /* external links: keep the parts so references like [1]Sheet1!A1 survive a save */
     const ext = [];
     for (const er of kids(kid(wbEl, 'externalReferences'), 'externalReference')) {
-      const r = wrels.get(rid(er, 'id'));
+      const r = wrels[rid(er, 'id')];
       if (!r) continue;
-      const xml = await pkg.text(r.target);
-      const lrels = await pkg.rels(r.target);
-      const target = Array.from(lrels.values())[0];
-      ext.push({ xml, part: r.target, relTarget: target ? target.raw : null, relType: target ? target.type : null, relExternal: target ? target.external : true });
-      readExternalCache(xml, ext.length, target ? target.raw : '', wb, ctx);
+      const xml = pkg.text(r.part);
+      const link = Object.values(pkg.readLinks(r.part))[0];
+      ext.push({ xml, part: r.part, relTarget: link?.target ?? null, relType: link ? K.relKind(link) : null, relExternal: link?.external ?? true });
+      readExternalCache(xml, ext.length, link?.target || '', wb, ctx);
     }
     if (ext.length) wb.externalLinks = ext;
     for (const { sh, part } of sheetParts) {
@@ -1313,26 +1274,26 @@
       await readWorksheet(pkg, part, sh, ctx);
     }
     /* document properties */
-    const coreRel = Array.from(rootRels.values()).find((r) => r.type === 'core-properties' || /metadata\/core-properties$/.test(r.type));
-    const coreEl = await pkg.xml(coreRel ? coreRel.target : 'docProps/core.xml');
+    const coreRel = relOfType(pkg.readLinks(''), 'core-properties');
+    const coreEl = readXML(pkg, coreRel ? coreRel.part : 'docProps/core.xml');
     if (coreEl) {
       const g = (n) => { const e = kid(coreEl, n); return e ? e.textContent : ''; };
       Object.assign(wb.props, { title: g('title'), subject: g('subject'), creator: g('creator'), keywords: g('keywords'), description: g('description'), lastModifiedBy: g('lastModifiedBy'), category: g('category'), created: g('created') || null, modified: g('modified') || null });
     }
-    const propertyPart = (type, fallback) => wb.pkg?.rels('').find(r => L.opc.relationshipType(r.type) === L.opc.NS.rel + '/' + type)?.part || fallback;
-    const appEl = await pkg.xml(propertyPart('extended-properties', 'docProps/app.xml'));
+    const propertyPart = (type, fallback) => pkg.rels('').find(r => !r.external && K.relationshipType(r.type) === K.NS.rel + '/' + type)?.part || fallback;
+    const appEl = readXML(pkg, propertyPart('extended-properties', 'docProps/app.xml'));
     if (appEl) {
       const g = (n) => { const e = kid(appEl, n); return e ? e.textContent : ''; };
       wb.props.company = g('Company'); wb.props.manager = g('Manager'); wb.props.application = g('Application'); wb.props.appVersion = g('AppVersion');
     }
-    const custEl = await pkg.xml(propertyPart('custom-properties', 'docProps/custom.xml'));
+    const custEl = readXML(pkg, propertyPart('custom-properties', 'docProps/custom.xml'));
     if (custEl) wb.props.custom = kids(custEl, 'property').map((p) => ({ name: at(p, 'name'), type: p.children[0] ? p.children[0].localName : 'lpwstr', value: p.children[0] ? p.children[0].textContent : '' }));
     /* macros and other parts we carry through untouched */
     const vba = relOfType(wrels, 'vbaProject');
-    if (vba) { wb.extra.vba = await pkg.bytes(vba.target); wb.macroEnabled = true; }
-    if (/macroEnabled/i.test((await pkg.text('[Content_Types].xml')) || '')) wb.macroEnabled = true;
-    const customXml = Array.from(zip.keys()).filter((k) => /^customXml\//.test(k));
-    if (customXml.length) { wb.extra.customXml = []; for (const k of customXml) wb.extra.customXml.push({ name: k, bytes: await pkg.bytes(k) }); }
+    if (vba) { wb.extra.vba = pkg.bytes(vba.part); wb.macroEnabled = true; }
+    if (/macroEnabled/i.test(pkg.type(wbPart) || '')) wb.macroEnabled = true;
+    const customXml = pkg.names.filter((k) => /^customXml\//.test(k));
+    if (customXml.length) { wb.extra.customXml = []; for (const k of customXml) wb.extra.customXml.push({ name: k, bytes: pkg.bytes(k) }); }
     if (zip.repaired) wb.repaired = true;
     /* active sheet must be visible */
     if (!wb.sheets.length) wb.addSheet('Sheet1');
@@ -1355,7 +1316,7 @@
     const eb = kid(el, 'externalBook');
     if (!eb) return;
     const names = kids(kid(eb, 'sheetNames'), 'sheetName').map((s) => at(s, 'val') || '');
-    const book = { target, sheets: {}, sheetList: [], names: {} };
+    const book = { target, sheets: L.dict(), sheetList: [], names: L.dict() };
     names.forEach((n) => { const s = new M.Sheet(wb, n); s.external = true; book.sheets[n.toLowerCase()] = s; book.sheetList.push(s); });
     /* a sheet Excel couldn't read (refreshError) or kept nothing of has no values to calculate with: formulas
        that use it keep the results saved with the file, as Excel does when it can't update a link */
@@ -1378,14 +1339,14 @@
       }
     }
     /* its names: the workbook's own, and each sheet's (the same name may be defined on several sheets) */
-    book.scoped = {};
+    book.scoped = L.dict();
     for (const d of kids(kid(eb, 'definedNames'), 'definedName')) {
       const key = (at(d, 'name') || '').toLowerCase(), def = { ref: (at(d, 'refersTo') || '').replace(/^=/, ''), sheetId: at(d, 'sheetId') };
-      if (def.sheetId != null) (book.scoped[def.sheetId] = book.scoped[def.sheetId] || {})[key] = def;
+      if (def.sheetId != null) (book.scoped[def.sheetId] = book.scoped[def.sheetId] || L.dict())[key] = def;
       if (def.sheetId == null || !book.names[key] || book.names[key].sheetId != null) book.names[key] = def;
     }
     /* the book is addressed by its index ([1]) and by its file name */
-    if (!wb.external) wb.external = {};
+    if (!wb.external) wb.external = L.dict();
     wb.external[String(idx)] = book;
     const fname = L.calc.bookFile(target);
     if (fname && !wb.external[fname]) wb.external[fname] = book;
@@ -1393,9 +1354,9 @@
   }
 
   async function readChartsheet(pkg, part, sh, ctx) {
-    const el = await pkg.xml(part);
+    const links = pkg.readLinks(part);
+    const el = readXML(pkg, part);
     if (!el) return;
-    const rels = await pkg.rels(part);
     const tc = color(path(el, 'sheetPr', 'tabColor')); if (tc) sh.tabColor = tc;
     const pr = kid(el, 'sheetPr');
     if (pr && at(pr, 'codeName')) sh.codeName = at(pr, 'codeName');
@@ -1413,7 +1374,7 @@
     L.preserve.keepPageSetup(sh, ps);
     readHeaderFooter(kid(el, 'headerFooter'), sh.print);
     const dr = kid(el, 'drawing');
-    if (dr) { const r = rels.get(rid(dr, 'id')); if (r) await readDrawing(pkg, r.target, sh, ctx); }
+    if (dr) { const r = links[rid(dr, 'id')]; if (r) await readDrawing(pkg, r.part, sh, ctx); }
   }
 
 })(typeof window !== 'undefined' ? window : globalThis);

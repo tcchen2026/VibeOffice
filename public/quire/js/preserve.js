@@ -29,21 +29,19 @@
     ['docProps/custom.xml', RT('custom-properties'), 'merged', true],
   ]);
   P.settings = Object.freeze({ zoom: 'zoom', defTab: 'defaultTabStop', evenOdd: 'evenAndOddHeaders', track: 'trackRevisions', mirror: 'mirrorMargins', gutterTop: 'gutterAtTop', autoHyphen: 'autoHyphenation', showBg: 'displayBackgroundShape', updateFields: 'updateFields', protect: 'documentProtection', fnPr: 'footnotePr', enPr: 'endnotePr', compat: 'compat', compatXML: 'compat', docVars: 'docVars' });
-  P.begin = function (doc, format) {
-    const pkg = doc.pkg;
-    const consumed = new Set([RT('officeDocument'), ...P.parts.filter(p => p[2] !== 'opaque').map(p => p[1]), ...['header', 'footer', 'image', 'chart', 'hyperlink'].map(RT)]);
-    const owned = new Set((doc.keep?.objects || []).flatMap(o => o.rels || []).filter(r => r.source === pkg?.id).map(r => r.owner + ':' + r.id));
-    const output = K.output(pkg, { doc, format,
+  P.ownership = function (doc) {
+    const owned = new Set((doc.keep?.objects || []).flatMap(o => o.rels || []).filter(r => r.source === doc.pkg?.id).map(r => r.owner + ':' + r.id));
+    return {
+      main: 'word/document.xml', parts: P.parts, carryOpaque: true,
+      consumed: ['header', 'footer', 'image', 'chart', 'hyperlink'].map(RT),
+      consumes: (base, rel, type, output) => owned.has((output.originals.get(base) || '') + ':' + rel.id),
+      mode(base) {
+        if (base === 'word/commentsExtended.xml' && P.keepCommentExtension(doc)) return 'opaque';
+        if (base === 'word/theme/theme1.xml' && !same(doc.theme, doc.keep?.values?.theme)) return 'regenerated';
+      },
       contentType: (source, part) => { const mime = L.extToMime(part.split('.').pop()); return mime.startsWith('image/') ? mime : undefined; },
-      consumes: (base, rel, type) => consumed.has(type) || owned.has((output.originals.get(base) || '') + ':' + rel.id),
-      merge: (base, source, data, writer) => P.merge(doc, base, source, data, writer), audit: P.reportLosses });
-    output.bind('word/document.xml', pkg?.main);
-    for (const [base, type, mode, root] of P.parts) {
-      const rel = pkg?.rels(root ? '' : pkg.main).find(r => canonical(r.type) === type && !r.external);
-      output.bind(base, rel?.part, base === 'word/commentsExtended.xml' && P.keepCommentExtension(doc) ? 'opaque' :
-        base === 'word/theme/theme1.xml' && !same(doc.theme, doc.keep?.values?.theme) ? 'regenerated' : mode);
-    }
-    return output;
+      merge: P.merge, audit: P.reportLosses,
+    };
   };
   /** the original pictures and charts the document uses: media by id (doc.keep.media), a chart by its kept source */
   P.inUse = function (doc) {
@@ -61,19 +59,9 @@
     walk(doc);
     return [...out];
   };
-  // What the user deleted takes its parts along: a picture or chart the document used when it was opened
-  // (doc.keep.inUse) and no longer uses. Something the model never used, or still uses, is not explained this way,
-  // and a part that is written anyway records nothing.
   P.reportLosses = writer => {
-    const doc = writer.doc, pkg = writer.pkg, then = doc.keep?.inUse;
-    if (pkg && then) {
-      const now = new Set(P.inUse(doc)), written = part => writer.parts.has(writer.mapping.get(writer.key(pkg, part)));
-      for (const part of then) if (!now.has(part) && !written(part)) {
-        const id = 'deleted:' + part;
-        writer.loss({ id, what: 'A deleted picture or chart takes its parts along.', where: part, action: 'drop', notify: false });
-        writer.coverLoss(id, [part]);
-      }
-    }
+    const doc = writer.doc;
+    if (doc.keep?.inUse) K.deleted(writer, doc.keep.inUse, P.inUse(doc), 'A deleted picture or chart takes its parts along.');
     features(writer);
   };
   const features = writer => K.reportFeatures(writer, {
@@ -87,7 +75,7 @@
       if (['dir', 'bdo'].includes(tag)) return 'direction';
       if (['moveFrom', 'moveTo', 'moveFromRangeStart', 'moveToRangeStart'].includes(tag)) return 'moves';
       if (tag === 'fldSimple' || tag === 'fldChar' && attr(el, 'fldCharType') === 'begin') return 'fields';
-      return ({ sdt: 'controls', bookmarkStart: 'bookmarks', permStart: 'permissions', comment: 'comments', footnote: 'footnotes', endnote: 'endnotes', ins: 'revisions', del: 'revisions' })[tag];
+      return ({ __proto__: null, sdt: 'controls', bookmarkStart: 'bookmarks', permStart: 'permissions', comment: 'comments', footnote: 'footnotes', endnote: 'endnotes', ins: 'revisions', del: 'revisions' })[tag];
     },
     labels: { bodies: { text: 'Some text in this file is outside the main document and won\'t be saved', notify: true }, finalSections: 'Conflicting final section definitions could not all be retained', xml: 'Smart tags or inline XML wrappers were converted to ordinary content', direction: { text: 'Explicit text direction was removed from some text, so mixed right-to-left and left-to-right text may show in a different order', notify: true }, moves: 'Move revisions were converted to ordinary revisions or text', fields: 'Some original fields were converted or removed', controls: 'Some original content-control wrappers were converted or removed', bookmarks: 'Some original bookmarks were removed', permissions: 'Some original permission ranges were removed', comments: 'Some original comments were removed', footnotes: 'Some original footnotes were removed', endnotes: 'Some original endnotes were removed', revisions: 'Some original revision markup was converted or removed' },
   });
@@ -136,37 +124,37 @@
   P.pictureBullet = (el, context) => K.fragment(K.alternate(el) ? el : K.parse(originalProperties.get(el) || K.raw(el)), context);
   const alternatives = e => e.namespaceURI === N.mc && ['AlternateContent', 'Choice', 'Fallback'].includes(e.localName);
   const propertyChildren = el => kids(el).flatMap(c => alternatives(c) ? propertyChildren(c) : [c]);
-  P.propertyFields = Object.freeze({
-    rPr: { rStyle: ['style'], rFonts: ['font', 'fontEA', 'fontCS', 'hint'], b: ['b'], bCs: ['bCs'], i: ['i'], iCs: ['iCs'], caps: ['caps'], smallCaps: ['smallCaps'], strike: ['strike'], dstrike: ['dstrike'], outline: ['outline'], shadow: ['shadow'], emboss: ['emboss'], imprint: ['imprint'], noProof: ['noProof'], vanish: ['hidden'], webHidden: ['webHidden'], color: ['color'], spacing: ['spacing'], w: ['w'], kern: ['kern'], position: ['pos'], sz: ['sz'], szCs: ['szCs', 'sz'], highlight: ['hl'], u: ['u', 'uColor'], effect: ['effect'], bdr: ['border'], shd: ['shd'], vertAlign: ['vert'], rtl: ['rtl'], cs: ['cs'], em: ['em'], lang: ['lang', 'langEA'], specVanish: ['specVanish'], rPrChange: ['chg'] },
-    pPr: { pStyle: ['style'], keepNext: ['keepNext'], keepLines: ['keepLines'], pageBreakBefore: ['pageBreakBefore'], framePr: ['frame', 'dropCap'], widowControl: ['widow'], numPr: ['num'], suppressLineNumbers: ['noLineNum'], pBdr: ['borders'], shd: ['shd'], tabs: ['tabs'], suppressAutoHyphens: ['noHyphen'], bidi: ['bidi'], snapToGrid: ['noSnap'], spacing: ['sp'], ind: ['ind'], contextualSpacing: ['contextual'], mirrorIndents: ['mirrorInd'], jc: ['jc'], textDirection: ['textDir'], textAlignment: ['textAlign'], outlineLvl: ['outline'], pPrChange: ['chg'] },
-    tblPr: { tblStyle: ['style'], tblpPr: ['float'], bidiVisual: ['bidi'], tblStyleRowBandSize: ['rowBand'], tblStyleColBandSize: ['colBand'], tblW: ['w'], jc: ['jc'], tblCellSpacing: ['spacing'], tblInd: ['ind'], tblBorders: ['borders'], shd: ['shd'], tblLayout: ['layout'], tblCellMar: ['cellMar'], tblLook: ['look'], tblCaption: ['caption'], tblDescription: ['desc'] },
-    sectPr: { headerReference: ['refs.hdr'], footerReference: ['refs.ftr'], footnotePr: ['fnPr'], endnotePr: ['enPr'], type: ['type'], pgSz: ['pgW', 'pgH', 'orient', 'paperCode'], pgMar: ['mt', 'mr', 'mb', 'ml', 'hdr', 'ftr', 'gutter'], paperSrc: ['paperSrc'], pgBorders: ['borders'], lnNumType: ['lnNum'], pgNumType: ['pgNum'], cols: ['cols'], formProt: ['formProt'], vAlign: ['vAlign'], titlePg: ['titlePg'], textDirection: ['textDir'], bidi: ['bidi'], docGrid: ['docGrid'] },
-    lvl: { start: ['start'], numFmt: ['fmt', 'custFmt'], lvlRestart: ['restart'], pStyle: ['pStyle'], isLgl: ['isLgl'], suff: ['suff'], lvlText: ['text'], lvlPicBulletId: ['picture', 'fmt', 'text', 'glyph'], legacy: ['legacy'], lvlJc: ['jc'], pPr: ['pPr', 'ind', 'tabPos'], rPr: ['rPr'] },
-    abstractNum: { multiLevelType: ['multi'], name: ['name'], styleLink: ['styleDef'], numStyleLink: ['styleLink'] },
-    num: { abstractNumId: ['abs'] },
-    lvlOverride: { startOverride: ['start'] },
-    numbering: {},
+  P.propertyFields = L.table({
+    rPr: L.table({ rStyle: ['style'], rFonts: ['font', 'fontEA', 'fontCS', 'hint'], b: ['b'], bCs: ['bCs'], i: ['i'], iCs: ['iCs'], caps: ['caps'], smallCaps: ['smallCaps'], strike: ['strike'], dstrike: ['dstrike'], outline: ['outline'], shadow: ['shadow'], emboss: ['emboss'], imprint: ['imprint'], noProof: ['noProof'], vanish: ['hidden'], webHidden: ['webHidden'], color: ['color'], spacing: ['spacing'], w: ['w'], kern: ['kern'], position: ['pos'], sz: ['sz'], szCs: ['szCs', 'sz'], highlight: ['hl'], u: ['u', 'uColor'], effect: ['effect'], bdr: ['border'], shd: ['shd'], vertAlign: ['vert'], rtl: ['rtl'], cs: ['cs'], em: ['em'], lang: ['lang', 'langEA'], specVanish: ['specVanish'], rPrChange: ['chg'] }),
+    pPr: L.table({ pStyle: ['style'], keepNext: ['keepNext'], keepLines: ['keepLines'], pageBreakBefore: ['pageBreakBefore'], framePr: ['frame', 'dropCap'], widowControl: ['widow'], numPr: ['num'], suppressLineNumbers: ['noLineNum'], pBdr: ['borders'], shd: ['shd'], tabs: ['tabs'], suppressAutoHyphens: ['noHyphen'], bidi: ['bidi'], snapToGrid: ['noSnap'], spacing: ['sp'], ind: ['ind'], contextualSpacing: ['contextual'], mirrorIndents: ['mirrorInd'], jc: ['jc'], textDirection: ['textDir'], textAlignment: ['textAlign'], outlineLvl: ['outline'], pPrChange: ['chg'] }),
+    tblPr: L.table({ tblStyle: ['style'], tblpPr: ['float'], bidiVisual: ['bidi'], tblStyleRowBandSize: ['rowBand'], tblStyleColBandSize: ['colBand'], tblW: ['w'], jc: ['jc'], tblCellSpacing: ['spacing'], tblInd: ['ind'], tblBorders: ['borders'], shd: ['shd'], tblLayout: ['layout'], tblCellMar: ['cellMar'], tblLook: ['look'], tblCaption: ['caption'], tblDescription: ['desc'] }),
+    sectPr: L.table({ headerReference: ['refs.hdr'], footerReference: ['refs.ftr'], footnotePr: ['fnPr'], endnotePr: ['enPr'], type: ['type'], pgSz: ['pgW', 'pgH', 'orient', 'paperCode'], pgMar: ['mt', 'mr', 'mb', 'ml', 'hdr', 'ftr', 'gutter'], paperSrc: ['paperSrc'], pgBorders: ['borders'], lnNumType: ['lnNum'], pgNumType: ['pgNum'], cols: ['cols'], formProt: ['formProt'], vAlign: ['vAlign'], titlePg: ['titlePg'], textDirection: ['textDir'], bidi: ['bidi'], docGrid: ['docGrid'] }),
+    lvl: L.table({ start: ['start'], numFmt: ['fmt', 'custFmt'], lvlRestart: ['restart'], pStyle: ['pStyle'], isLgl: ['isLgl'], suff: ['suff'], lvlText: ['text'], lvlPicBulletId: ['picture', 'fmt', 'text', 'glyph'], legacy: ['legacy'], lvlJc: ['jc'], pPr: ['pPr', 'ind', 'tabPos'], rPr: ['rPr'] }),
+    abstractNum: L.table({ multiLevelType: ['multi'], name: ['name'], styleLink: ['styleDef'], numStyleLink: ['styleLink'] }),
+    num: L.table({ abstractNumId: ['abs'] }),
+    lvlOverride: L.table({ startOverride: ['start'] }),
+    numbering: L.table({}),
     // a row's and a cell's; what Quire doesn't model (w:cnfStyle, w:wBefore/wAfter, w:divId, a row's w:tblCellSpacing, cell
     // revisions) stays. A cell's width also changes with the table grid (the writer passes its signature as _grid)
-    trPr: { trHeight: ['h', 'hRule'], cantSplit: ['cantSplit'], tblHeader: ['header'], gridBefore: ['gridBefore'], gridAfter: ['gridAfter'], jc: ['jc'], hidden: ['hidden'] },
-    tblPrEx: { tblBorders: ['borders'] },
-    tcPr: { tcW: ['w', '_grid'], gridSpan: ['span'], hMerge: ['hMerge'], vMerge: ['vMerge'], tcBorders: ['borders'], shd: ['shd'], noWrap: ['noWrap'], tcMar: ['mar'], textDirection: ['textDir'], tcFitText: ['fit'], vAlign: ['vAlign'], hideMark: ['hideMark'] },
+    trPr: L.table({ trHeight: ['h', 'hRule'], cantSplit: ['cantSplit'], tblHeader: ['header'], gridBefore: ['gridBefore'], gridAfter: ['gridAfter'], jc: ['jc'], hidden: ['hidden'] }),
+    tblPrEx: L.table({ tblBorders: ['borders'] }),
+    tcPr: L.table({ tcW: ['w', '_grid'], gridSpan: ['span'], hMerge: ['hMerge'], vMerge: ['vMerge'], tcBorders: ['borders'], shd: ['shd'], noWrap: ['noWrap'], tcMar: ['mar'], textDirection: ['textDir'], tcFitText: ['fit'], vAlign: ['vAlign'], hideMark: ['hideMark'] }),
     // a style's own settings; what Quire doesn't model (aliases, locked, personal*, rsid, a table style's trPr) stays as it was
-    style: { name: ['name'], basedOn: ['basedOn'], next: ['next'], link: ['link'], autoRedefine: ['autoRedefine'], hidden: ['hidden'], uiPriority: ['prio'], semiHidden: ['semiHidden'], unhideWhenUsed: ['unhide'], qFormat: ['q'], pPr: ['pPr'], rPr: ['rPr'], tblPr: ['tblPr'], tcPr: ['tcPr'], tblStylePr: ['cond'] },
+    style: L.table({ name: ['name'], basedOn: ['basedOn'], next: ['next'], link: ['link'], autoRedefine: ['autoRedefine'], hidden: ['hidden'], uiPriority: ['prio'], semiHidden: ['semiHidden'], unhideWhenUsed: ['unhide'], qFormat: ['q'], pPr: ['pPr'], rPr: ['rPr'], tblPr: ['tblPr'], tcPr: ['tcPr'], tblStylePr: ['cond'] }),
   });
-  const numberTypes = { numbering: 'w:CT_Numbering', abstractNum: 'w:CT_AbstractNum', num: 'w:CT_Num', lvlOverride: 'w:CT_NumLvl', lvl: 'w:CT_Lvl' };
-  const ownedChildren = { pPr: ['rPr', 'sectPr'], trPr: ['ins', 'del'], numbering: ['numPicBullet', 'abstractNum', 'num'], abstractNum: ['lvl'], num: ['abstractNumId', 'lvlOverride'], lvlOverride: ['lvl'], lvl: ['pPr', 'rPr', 'lvlPicBulletId'] };
-  const propertyKeys = (kind, el) => wordNS(el.namespaceURI) ? P.propertyFields[kind][el.localName] : kind === 'rPr' && /word\/2010\/wordml$/.test(el.namespaceURI || '') ? ({ shadow: ['shadow'], textFill: ['color'], textOutline: ['outline'] }[el.localName]) : undefined;
+  const numberTypes = L.table({ numbering: 'w:CT_Numbering', abstractNum: 'w:CT_AbstractNum', num: 'w:CT_Num', lvlOverride: 'w:CT_NumLvl', lvl: 'w:CT_Lvl' });
+  const ownedChildren = L.table({ pPr: ['rPr', 'sectPr'], trPr: ['ins', 'del'], numbering: ['numPicBullet', 'abstractNum', 'num'], abstractNum: ['lvl'], num: ['abstractNumId', 'lvlOverride'], lvlOverride: ['lvl'], lvl: ['pPr', 'rPr', 'lvlPicBulletId'] });
+  const propertyKeys = (kind, el) => wordNS(el.namespaceURI) ? P.propertyFields[kind][el.localName] : kind === 'rPr' && /word\/2010\/wordml$/.test(el.namespaceURI || '') ? ({ __proto__: null, shadow: ['shadow'], textFill: ['color'], textOutline: ['outline'] }[el.localName]) : undefined;
   const field = (model, path) => path.split('.').reduce((v, k) => v?.[k], model);
   const propertyValues = (model, keys) => JSON.stringify(keys.map(k => field(model, k) ?? null), (k, v) => k === 'x' && v?.fragment ? undefined : v);
-  const sectionAttributes = {
-    pgSz: { w: 'pgW', h: 'pgH', orient: 'orient', code: 'paperCode' },
-    pgMar: { top: 'mt', right: 'mr', bottom: 'mb', left: 'ml', header: 'hdr', footer: 'ftr', gutter: 'gutter' },
-    paperSrc: { first: 'paperSrc.first', other: 'paperSrc.other' },
-    pgNumType: { fmt: 'pgNum.fmt', start: 'pgNum.start', chapStyle: 'pgNum.chapStyle', chapSep: 'pgNum.chapSep' },
-    lnNumType: { countBy: 'lnNum.countBy', start: 'lnNum.start', distance: 'lnNum.distance', restart: 'lnNum.restart' },
-    docGrid: { type: 'docGrid.type', linePitch: 'docGrid.linePitch', charSpace: 'docGrid.charSpace' },
-  };
+  const sectionAttributes = L.table({
+    pgSz: L.table({ w: 'pgW', h: 'pgH', orient: 'orient', code: 'paperCode' }),
+    pgMar: L.table({ top: 'mt', right: 'mr', bottom: 'mb', left: 'ml', header: 'hdr', footer: 'ftr', gutter: 'gutter' }),
+    paperSrc: L.table({ first: 'paperSrc.first', other: 'paperSrc.other' }),
+    pgNumType: L.table({ fmt: 'pgNum.fmt', start: 'pgNum.start', chapStyle: 'pgNum.chapStyle', chapSep: 'pgNum.chapSep' }),
+    lnNumType: L.table({ countBy: 'lnNum.countBy', start: 'lnNum.start', distance: 'lnNum.distance', restart: 'lnNum.restart' }),
+    docGrid: L.table({ type: 'docGrid.type', linePitch: 'docGrid.linePitch', charSpace: 'docGrid.charSpace' }),
+  });
   function sectionChild(el, fresh, model, kept) {
     const fields = sectionAttributes[el.localName];
     if (!fields || fresh.length !== 1) return fresh.map(K.raw);
@@ -218,7 +206,7 @@
     const kept = model.x, root = propertyAttributes('<w:' + kind + ' xmlns:w="' + N.w + '">' + generated + '</w:' + kind + '>', attributes);
     if (!kept) return generated ? root : '';
     let repaired = false;
-    const type = numberTypes[kind] || { rPr: 'w:CT_RPr', pPr: 'w:CT_PPr', tblPr: 'w:CT_TblPr', trPr: 'w:CT_TrPr', tblPrEx: 'w:CT_TblPrEx', tcPr: 'w:CT_TcPr', sectPr: 'w:CT_SectPr', style: 'w:CT_Style' }[kind];
+    const type = numberTypes[kind] || { __proto__: null, rPr: 'w:CT_RPr', pPr: 'w:CT_PPr', tblPr: 'w:CT_TblPr', trPr: 'w:CT_TrPr', tblPrEx: 'w:CT_TblPrEx', tcPr: 'w:CT_TcPr', sectPr: 'w:CT_SectPr', style: 'w:CT_Style' }[kind];
     if (!propertyRanks.has(type)) {
       const ranks = new Map();
       K.schema.types[type].forEach((slot, i) => slot.forEach(name => ranks.set('{' + K.schema.namespaces[name.split(':')[0]] + '}' + name.split(':')[1], i)));
@@ -266,7 +254,7 @@
           const value = attr(highlight[0], 'val'), color = L.R?.HIGHLIGHT[value];
           if (value === 'none' || color) {
             replacements[name] = [];
-            if (color) replacements['{' + N.w + '}shd'] = ['<w:shd xmlns:w="' + N.w + '" w:val="clear" w:color="auto" w:fill="' + color.slice(1) + '"/>'];
+            if (color) replacements['{' + N.w + '}shd'] = ['<w:shd xmlns:w="' + N.w + '" w:val="clear" w:color="auto" w:fill="' + K.esc(color.slice(1)) + '"/>'];
             repaired = true;
           }
         }
@@ -421,12 +409,12 @@
       return '';
     }
     if (!item.keep) return null;
-    let fragment = item.keep;
-    if (item.t === 'bs') {
-      const tree = K.parse(fragment.xml), key = Array.from(tree.attributes).find(a => a.localName === 'name')?.name || (tree.prefix ? tree.prefix + ':' : '') + 'name';
-      fragment = K.slice(fragment, K.attributes(K.serialize(tree), { [key]: item.name || '_bm' + item.id }));
-    }
-    return ctx.writer.emit(fragment, ctx.part);
+    // Resolve the internal ID tokens before serializing. Their delimiters are
+    // control characters, which the XML writer must remove from file values.
+    const xml = ctx.writer.emit(item.keep, ctx.part);
+    if (!xml || item.t !== 'bs') return xml;
+    const tree = K.parse(xml), key = Array.from(tree.attributes).find(a => a.localName === 'name')?.name || (tree.prefix ? tree.prefix + ':' : '') + 'name';
+    return K.attributes(K.serialize(tree), { [key]: item.name || '_bm' + item.id });
   };
 
   /* Opaque content lives on its displayed model object. Compatibility choices
@@ -636,7 +624,7 @@
     return groups;
   };
   // Told when a kept object can only be saved as what Quire shows of it; compatibility wrappers stay silent
-  const objectNouns = { SmartArt: 'IntelliArt', 'Embedded object': 'embedded object', 'Form control': 'form control', 'Embedded content': 'embedded content', 'Embedded document': 'embedded document', Drawing: 'drawing' };
+  const objectNouns = L.table({ SmartArt: 'IntelliArt', 'Embedded object': 'embedded object', 'Form control': 'form control', 'Embedded content': 'embedded content', 'Embedded document': 'embedded document', Drawing: 'drawing' });
   const objectNotice = (label, why) => /^Compatibility /.test(label) ? { what: label + ' was converted' + why, notify: false } :
     { what: 'This ' + (objectNouns[label] || 'drawing') + ' will be saved as ordinary content' + why, place: objectNouns[label] ? undefined : label, notify: true };
   P.objectXML = function (object, name, ctx, record = opaqueStore(object)?.[name]) {
@@ -709,7 +697,7 @@
       const storeID = (attr(binding, 'storeItemID') || '').toUpperCase();
       control.binding = { source: doc.pkg?.id, part: doc.keep.stores?.[storeID], storeID,
         xpath: attr(binding, 'xpath'), mappings: attr(binding, 'prefixMappings') || '' };
-      const store = ctx.stores?.get(storeID), ns = {};
+      const store = ctx.stores?.get(storeID), ns = L.dict();
       try {
         for (const m of control.binding.mappings.matchAll(/xmlns:([\w.-]+)\s*=\s*['"]([^'"]*)['"]/g)) ns[m[1]] = m[2];
         const sd = store?.ownerDocument || store;
@@ -734,7 +722,7 @@
   const propertyStores = new Set(['{6C3C8BC8-F283-45AE-878A-BAB7291924A1}', '{6668398D-A668-4E3E-A5EB-62B293D839F1}']);
   const plainPr = pr => { const o = { ...pr }; delete o.sdts; delete o.sdte; return o; };
   const typed = c => ['date', 'dropDownList', 'comboBox', 'checkbox'].includes(c.type);
-  const controlKinds = { date: 'date picker', dropDownList: 'drop-down list', comboBox: 'combo box', checkbox: 'check box' };
+  const controlKinds = L.table({ date: 'date picker', dropDownList: 'drop-down list', comboBox: 'combo box', checkbox: 'check box' });
   // Silent unless notify: removals the user made and binding bookkeeping are recorded only
   const controlLoss = (doc, c, what, { writer, notify = false, detail } = {}) => {
     const entry = { id: 'control:' + c.key, what: notify ? 'This ' + (controlKinds[c.type] || 'content control') + ' ' + what : c.name + ': ' + what, detail, where: c.shell.part,
@@ -1069,7 +1057,7 @@
     return stack[0].xml;
   };
   P.writeBindings = function (doc, writer) {
-    const updates = {};
+    const updates = L.dict();
     if (doc.keep?.controls) for (const r of P.controls(doc).records.values()) {
       const b = r.control.binding;
       if (b?.value !== undefined) updates[b.storeID + ':' + b.xpath] = b;
@@ -1093,7 +1081,7 @@
         const dest = writer.claim(part, 'merged', writer.target(source, part), source);
         const raw = writer.parts.get(dest) || source.text(part);
         const xml = typeof raw === 'string' ? raw : L.xmlTree.decode(raw);
-        const dom = new DOMParser().parseFromString(xml, 'application/xml'), ns = {};
+        const dom = new DOMParser().parseFromString(xml, 'application/xml'), ns = L.dict();
         for (const m of update.mappings.matchAll(/xmlns:([\w.-]+)\s*=\s*['"]([^'"]*)['"]/g)) ns[m[1]] = m[2];
         let node = dom.evaluate(update.xpath, dom, p => ns[p] || null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
         if (!node) throw new Error('The binding XPath has no target');
@@ -1105,7 +1093,7 @@
         let output;
         if (node.nodeType === 2) {
           const a = location(target).attrs.find(a => a.name === node.name);
-          output = K.patch(xml, [{ start: a.start, end: a.end, value: K.esc(String(update.value)).replace(/'/g, '&apos;') }]);
+          output = K.patch(xml, [{ start: a.start, end: a.end, value: K.esc(String(update.value), "'") }]);
         } else output = inner(xml, target, K.esc(String(update.value)));
         writer.put(dest, output, source.type(part)); writer.carryRels(source, part, dest);
       } catch (error) {

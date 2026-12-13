@@ -10,7 +10,7 @@
   const S = C.special;
 
   /* ------------------------------------------------------------ number bases */
-  const BITS = { 2: 10, 8: 30, 16: 40 };
+  const BITS = L.table({ 2: 10, 8: 30, 16: 40 });
   /** text in base `b` (10 chars max, two's complement) → number */
   function fromBase(s, b) {
     if (typeof s === 'number') s = String(trunc(s));
@@ -249,7 +249,7 @@
 
   /* --------------------------------------------------------------- CONVERT */
   /* units: [category, factor to base] — base units: g, m, s, Pa, N, J, W, T, K(special), m3, m2, bit, m/s */
-  const U = {};
+  const U = L.dict();
   const add = (cat, list, prefixable) => { for (const [k, f] of list) U[k] = { cat, f, prefixable: prefixable !== false && !(Array.isArray(prefixable) && !prefixable.includes(k)) }; };
   add('mass', [['g', 1], ['sg', 14593.90294], ['lbm', 453.59237], ['u', 1.66053906660e-24], ['ozm', 28.349523125], ['grain', 0.06479891], ['cwt', 45359.237], ['shweight', 45359.237], ['uk_cwt', 50802.34544], ['lcwt', 50802.34544], ['hweight', 50802.34544], ['stone', 6350.29318], ['ton', 907184.74], ['uk_ton', 1016046.9088], ['LTON', 1016046.9088], ['brton', 1016046.9088]]);
   add('dist', [['m', 1], ['mi', 1609.344], ['Nmi', 1852], ['in', 0.0254], ['ft', 0.3048], ['yd', 0.9144], ['ang', 1e-10], ['ell', 1.143], ['ly', 9460730472580800], ['parsec', 3.08567758149137e16], ['pc', 3.08567758149137e16], ['Pica', 0.0254 / 72], ['Picapt', 0.0254 / 72], ['pica', 0.0254 / 6], ['survey_mi', 1609.347218694437]]);
@@ -281,8 +281,8 @@
     }
     return null;
   }
-  const toK = (v, k) => ({ C: v + 273.15, cel: v + 273.15, F: (v - 32) * 5 / 9 + 273.15, fah: (v - 32) * 5 / 9 + 273.15, K: v, kel: v, Rank: (v * 5) / 9, Reau: v * 1.25 + 273.15 }[k]);
-  const fromK = (v, k) => ({ C: v - 273.15, cel: v - 273.15, F: (v - 273.15) * 9 / 5 + 32, fah: (v - 273.15) * 9 / 5 + 32, K: v, kel: v, Rank: (v * 9) / 5, Reau: (v - 273.15) * 0.8 }[k]);
+  const toK = (v, k) => ({ __proto__: null, C: v + 273.15, cel: v + 273.15, F: (v - 32) * 5 / 9 + 273.15, fah: (v - 32) * 5 / 9 + 273.15, K: v, kel: v, Rank: (v * 5) / 9, Reau: v * 1.25 + 273.15 }[k]);
+  const fromK = (v, k) => ({ __proto__: null, C: v - 273.15, cel: v - 273.15, F: (v - 273.15) * 9 / 5 + 32, fah: (v - 273.15) * 9 / 5 + 32, K: v, kel: v, Rank: (v * 9) / 5, Reau: (v - 273.15) * 0.8 }[k]);
   def('CONVERT', 3, 3, 'nss', (ctx, v, from, to) => {
     const a = unit(from), b = unit(to);
     if (!a || !b || a.u.cat !== b.u.cat) return E.NA;

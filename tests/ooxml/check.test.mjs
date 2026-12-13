@@ -63,6 +63,19 @@ test('PowerPoint graphic frames cannot carry DrawingML rotation or flips', async
   const bad = run('check', await pkg('rotated-frame', { 'slide.xml': frame(' rot="60000" flipH="0" flipV="1"') }));
   assert(bad.issues.some(i => i.code === 'graphic-frame-orientation'));
 });
+test('DrawingML table spans fit the grid and horizontal and vertical continuations have an owner', async () => {
+  const faults = async (name, attrs) => {
+    const rows = attrs.map(row => '<a:tr>' + row.map(a => '<a:tc ' + a + '/>').join('') + '</a:tr>');
+    const tbl = '<a:tbl><a:tblGrid><a:gridCol/><a:gridCol/></a:tblGrid>' + rows.join('') + '</a:tbl>';
+    const result = run('check', await pkg(name, { 'slide.xml': slide(tbl) }));
+    return result.issues.filter(i => i.code.startsWith('table-merge')).map(i => i.code);
+  };
+  assert.deepEqual(await faults('square-merge', [['gridSpan="2" rowSpan="2"', 'hMerge="1" rowSpan="2"'], ['vMerge="1" gridSpan="2"', 'hMerge="1" vMerge="1"']]), []);
+  assert.deepEqual(await faults('wide-merge', [['gridSpan="3"', '']]), ['table-merge-span']);
+  assert.deepEqual(await faults('tall-merge', [['rowSpan="2"', '']]), ['table-merge-span']);
+  assert.deepEqual(await faults('unowned', [['hMerge="1"', 'vMerge="true"']]), ['table-merge-owner', 'table-merge-owner']);
+});
+
 test('PowerPoint table style lists name their default style even when it is built in', async () => {
   const styles = attr => ({ 'ppt/tableStyles.xml': `<a:tblStyleLst xmlns:a="${A}"${attr}/>` });
   assert.equal(run('check', await pkg('table-style-default', styles(' def="{5C22544A-7EE6-4342-B048-85BDC9FD1C3A}"'))).status, 'ok');
@@ -369,4 +382,50 @@ test('regenerated text compares case, punctuation and order, while allowing a ru
   const policy = path.join(dir, 'text.json'); fs.writeFileSync(policy, JSON.stringify({ parts: { 'a.xml': { mode: 'regenerated' } } }));
   assert.equal(run('compare', a, b, '--policy', policy).status, 'ok');
   assert.equal(run('compare', a, c, '--policy', policy).status, 'failed');
+});
+
+test('Word note markers have one normal note of the right kind and never share its ID across active branches', async () => {
+  const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const note = (kind, id) => '<w:' + kind + 'Reference w:id="' + id + '"/>';
+  const faults = async body => {
+    const parts = { '_rels/.rels': rels(rel('main','word/document.xml','officeDocument')),
+      'word/_rels/document.xml.rels': rels(rel('fn','notes/f.xml','footnotes') + rel('en','notes/e.xml','endnotes')),
+      'word/document.xml': '<w:document xmlns:w="' + W + '" xmlns:mc="' + MC + '"><w:body><w:p>' + body + '</w:p></w:body></w:document>' };
+    for (const [kind, name] of [['footnote','f'],['endnote','e']]) parts['word/notes/' + name + '.xml'] =
+      '<w:' + kind + 's xmlns:w="' + W + '"><w:' + kind + ' w:id="0" w:type="separator"/><w:' + kind + ' w:id="2"><w:p><w:r><w:' + kind + 'Ref/></w:r></w:p></w:' + kind + '></w:' + kind + 's>';
+    return run('check', await pkg('word-notes', parts)).issues.map(i => i.code);
+  };
+  const fn = note('footnote','2'), en = note('endnote','2');
+  assert.deepEqual(await faults('<mc:AlternateContent><mc:Choice Requires="w">' + fn + '</mc:Choice><mc:Fallback>' + fn + '</mc:Fallback></mc:AlternateContent>' + en), []);
+  assert.deepEqual(await faults(fn + note('footnote','02') + en + en), ['duplicate-footnote-reference-id','duplicate-endnote-reference-id']);
+  assert.deepEqual(await faults(note('footnote','0') + note('endnote','42')), ['unresolved-footnote-reference','unresolved-endnote-reference']);
+});
+
+test('a PowerPoint layout points back to exactly the master which lists it', async () => {
+  const master = id => `<p:sldMaster xmlns:p="${P}" xmlns:r="${R}"><p:sldLayoutIdLst><p:sldLayoutId id="${id}" r:id="lay"/></p:sldLayoutIdLst></p:sldMaster>`;
+  const parts = { 'one.xml': master(2147483649), 'layout.xml': `<p:sldLayout xmlns:p="${P}"/>`,
+    '_rels/one.xml.rels': rels(rel('lay', 'layout.xml', 'slideLayout')),
+    '_rels/layout.xml.rels': rels(rel('parent', 'one.xml', 'slideMaster')) };
+  const faults = async name => run('check', await pkg(name, parts)).issues.filter(i => i.code === 'slide-layout-master');
+  assert.equal((await faults('one-master')).length, 0);
+  parts['two.xml'] = master(2147483650);
+  parts['_rels/two.xml.rels'] = parts['_rels/one.xml.rels'];
+  assert.equal((await faults('wrong-layout-parent')).length, 1, 'the second master lists another master’s layout');
+  parts['_rels/layout.xml.rels'] = rels(rel('first', 'one.xml', 'slideMaster') + rel('second', 'two.xml', 'slideMaster'));
+  assert.equal((await faults('two-layout-parents')).length, 2, 'both masters claim the same layout');
+});
+
+test('a body placeholder with text on a blank PowerPoint layout has a local or inherited position', async () => {
+  const shape = (frame, text) => `<p:sp><p:nvSpPr><p:nvPr><p:ph type="body" idx="13"/></p:nvPr></p:nvSpPr><p:spPr>${frame}</p:spPr><p:txBody><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>`;
+  const tree = content => '<p:cSld><p:spTree>' + content + '</p:spTree></p:cSld>';
+  const check = async (name, frame, layoutShape, text) => {
+    const parts = { 'slide.xml': slide(tree(shape(frame, text))), '_rels/slide.xml.rels': rels(rel('layout', 'layout.xml', 'slideLayout')),
+      'layout.xml': `<p:sldLayout type="blank" xmlns:p="${P}" xmlns:a="${A}">${tree(layoutShape)}</p:sldLayout>` };
+    return run('check', await pkg(name, parts)).issues.filter(i => i.code === 'unplaced-body-placeholder');
+  };
+  const frame = '<a:xfrm><a:off x="100" y="200"/><a:ext cx="300" cy="400"/></a:xfrm>';
+  assert.equal((await check('missing-frame', '', '', 'Delivery schedule')).length, 1);
+  assert.equal((await check('slide-frame', frame, '', 'Delivery schedule')).length, 0);
+  assert.equal((await check('layout-frame', '', shape(frame, ''), 'Delivery schedule')).length, 0);
+  assert.equal((await check('empty-placeholder', '', '', '')).length, 0);
 });

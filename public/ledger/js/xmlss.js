@@ -78,9 +78,9 @@
   };
 
   /* ------------------------------------------------------------ reading */
-  const NAMED_FMT = { 'General': 'General', 'General Number': 'General', 'General Date': 'm/d/yyyy h:mm', 'Long Date': 'dddd, mmmm dd, yyyy', 'Medium Date': 'dd-mmm-yy', 'Short Date': 'm/d/yyyy', 'Long Time': 'h:mm:ss AM/PM', 'Medium Time': 'h:mm AM/PM', 'Short Time': 'h:mm', 'Currency': '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)', 'Euro Currency': '[$€-2] #,##0.00', 'Fixed': '0.00', 'Standard': '#,##0.00', 'Percent': '0.00%', 'Scientific': '0.00E+00', 'Yes/No': '"Yes";"Yes";"No"', 'True/False': '"True";"True";"False"', 'On/Off': '"On";"On";"Off"', '@': '@' };
-  const LINE = { Continuous: { 1: 'thin', 2: 'medium', 3: 'thick', 0: 'hair' }, Dash: { 1: 'dashed', 2: 'mediumDashed' }, Dot: { 1: 'dotted' }, DashDot: { 1: 'dashDot', 2: 'mediumDashDot' }, DashDotDot: { 1: 'dashDotDot', 2: 'mediumDashDotDot' }, SlantDashDot: { 2: 'slantDashDot' }, Double: { 3: 'double' } };
-  const PATTERNS = { Solid: 'solid', Gray75: 'darkGray', Gray50: 'mediumGray', Gray25: 'lightGray', Gray125: 'gray125', Gray0625: 'gray0625', HorzStripe: 'darkHorizontal', VertStripe: 'darkVertical', ReverseDiagStripe: 'darkDown', DiagStripe: 'darkUp', DiagCross: 'darkGrid', ThickDiagCross: 'darkTrellis', ThinHorzStripe: 'lightHorizontal', ThinVertStripe: 'lightVertical', ThinReverseDiagStripe: 'lightDown', ThinDiagStripe: 'lightUp', ThinHorzCross: 'lightGrid', ThinDiagCross: 'lightTrellis' };
+  const NAMED_FMT = L.table({ 'General': 'General', 'General Number': 'General', 'General Date': 'm/d/yyyy h:mm', 'Long Date': 'dddd, mmmm dd, yyyy', 'Medium Date': 'dd-mmm-yy', 'Short Date': 'm/d/yyyy', 'Long Time': 'h:mm:ss AM/PM', 'Medium Time': 'h:mm AM/PM', 'Short Time': 'h:mm', 'Currency': '"$"#,##0.00_);[Red]\\("$"#,##0.00\\)', 'Euro Currency': '[$€-2] #,##0.00', 'Fixed': '0.00', 'Standard': '#,##0.00', 'Percent': '0.00%', 'Scientific': '0.00E+00', 'Yes/No': '"Yes";"Yes";"No"', 'True/False': '"True";"True";"False"', 'On/Off': '"On";"On";"Off"', '@': '@' });
+  const LINE = L.table({ Continuous: { 1: 'thin', 2: 'medium', 3: 'thick', 0: 'hair' }, Dash: { 1: 'dashed', 2: 'mediumDashed' }, Dot: { 1: 'dotted' }, DashDot: { 1: 'dashDot', 2: 'mediumDashDot' }, DashDotDot: { 1: 'dashDotDot', 2: 'mediumDashDotDot' }, SlantDashDot: { 2: 'slantDashDot' }, Double: { 3: 'double' } });
+  const PATTERNS = L.table({ Solid: 'solid', Gray75: 'darkGray', Gray50: 'mediumGray', Gray25: 'lightGray', Gray125: 'gray125', Gray0625: 'gray0625', HorzStripe: 'darkHorizontal', VertStripe: 'darkVertical', ReverseDiagStripe: 'darkDown', DiagStripe: 'darkUp', DiagCross: 'darkGrid', ThickDiagCross: 'darkTrellis', ThinHorzStripe: 'lightHorizontal', ThinVertStripe: 'lightVertical', ThinReverseDiagStripe: 'lightDown', ThinDiagStripe: 'lightUp', ThinHorzCross: 'lightGrid', ThinDiagCross: 'lightTrellis' });
   const at = (el, n) => { if (!el || !el.attrs) return null; if (el.attrs['ss:' + n] != null) return el.attrs['ss:' + n]; if (el.attrs[n] != null) return el.attrs[n]; for (const k in el.attrs) if (k.endsWith(':' + n)) return el.attrs[k]; return null; };
   const kids = (el, n) => (el ? el.children.filter((c) => !n || c.localName === n) : []);
   const kid = (el, n) => (el ? el.children.find((c) => c.localName === n) || null : null);
@@ -96,7 +96,7 @@
           if (at(c, 'Bold') === '1') f.b = true;
           if (at(c, 'Italic') === '1') f.i = true;
           if (at(c, 'StrikeThrough') === '1') f.strike = true;
-          const u = at(c, 'Underline'); if (u && u !== 'None') f.u = { Single: 'single', Double: 'double', SingleAccounting: 'singleAccounting', DoubleAccounting: 'doubleAccounting' }[u] || 'single';
+          const u = at(c, 'Underline'); if (u && u !== 'None') f.u = { __proto__: null, Single: 'single', Double: 'double', SingleAccounting: 'singleAccounting', DoubleAccounting: 'doubleAccounting' }[u] || 'single';
           const v = at(c, 'VerticalAlign'); if (v === 'Superscript') f.vert = 'superscript'; else if (v === 'Subscript') f.vert = 'subscript';
           const col = hexColor(at(c, 'Color')); if (col) f.color = col;
           break;
@@ -111,7 +111,7 @@
         case 'Borders': {
           const b = {};
           for (const bd of kids(c, 'Border')) {
-            const pos = { Top: 't', Bottom: 'b', Left: 'l', Right: 'r', DiagonalLeft: 'dd', DiagonalRight: 'du' }[at(bd, 'Position')];
+            const pos = { __proto__: null, Top: 't', Bottom: 'b', Left: 'l', Right: 'r', DiagonalLeft: 'dd', DiagonalRight: 'du' }[at(bd, 'Position')];
             if (!pos) continue;
             const ls = at(bd, 'LineStyle') || 'Continuous';
             if (ls === 'None') continue;
@@ -126,8 +126,8 @@
         }
         case 'Alignment': {
           const a = Object.assign({}, st.align || {});
-          const hh = at(c, 'Horizontal'); if (hh && hh !== 'Automatic') a.h = { Left: 'left', Center: 'center', Right: 'right', Fill: 'fill', Justify: 'justify', CenterAcrossSelection: 'centerContinuous', Distributed: 'distributed' }[hh];
-          const vv = at(c, 'Vertical'); if (vv && vv !== 'Automatic' && vv !== 'Bottom') a.v = { Top: 'top', Center: 'center', Justify: 'justify', Distributed: 'distributed' }[vv];
+          const hh = at(c, 'Horizontal'); if (hh && hh !== 'Automatic') a.h = { __proto__: null, Left: 'left', Center: 'center', Right: 'right', Fill: 'fill', Justify: 'justify', CenterAcrossSelection: 'centerContinuous', Distributed: 'distributed' }[hh];
+          const vv = at(c, 'Vertical'); if (vv && vv !== 'Automatic' && vv !== 'Bottom') a.v = { __proto__: null, Top: 'top', Center: 'center', Justify: 'justify', Distributed: 'distributed' }[vv];
           if (at(c, 'WrapText') === '1') a.wrap = true;
           if (at(c, 'ShrinkToFit') === '1') a.shrink = true;
           if (at(c, 'Indent')) a.indent = +at(c, 'Indent');
@@ -256,11 +256,11 @@
         if (!rng) continue;
         const ranges = rng.textContent.split(',').map((x) => F.parseRange(XS.fromR1C1(x.trim(), 0, 0).replace(/\$/g, ''))).filter(Boolean);
         const type = (kid(dv, 'Type') || {}).textContent || 'Any';
-        const o = { ranges, type: { List: 'list', Whole: 'whole', Decimal: 'decimal', Date: 'date', Time: 'time', TextLength: 'textLength', Custom: 'custom' }[type] || 'none', allowBlank: true, showDrop: true, showInput: true, showError: true };
+        const o = { ranges, type: { __proto__: null, List: 'list', Whole: 'whole', Decimal: 'decimal', Date: 'date', Time: 'time', TextLength: 'textLength', Custom: 'custom' }[type] || 'none', allowBlank: true, showDrop: true, showInput: true, showError: true };
         const val = kid(dv, 'Value'), mn = kid(dv, 'Min'), mx = kid(dv, 'Max');
         const conv = (t) => (t == null ? undefined : XS.fromR1C1(t, ranges[0] ? ranges[0].r1 : 0, ranges[0] ? ranges[0].c1 : 0));
         if (val) o.f1 = conv(val.textContent); if (mn) o.f1 = conv(mn.textContent); if (mx) o.f2 = conv(mx.textContent);
-        const q = kid(dv, 'Qualifier'); if (q) o.op = { Equal: 'equal', NotEqual: 'notEqual', Greater: 'greaterThan', Less: 'lessThan', GreaterOrEqual: 'greaterThanOrEqual', LessOrEqual: 'lessThanOrEqual', NotBetween: 'notBetween' }[q.textContent] || 'between';
+        const q = kid(dv, 'Qualifier'); if (q) o.op = { __proto__: null, Equal: 'equal', NotEqual: 'notEqual', Greater: 'greaterThan', Less: 'lessThan', GreaterOrEqual: 'greaterThanOrEqual', LessOrEqual: 'lessThanOrEqual', NotBetween: 'notBetween' }[q.textContent] || 'between';
         if (kid(dv, 'InputMessage')) o.prompt = kid(dv, 'InputMessage').textContent;
         if (kid(dv, 'ErrorMessage')) o.error = kid(dv, 'ErrorMessage').textContent;
         sh.dv.push(o);
@@ -282,28 +282,28 @@
   };
 
   /* ------------------------------------------------------------ writing */
-  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '&#10;');
-  const escT = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = L.xml.esc;
+  const escT = L.xml.text;
   const hex = (wb, c, d) => { const x = M.colorHex(wb, c, d); return x ? x.toUpperCase() : null; };
-  const RLINE = { thin: ['Continuous', 1], medium: ['Continuous', 2], thick: ['Continuous', 3], hair: ['Continuous', 0], dashed: ['Dash', 1], mediumDashed: ['Dash', 2], dotted: ['Dot', 1], dashDot: ['DashDot', 1], mediumDashDot: ['DashDot', 2], dashDotDot: ['DashDotDot', 1], mediumDashDotDot: ['DashDotDot', 2], slantDashDot: ['SlantDashDot', 2], double: ['Double', 3] };
-  const RPAT = Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [v, k]));
+  const RLINE = L.table({ thin: ['Continuous', 1], medium: ['Continuous', 2], thick: ['Continuous', 3], hair: ['Continuous', 0], dashed: ['Dash', 1], mediumDashed: ['Dash', 2], dotted: ['Dot', 1], dashDot: ['DashDot', 1], mediumDashDot: ['DashDot', 2], dashDotDot: ['DashDotDot', 1], mediumDashDotDot: ['DashDotDot', 2], slantDashDot: ['SlantDashDot', 2], double: ['Double', 3] });
+  const RPAT = L.table(Object.fromEntries(Object.entries(PATTERNS).map(([k, v]) => [v, k])));
   function styleXml(wb, st, id) {
-    let x = `<Style ss:ID="${id}"${id === 'Default' ? ' ss:Name="Normal"' : ''}>`;
+    let x = `<Style ss:ID="${esc(id)}"${id === 'Default' ? ' ss:Name="Normal"' : ''}>`;
     const a = st.align || {};
-    const H = { left: 'Left', center: 'Center', right: 'Right', fill: 'Fill', justify: 'Justify', centerContinuous: 'CenterAcrossSelection', distributed: 'Distributed' };
-    const V = { top: 'Top', center: 'Center', justify: 'Justify', distributed: 'Distributed' };
-    x += `<Alignment${a.h ? ` ss:Horizontal="${H[a.h] || 'Left'}"` : ''} ss:Vertical="${V[a.v] || 'Bottom'}"${a.wrap ? ' ss:WrapText="1"' : ''}${a.shrink ? ' ss:ShrinkToFit="1"' : ''}${a.indent ? ` ss:Indent="${a.indent}"` : ''}${a.rot === 255 ? ' ss:VerticalText="1"' : a.rot ? ` ss:Rotate="${a.rot > 90 ? 90 - a.rot : a.rot}"` : ''}/>`;
+    const H = L.table({ left: 'Left', center: 'Center', right: 'Right', fill: 'Fill', justify: 'Justify', centerContinuous: 'CenterAcrossSelection', distributed: 'Distributed' });
+    const V = L.table({ top: 'Top', center: 'Center', justify: 'Justify', distributed: 'Distributed' });
+    x += `<Alignment${a.h ? ` ss:Horizontal="${esc(H[a.h] || 'Left')}"` : ''} ss:Vertical="${esc(V[a.v] || 'Bottom')}"${a.wrap ? ' ss:WrapText="1"' : ''}${a.shrink ? ' ss:ShrinkToFit="1"' : ''}${a.indent ? ` ss:Indent="${esc(a.indent)}"` : ''}${a.rot === 255 ? ' ss:VerticalText="1"' : a.rot ? ` ss:Rotate="${esc(a.rot > 90 ? 90 - a.rot : a.rot)}"` : ''}/>`;
     const b = st.border;
     if (b) {
       x += '<Borders>';
-      for (const [k, pos] of [['b', 'Bottom'], ['l', 'Left'], ['r', 'Right'], ['t', 'Top']]) if (b[k]) { const [ls, wt] = RLINE[b[k].style] || RLINE.thin; x += `<Border ss:Position="${pos}" ss:LineStyle="${ls}" ss:Weight="${wt}"${b[k].color ? ` ss:Color="${hex(wb, b[k].color, '#000000')}"` : ''}/>`; }
-      if (b.d) { const [ls, wt] = RLINE[b.d.style] || RLINE.thin; if (b.dd) x += `<Border ss:Position="DiagonalLeft" ss:LineStyle="${ls}" ss:Weight="${wt}"/>`; if (b.du) x += `<Border ss:Position="DiagonalRight" ss:LineStyle="${ls}" ss:Weight="${wt}"/>`; }
+      for (const [k, pos] of [['b', 'Bottom'], ['l', 'Left'], ['r', 'Right'], ['t', 'Top']]) if (b[k]) { const [ls, wt] = RLINE[b[k].style] || RLINE.thin; x += `<Border ss:Position="${esc(pos)}" ss:LineStyle="${esc(ls)}" ss:Weight="${esc(wt)}"${b[k].color ? ` ss:Color="${esc(hex(wb, b[k].color, '#000000'))}"` : ''}/>`; }
+      if (b.d) { const [ls, wt] = RLINE[b.d.style] || RLINE.thin; if (b.dd) x += `<Border ss:Position="DiagonalLeft" ss:LineStyle="${esc(ls)}" ss:Weight="${esc(wt)}"/>`; if (b.du) x += `<Border ss:Position="DiagonalRight" ss:LineStyle="${esc(ls)}" ss:Weight="${esc(wt)}"/>`; }
       x += '</Borders>';
     } else x += '<Borders/>';
     const f = st.font || {};
-    x += `<Font ss:FontName="${esc(L.layout ? L.layout.fontName(wb, f) : f.name || 'Arial')}" x:Family="Swiss" ss:Size="${f.sz || 10}"${f.color && !f.color.auto ? ` ss:Color="${hex(wb, f.color, '#000000')}"` : ''}${f.b ? ' ss:Bold="1"' : ''}${f.i ? ' ss:Italic="1"' : ''}${f.strike ? ' ss:StrikeThrough="1"' : ''}${f.u ? ` ss:Underline="${{ single: 'Single', double: 'Double', singleAccounting: 'SingleAccounting', doubleAccounting: 'DoubleAccounting' }[f.u] || 'Single'}"` : ''}${f.vert ? ` ss:VerticalAlign="${f.vert === 'superscript' ? 'Superscript' : 'Subscript'}"` : ''}/>`;
+    x += `<Font ss:FontName="${esc(L.layout ? L.layout.fontName(wb, f) : f.name || 'Arial')}" x:Family="Swiss" ss:Size="${esc(f.sz || 10)}"${f.color && !f.color.auto ? ` ss:Color="${esc(hex(wb, f.color, '#000000'))}"` : ''}${f.b ? ' ss:Bold="1"' : ''}${f.i ? ' ss:Italic="1"' : ''}${f.strike ? ' ss:StrikeThrough="1"' : ''}${f.u ? ` ss:Underline="${esc({ __proto__: null, single: 'Single', double: 'Double', singleAccounting: 'SingleAccounting', doubleAccounting: 'DoubleAccounting' }[f.u] || 'Single')}"` : ''}${f.vert ? ` ss:VerticalAlign="${f.vert === 'superscript' ? 'Superscript' : 'Subscript'}"` : ''}/>`;
     const fl = st.fill;
-    if (fl && fl.pattern && fl.pattern !== 'none') x += fl.pattern === 'solid' ? `<Interior ss:Color="${hex(wb, fl.fg, '#FFFFFF')}" ss:Pattern="Solid"/>` : `<Interior ss:Color="${hex(wb, fl.bg, '#FFFFFF')}" ss:Pattern="${RPAT[fl.pattern] || 'Solid'}" ss:PatternColor="${hex(wb, fl.fg, '#000000')}"/>`;
+    if (fl && fl.pattern && fl.pattern !== 'none') x += fl.pattern === 'solid' ? `<Interior ss:Color="${esc(hex(wb, fl.fg, '#FFFFFF'))}" ss:Pattern="Solid"/>` : `<Interior ss:Color="${esc(hex(wb, fl.bg, '#FFFFFF'))}" ss:Pattern="${esc(RPAT[fl.pattern] || 'Solid')}" ss:PatternColor="${esc(hex(wb, fl.fg, '#000000'))}"/>`;
     else x += '<Interior/>';
     x += st.nf && st.nf !== 'General' ? `<NumberFormat ss:Format="${esc(st.nf)}"/>` : '<NumberFormat/>';
     x += st.prot && (st.prot.locked === false || st.prot.hidden) ? `<Protection${st.prot.locked === false ? ' ss:Protected="0"' : ''}${st.prot.hidden ? ' x:HideFormula="1"' : ''}/>` : '<Protection/>';
@@ -327,11 +327,11 @@
       const lnames = wb.names.filter((n) => n.scope === si);
       if (lnames.length) out.push('<Names>' + lnames.map((n) => `<NamedRange ss:Name="${esc(n.name.replace(/^_xlnm\./i, ''))}" ss:RefersTo="${esc(XS.toR1C1(String(n.ref).replace(/^=/, ''), 0, 0, wb))}"/>`).join('') + '</Names>');
       const maxR = Math.max(0, sh.maxR), maxC = Math.max(0, sh.maxC);
-      out.push(`<Table ss:ExpandedColumnCount="${maxC + 1}" ss:ExpandedRowCount="${maxR + 1}" x:FullColumns="1" x:FullRows="1" ss:DefaultColumnWidth="${(M.defaultColPx(sh) * 0.75).toFixed(2)}" ss:DefaultRowHeight="${M.defaultRowPt(sh)}">`);
+      out.push(`<Table ss:ExpandedColumnCount="${esc(maxC + 1)}" ss:ExpandedRowCount="${esc(maxR + 1)}" x:FullColumns="1" x:FullRows="1" ss:DefaultColumnWidth="${esc((M.defaultColPx(sh) * 0.75).toFixed(2))}" ss:DefaultRowHeight="${esc(M.defaultRowPt(sh))}">`);
       let lastC = -1;
       sh.cols.forEach((o, c) => {
         if (!o || c > Math.max(maxC, 255)) return;
-        out.push(`<Column${c !== lastC + 1 ? ` ss:Index="${c + 1}"` : ''}${o.s && used.has(o.s) ? ` ss:StyleID="${sid(o.s)}"` : ''}${o.hidden ? ' ss:Hidden="1"' : ''} ss:AutoFitWidth="0" ss:Width="${(M.colPx(sh, c) * 0.75 || M.defaultColPx(sh) * 0.75).toFixed(2)}"/>`);
+        out.push(`<Column${c !== lastC + 1 ? ` ss:Index="${esc(c + 1)}"` : ''}${o.s && used.has(o.s) ? ` ss:StyleID="${esc(sid(o.s))}"` : ''}${o.hidden ? ' ss:Hidden="1"' : ''} ss:AutoFitWidth="0" ss:Width="${esc((M.colPx(sh, c) * 0.75 || M.defaultColPx(sh) * 0.75).toFixed(2))}"/>`);
         lastC = c;
       });
       const merges = new Map(sh.merges.map((m) => [M.key(m.r1, m.c1), m]));
@@ -348,7 +348,7 @@
           const link = sh.links.find((l) => l.ref.r1 === r && l.ref.c1 === c);
           const cm = sh.comments.get(M.key(r, c));
           if (cell.v == null && cell.f == null && !cell.s && !m && !cm) return;
-          let x = `<Cell${c !== lc + 1 ? ` ss:Index="${c + 1}"` : ''}${m ? `${m.c2 > m.c1 ? ` ss:MergeAcross="${m.c2 - m.c1}"` : ''}${m.r2 > m.r1 ? ` ss:MergeDown="${m.r2 - m.r1}"` : ''}` : ''}${cell.s && used.has(cell.s) ? ` ss:StyleID="${sid(cell.s)}"` : ''}${cell.f != null && !cell.am ? ` ss:Formula="${esc(XS.toR1C1(cell.f, r, c, wb))}"${cell.af ? ` ss:ArrayRange="${esc(XS.toR1C1(F.rangeName(cell.af), r, c).slice(1))}"` : ''}` : ''}${link ? ` ss:HRef="${esc(link.target || '#' + link.location)}"` : ''}>`;
+          let x = `<Cell${c !== lc + 1 ? ` ss:Index="${esc(c + 1)}"` : ''}${m ? `${m.c2 > m.c1 ? ` ss:MergeAcross="${m.c2 - m.c1}"` : ''}${m.r2 > m.r1 ? ` ss:MergeDown="${m.r2 - m.r1}"` : ''}` : ''}${cell.s && used.has(cell.s) ? ` ss:StyleID="${esc(sid(cell.s))}"` : ''}${cell.f != null && !cell.am ? ` ss:Formula="${esc(XS.toR1C1(cell.f, r, c, wb))}"${cell.af ? ` ss:ArrayRange="${esc(XS.toR1C1(F.rangeName(cell.af), r, c).slice(1))}"` : ''}` : ''}${link ? ` ss:HRef="${esc(link.target || '#' + link.location)}"` : ''}>`;
           const v = cell.v;
           if (v != null) {
             const st = wb.styles.get(cell.s || 0);
@@ -361,19 +361,19 @@
           cells.push(x + '</Cell>');
           lc = m ? m.c2 : c;
         });
-        const rest = `${row.ht != null ? ` ss:AutoFitHeight="${row.customHeight ? 0 : 1}" ss:Height="${row.ht}"` : ''}${row.hidden ? ' ss:Hidden="1"' : ''}${row.s && used.has(row.s) ? ` ss:StyleID="${sid(row.s)}"` : ''}`;
+        const rest = `${row.ht != null ? ` ss:AutoFitHeight="${row.customHeight ? 0 : 1}" ss:Height="${esc(row.ht)}"` : ''}${row.hidden ? ' ss:Hidden="1"' : ''}${row.s && used.has(row.s) ? ` ss:StyleID="${esc(sid(row.s))}"` : ''}`;
         if (!cells.length && !rest) return;
         /* short gaps are written as empty rows (some readers ignore Row ss:Index), long ones by index */
         const gap = r - lastR - 1;
         let idx = '';
         if (gap > 0 && gap <= 100) for (let k = 0; k < gap; k++) out.push('<Row/>');
-        else if (gap > 0) idx = ` ss:Index="${r + 1}"`;
+        else if (gap > 0) idx = ` ss:Index="${esc(r + 1)}"`;
         out.push(`<Row${idx}${rest}>${cells.join('')}</Row>`);
         lastR = r;
       });
       out.push('</Table>');
       const v = sh.view, pr = sh.print;
-      let o = '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup>' + `<Layout x:Orientation="${pr.orientation === 'landscape' ? 'Landscape' : 'Portrait'}"/>` + (pr.header ? `<Header x:Margin="${pr.margins.header}" x:Data="${esc(pr.header)}"/>` : `<Header x:Margin="${pr.margins.header}"/>`) + (pr.footer ? `<Footer x:Margin="${pr.margins.footer}" x:Data="${esc(pr.footer)}"/>` : `<Footer x:Margin="${pr.margins.footer}"/>`) + `<PageMargins x:Bottom="${pr.margins.b}" x:Left="${pr.margins.l}" x:Right="${pr.margins.r}" x:Top="${pr.margins.t}"/></PageSetup>`;
+      let o = '<WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup>' + `<Layout x:Orientation="${pr.orientation === 'landscape' ? 'Landscape' : 'Portrait'}"/>` + (pr.header ? `<Header x:Margin="${esc(pr.margins.header)}" x:Data="${esc(pr.header)}"/>` : `<Header x:Margin="${esc(pr.margins.header)}"/>`) + (pr.footer ? `<Footer x:Margin="${esc(pr.margins.footer)}" x:Data="${esc(pr.footer)}"/>` : `<Footer x:Margin="${esc(pr.margins.footer)}"/>`) + `<PageMargins x:Bottom="${esc(pr.margins.b)}" x:Left="${esc(pr.margins.l)}" x:Right="${esc(pr.margins.r)}" x:Top="${esc(pr.margins.t)}"/></PageSetup>`;
       o += `<Print><ValidPrinterInfo/>${pr.paper && pr.paper !== 1 ? `<PaperSizeIndex>${pr.paper}</PaperSizeIndex>` : ''}${pr.scale && pr.scale !== 100 ? `<Scale>${pr.scale}</Scale>` : ''}${pr.gridLines ? '<Gridlines/>' : ''}${pr.headings ? '<RowColHeadings/>' : ''}</Print>`;
       if (si === wb.active) o += '<Selected/>';
       if (v.zoom && v.zoom !== 100) o += `<Zoom>${v.zoom}</Zoom>`;
@@ -389,8 +389,8 @@
       for (const d of sh.dv) {
         if (!d.ranges.length || d.type === 'none') continue;
         const a = d.ranges[0];
-        const T = { list: 'List', whole: 'Whole', decimal: 'Decimal', date: 'Date', time: 'Time', textLength: 'TextLength', custom: 'Custom' }[d.type];
-        const Q = { equal: 'Equal', notEqual: 'NotEqual', greaterThan: 'Greater', lessThan: 'Less', greaterThanOrEqual: 'GreaterOrEqual', lessThanOrEqual: 'LessOrEqual', notBetween: 'NotBetween' }[d.op];
+        const T = { __proto__: null, list: 'List', whole: 'Whole', decimal: 'Decimal', date: 'Date', time: 'Time', textLength: 'TextLength', custom: 'Custom' }[d.type];
+        const Q = { __proto__: null, equal: 'Equal', notEqual: 'NotEqual', greaterThan: 'Greater', lessThan: 'Less', greaterThanOrEqual: 'GreaterOrEqual', lessThanOrEqual: 'LessOrEqual', notBetween: 'NotBetween' }[d.op];
         const two = !d.op || d.op === 'between' || d.op === 'notBetween';
         const fx = (f) => escT(XS.toR1C1(f, a.r1, a.c1).replace(/^=/, /^"/.test(f) || !/[A-Za-z(]/.test(f) ? '' : '='));
         out.push(`<DataValidation xmlns="urn:schemas-microsoft-com:office:excel"><Range>${escT(d.ranges.map((g) => XS.toR1C1(F.rangeName(g), 0, 0).slice(1)).join(','))}</Range><Type>${T}</Type>${Q ? `<Qualifier>${Q}</Qualifier>` : ''}${d.f1 != null ? (two && d.type !== 'list' && d.type !== 'custom' ? `<Min>${fx(d.f1)}</Min>` : `<Value>${fx(d.f1)}</Value>`) : ''}${d.f2 != null ? `<Max>${fx(d.f2)}</Max>` : ''}${d.prompt ? `<InputMessage>${escT(d.prompt)}</InputMessage>` : ''}${d.error ? `<ErrorMessage>${escT(d.error)}</ErrorMessage>` : ''}</DataValidation>`);

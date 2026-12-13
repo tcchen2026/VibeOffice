@@ -12,15 +12,15 @@
   const HL = ['', 'black', 'blue', 'cyan', 'green', 'magenta', 'red', 'yellow', '', 'darkBlue', 'darkCyan', 'darkGreen', 'darkMagenta', 'darkRed', 'darkYellow', 'darkGray', 'lightGray'];
   const HLRGB = { black: '000000', blue: '0000FF', cyan: '00FFFF', green: '00FF00', magenta: 'FF00FF', red: 'FF0000', yellow: 'FFFF00', darkBlue: '000080', darkCyan: '008080', darkGreen: '008000', darkMagenta: '800080', darkRed: '800000', darkYellow: '808000', darkGray: '808080', lightGray: 'C0C0C0' };
   const tw = (n) => n / 20;
-  const UL = { ul: 'single', uld: 'dotted', uldash: 'dash', uldashd: 'dotDash', uldashdd: 'dotDotDash', uldb: 'double', ulhwave: 'wavyHeavy', ulldash: 'dashLong', ulth: 'thick', ulthd: 'dottedHeavy', ulthdash: 'dashedHeavy', ulwave: 'wave', ulw: 'words', uldbwave: 'wavyDouble' };
+  const UL = L.table({ ul: 'single', uld: 'dotted', uldash: 'dash', uldashd: 'dotDash', uldashdd: 'dotDotDash', uldb: 'double', ulhwave: 'wavyHeavy', ulldash: 'dashLong', ulth: 'thick', ulthd: 'dottedHeavy', ulthdash: 'dashedHeavy', ulwave: 'wave', ulw: 'words', uldbwave: 'wavyDouble' });
 
   /* ================= reader ================= */
   RTF.read = function (src) {
     if (src instanceof ArrayBuffer || ArrayBuffer.isView(src)) { const u = new Uint8Array(src.buffer || src); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); src = s; }
     const doc = D.newDoc();
     doc.main.blocks = [];
-    const fonts = {}, colors = [null], styles = {};
-    const info = {};
+    const fonts = L.dict(), colors = [null], styles = L.dict();
+    const info = L.dict();
     let i = 0;
     const n = src.length;
     /* state */
@@ -38,7 +38,7 @@
     let pict = null;
     /* list state */
     let listBullet = null, listNum = null;
-    const listIds = {};
+    const listIds = L.dict();
     let fontTblCur = { num: null, name: '' }, colorCur = { r: 0, g: 0, b: 0, any: false };
     let styleCur = null;
     let infoKey = null;
@@ -290,7 +290,7 @@
         i++; cnt--;
       }
     };
-    const DESTS = { fonttbl: 'fonttbl', colortbl: 'colortbl', stylesheet: 'stylesheet', info: 'info', fldinst: 'fldinst', fldrslt: 'fldrslt', pict: 'pict', field: null };
+    const DESTS = L.table({ fonttbl: 'fonttbl', colortbl: 'colortbl', stylesheet: 'stylesheet', info: 'info', fldinst: 'fldinst', fldrslt: 'fldrslt', pict: 'pict', field: null });
     const SKIPDEST = new Set(['header', 'headerl', 'headerr', 'headerf', 'footer', 'footerl', 'footerr', 'footerf', 'footnote', 'annotation', 'pntext', 'pntxta', 'pntxtb', 'listtable', 'listoverridetable', 'revtbl', 'rsidtbl', 'generator', 'xmlnstbl', 'themedata', 'colorschememapping', 'latentstyles', 'datastore', 'mmathPr', 'object', 'filetbl', 'nonshppict', 'bkmkstart', 'bkmkend', 'shpinst', 'pgdsctbl', 'listtext', 'operator', 'company', 'manager', 'category', 'comment', 'doccomm', 'hlinkbase', 'userprops', 'xe', 'tc']);
 
     while (i < n) {
@@ -455,9 +455,9 @@
     const defFont = (doc.defaults && doc.defaults.rPr && doc.defaults.rPr.font) || 'Times New Roman';
     fonts[0] = defFont;
     const styleIds = Object.keys(doc.styles).filter((k) => doc.styles[k].type === 'paragraph' || doc.styles[k].type === 'character');
-    const sIdx = {};
+    const sIdx = L.dict();
     styleIds.forEach((k, ix) => { sIdx[k] = ix; });
-    const imgData = {};
+    const imgData = L.dict();
     for (const st of D.stories(doc)) D.walk(st, (b) => { if (b.t === 'p') for (const it of b.runs) if (it.t === 'img' && it.media && L.media.has(it.media)) imgData[it.media] = null; });
     for (const id of Object.keys(imgData)) {
       const m = L.media.get(id);
@@ -479,7 +479,7 @@
       if (R.sz) s += `\\fs${Math.round(R.sz * 2)}`;
       if (R.b) s += '\\b';
       if (R.i) s += '\\i';
-      if (R.u && R.u !== 'none') s += { single: '\\ul', double: '\\uldb', dotted: '\\uld', dash: '\\uldash', thick: '\\ulth', wave: '\\ulwave', words: '\\ulw', dotDash: '\\uldashd', dotDotDash: '\\uldashdd', dashLong: '\\ulldash' }[R.u] || '\\ul';
+      if (R.u && R.u !== 'none') s += { __proto__: null, single: '\\ul', double: '\\uldb', dotted: '\\uld', dash: '\\uldash', thick: '\\ulth', wave: '\\ulwave', words: '\\ulw', dotDash: '\\uldashd', dotDotDash: '\\uldashdd', dashLong: '\\ulldash' }[R.u] || '\\ul';
       if (R.strike) s += '\\strike';
       if (R.dstrike) s += '\\striked1';
       if (R.caps) s += '\\caps';
@@ -498,7 +498,7 @@
       if (R.pos) s += R.pos > 0 ? `\\up${Math.round(R.pos * 2)}` : `\\dn${Math.round(-R.pos * 2)}`;
       return s;
     };
-    const brd = (b) => { if (!b || !b.val || b.val === 'nil' || b.val === 'none') return ''; return `${{ double: '\\brdrdb', dotted: '\\brdrdot', dashed: '\\brdrdash', thick: '\\brdrth' }[b.val] || '\\brdrs'}\\brdrw${Math.max(1, T(b.sz || 0.5))}${b.space ? `\\brsp${T(b.space)}` : ''}${b.color && b.color !== 'auto' ? `\\brdrcf${colIx(b.color)}` : ''}`; };
+    const brd = (b) => { if (!b || !b.val || b.val === 'nil' || b.val === 'none') return ''; return `${{ __proto__: null, double: '\\brdrdb', dotted: '\\brdrdot', dashed: '\\brdrdash', thick: '\\brdrth' }[b.val] || '\\brdrs'}\\brdrw${Math.max(1, T(b.sz || 0.5))}${b.space ? `\\brsp${T(b.space)}` : ''}${b.color && b.color !== 'auto' ? `\\brdrcf${colIx(b.color)}` : ''}`; };
     const ppr = (p, inTable) => {
       const pp = p.pPr || {};
       let s = '\\pard\\plain';
@@ -518,7 +518,7 @@
       if (eff.keepLines) s += '\\keep';
       if (eff.pageBreakBefore) s += '\\pagebb';
       if (eff.outline != null && eff.outline < 9) s += `\\outlinelevel${eff.outline}`;
-      for (const t of eff.tabs || []) { if (t.al === 'clear') continue; s += ({ right: '\\tqr', center: '\\tqc', decimal: '\\tqdec' }[t.al] || '') + ({ dot: '\\tldot', hyphen: '\\tlhyph', underscore: '\\tlul' }[t.leader] || '') + `\\tx${T(t.pos)}`; }
+      for (const t of eff.tabs || []) { if (t.al === 'clear') continue; s += ({ __proto__: null, right: '\\tqr', center: '\\tqc', decimal: '\\tqdec' }[t.al] || '') + ({ __proto__: null, dot: '\\tldot', hyphen: '\\tlhyph', underscore: '\\tlul' }[t.leader] || '') + `\\tx${T(t.pos)}`; }
       const b = eff.borders || {};
       for (const [side, kw] of [['top', 'brdrt'], ['bottom', 'brdrb'], ['left', 'brdrl'], ['right', 'brdrr']]) { const x = brd(b[side]); if (x) s += `\\${kw}${x}`; }
       if (eff.shd && eff.shd.fill && eff.shd.fill !== 'auto') s += `\\cbpat${colIx(eff.shd.fill)}`;

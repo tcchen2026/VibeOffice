@@ -245,7 +245,7 @@
       if (dep.external || !/\/(control|ctrlProp|oleObject)$/.test(dep.type || '')) return;
       const pkg = K.package(dep.source), key = copy + ':' + dep.source + ':' + dep.part;
       if (!state.copiedParts.has(key)) {
-        const targets = {};
+        const targets = L.dict();
         for (const part of K.subtree(pkg, dep.part).parts) {
           const slash = part.lastIndexOf('/'), dot = part.lastIndexOf('.');
           targets[part] = w.name(part.slice(0, slash), part.slice(slash + 1, dot > slash ? dot : undefined).replace(/\d+$/, ''), dot > slash ? part.slice(dot + 1) : '');
@@ -255,7 +255,7 @@
       }
       replacements.set(i, w.rels(state.owner).add(dep.type, K.relative(state.owner, state.copiedParts.get(key))));
     });
-    return K.slice(fragment, fragment.xml.replace(/\u0001rel:(\d+)\u0001/g, (token, n) => replacements.get(+n) || token));
+    return K.slice(fragment, K.replaceRelationships(fragment, (_, n) => replacements.get(n)));
   }
   // Combine copied lists without creating an empty controls/oleObjects element
   // for older Office versions. Keep the alternatives outside the list, as authored.
@@ -285,7 +285,7 @@
     if (combined.length === 1 && !combined[0].required.length) return list(combined[0].body);
     const uris = [...new Set(combined.flatMap(b => b.required))];
     return '<mc:AlternateContent xmlns:mc="' + N.mc + '"' + uris.map((u, i) => ' xmlns:kr' + i + '="' + L.xml.esc(u) + '"').join('') + '>' + combined.map(b => b.required.length ?
-      '<mc:Choice Requires="' + b.required.map(u => 'kr' + uris.indexOf(u)).join(' ') + '">' + list(b.body) + '</mc:Choice>' :
+      '<mc:Choice Requires="' + K.esc(b.required.map(u => 'kr' + uris.indexOf(u)).join(' ')) + '">' + list(b.body) + '</mc:Choice>' :
       '<mc:Fallback>' + list(b.body) + '</mc:Fallback>').join('') + '</mc:AlternateContent>';
   }
   X.sheetXML = function (name, state) {
@@ -441,7 +441,7 @@
           const style = at(shape, 'style') || '', visibility = 'visibility:' + (cm.visible ? 'visible' : 'hidden');
           attrs.style = /visibility\s*:/.test(style) ? style.replace(/visibility\s*:[^;]+/i, visibility) : style + ';' + visibility;
           const data = all(shape).find(e => e.localName === 'ClientData' && e.namespaceURI === EX), p = data && L.xmlTree.source.get(data);
-          if (p) xml = K.patch(xml, [{ start: p.start, end: p.end, value: K.mergeBag(K.raw(data), { ['{' + EX + '}Visible']: cm.visible ? '<x:Visible xmlns:x="' + EX + '"/>' : '' }) }]);
+          if (p) xml = K.patch(xml, [{ start: p.start, end: p.end, value: K.mergeBag(K.raw(data), { ['{' + EX + '}Visible']: cm.visible ? '<x:Visible xmlns:x="' + K.esc(EX) + '"/>' : '' }) }]);
         }
         xml = K.attributes(xml, attrs);
         if (cm.w !== old.w || cm.h !== old.h) xml = K.setBox(xml, { w: cm.w, h: cm.h });

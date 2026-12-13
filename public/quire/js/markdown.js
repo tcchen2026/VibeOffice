@@ -80,7 +80,7 @@
   const isEscapable = (c) => !!c && ESC_CHARS.includes(c);
   const reEntityOrEscaped = /\\[!"#$%&'()*+,./:;<=>?@[\\\]^_`{|}~-]|&(?:#x[a-f0-9]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,31});/gi;
   const reEntityHere = /&(?:#x[a-f0-9]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,31});/iy;
-  const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—', ndash: '–', laquo: '«', raquo: '»', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', bull: '•', middot: '·', times: '×', divide: '÷', deg: '°', plusmn: '±', para: '¶', sect: '§', euro: '€', pound: '£', yen: '¥', cent: '¢', larr: '←', rarr: '→', uarr: '↑', darr: '↓', harr: '↔', check: '✓', ensp: ' ', emsp: ' ', thinsp: ' ', zwj: '‍', zwnj: '‌' };
+  const NAMED = Object.freeze({ __proto__: null, amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—', ndash: '–', laquo: '«', raquo: '»', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', bull: '•', middot: '·', times: '×', divide: '÷', deg: '°', plusmn: '±', para: '¶', sect: '§', euro: '€', pound: '£', yen: '¥', cent: '¢', larr: '←', rarr: '→', uarr: '↑', darr: '↓', harr: '↔', check: '✓', ensp: ' ', emsp: ' ', thinsp: ' ', zwj: '‍', zwnj: '‌' });
   /** the full HTML5 table, name (without & and ;) → text; tests load it, the page asks the browser */
   M.entities = null;
   let decoder = null;
@@ -247,7 +247,7 @@
     }
 
     /* ---------- block kinds: continue() → 0 matched, 1 not matched, 2 line consumed ---------- */
-    const B = {
+    const B = Object.freeze({ __proto__: null,
       document: { continue: () => 0, finalize() {}, canContain: (t) => t !== 'item', lines: false },
       list: {
         continue: () => 0,
@@ -349,7 +349,7 @@
         canContain: () => false,
         lines: true,
       },
-    };
+    });
 
     /* ---------- block starts: 0 no match, 1 container, 2 leaf ---------- */
     function parseListMarker(container) {

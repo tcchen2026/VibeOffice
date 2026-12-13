@@ -423,6 +423,41 @@
       });
       sheet.appendChild(t);
     }
+    sheet.addEventListener('paste', e => {
+      const cell = e.target.closest('td, th'), text = e.clipboardData?.getData('text/plain');
+      if (!cell || !text || !/[\t\r\n]/.test(text)) return;
+      e.preventDefault();
+      const rows = L.parseTSV(text);
+      if (!rows.length) return;
+      let r0 = cell.parentElement.rowIndex, c0 = cell.cellIndex;
+      // A complete sheet with a blank corner includes the two label axes.
+      if (r0 === 1 && c0 === 1 && rows[0][0] === '' && rows.length === c.series.length + 1 && rows[0].length === c.cats.length + 1) {
+        r0 = c0 = 0;
+      }
+      if (r0 + rows.length > c.series.length + 1 || rows.some(row => row.length !== rows[0].length || c0 + row.length > c.cats.length + 1)) {
+        ui.msg(L.t('Select a rectangular range that fits in the chart datasheet, or add rows and columns first.'), { icon: 'warn' });
+        return;
+      }
+      // Validate the entire block before changing the preview or any series.
+      for (const [i, row] of rows.entries()) for (const [j, value] of row.entries()) {
+        if (r0 + i === 0 || c0 + j === 0) continue;
+        const n = value.trim();
+        if (n && (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(n) || !Number.isFinite(Number(n)))) {
+          ui.msg(L.t('The chart needs a number in row {0}, column {1}. Nothing was pasted.', r0 + i, c0 + j), { icon: 'warn' });
+          return;
+        }
+        row[j] = n ? Number(n) : null;
+      }
+      rows.forEach((row, i) => row.forEach((v, j) => {
+        const r = r0 + i, col = c0 + j;
+        if (r === 0) { if (col) c.cats[col - 1] = v; }
+        else if (col === 0) c.series[r - 1].name = v;
+        else c.series[r - 1].vals[col - 1] = v;
+      }));
+      const focus = [cell.parentElement.rowIndex, cell.cellIndex];
+      buildSheet(); draw();
+      sheet.querySelector('table').rows[focus[0]].cells[focus[1]].querySelector('input').select();
+    });
     const tools = h('div', { class: 'ds-tools' },
       ui.button('Add Column', () => { c.cats.push('Col ' + (c.cats.length + 1)); c.series.forEach((sr) => sr.vals.push(0)); buildSheet(); draw(); }),
       ui.button('Delete Column', () => { if (c.cats.length > 1) { c.cats.pop(); c.series.forEach((sr) => sr.vals.pop()); buildSheet(); draw(); } }),

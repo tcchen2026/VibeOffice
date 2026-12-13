@@ -34,12 +34,12 @@
   }
 
   /* ---------- styled alphabets (m:scr) ---------- */
-  const HOLES = {
+  const HOLES = L.table({
     'double-struck': { C: 0x2102, H: 0x210D, N: 0x2115, P: 0x2119, Q: 0x211A, R: 0x211D, Z: 0x2124 },
     script: { B: 0x212C, E: 0x2130, F: 0x2131, H: 0x210B, I: 0x2110, L: 0x2112, M: 0x2133, R: 0x211B, e: 0x212F, g: 0x210A, o: 0x2134 },
     fraktur: { C: 0x212D, H: 0x210C, I: 0x2111, R: 0x211C, Z: 0x2128 },
-  };
-  const BASE = { 'double-struck': 0x1D538, script: 0x1D49C, fraktur: 0x1D504, 'sans-serif': 0x1D5A0, monospace: 0x1D670 };
+  });
+  const BASE = L.table({ 'double-struck': 0x1D538, script: 0x1D49C, fraktur: 0x1D504, 'sans-serif': 0x1D5A0, monospace: 0x1D670 });
   function styled(ch, scr) {
     const b = BASE[scr];
     if (!b) return ch;
@@ -49,7 +49,7 @@
     if (c >= 65 && c <= 90) return String.fromCodePoint(b + c - 65);
     if (c >= 97 && c <= 122) return String.fromCodePoint(b + 26 + c - 97);
     if (c >= 48 && c <= 57 && (scr === 'double-struck' || scr === 'sans-serif' || scr === 'monospace')) {
-      return String.fromCodePoint({ 'double-struck': 0x1D7D8, 'sans-serif': 0x1D7E2, monospace: 0x1D7F6 }[scr] + c - 48);
+      return String.fromCodePoint({ __proto__: null, 'double-struck': 0x1D7D8, 'sans-serif': 0x1D7E2, monospace: 0x1D7F6 }[scr] + c - 48);
     }
     return ch;
   }
@@ -108,7 +108,7 @@
   }
 
   /* ---------- structures ---------- */
-  const ACCENT = { '̀': '`', '́': '´', '̂': 'ˆ', '̃': '˜', '̄': '¯', '̅': '¯', '̆': '˘', '̇': '˙', '̈': '¨', '̌': 'ˇ', '⃗': '→', '⃖': '←', '⃡': '↔', '⃐': '↼', '⃑': '⇀', '̑': '⌢', '̿': '‗' };
+  const ACCENT = L.table({ '̀': '`', '́': '´', '̂': 'ˆ', '̃': '˜', '̄': '¯', '̅': '¯', '̆': '˘', '̇': '˙', '̈': '¨', '̌': 'ˇ', '⃗': '→', '⃖': '←', '⃡': '↔', '⃐': '↼', '⃑': '⇀', '̑': '⌢', '̿': '‗' });
   const INTEGRALS = /[∫∬∭∮∯∰∱∲∳⨌]/;
 
   /** convert the children of an argument element (m:e, m:num, …) */

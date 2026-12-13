@@ -12,7 +12,7 @@
   // Source positions are outside the tree and therefore outside JSON snapshots.
   XML.source = new WeakMap();
 
-  const ENT = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+  const ENT = Object.freeze({ __proto__: null, lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" });
   function unescape(s) {
     if (s.indexOf('&') < 0) return s;
     return s.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (m, e) => {
@@ -25,10 +25,31 @@
     });
   }
   XML.unescape = unescape;
-  /* tabs and line breaks become character references: inside an attribute a parser would turn them into spaces */
-  XML.esc = (s) => { s = String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); return /[\t\n\r]/.test(s) ? s.replace(/\t/g, '&#9;').replace(/\n/g, '&#10;').replace(/\r/g, '&#13;') : s; };
-  /** text node content: also protect characters XML 1.0 forbids (Excel's _xHHHH_ escape) */
-  XML.escText = (s, keepCR) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/_x([0-9A-Fa-f]{4})_/g, '_x005F_x$1_').replace(keepCR ? /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g : /[\u0000-\u0008\u000B-\u001F\uFFFE\uFFFF]/g, (c) => '_x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '_');
+  // XML 1.0 allows supplementary characters, but not isolated surrogate halves.
+  // Unicode mode matches only unpaired surrogates in the D800-DFFF range.
+  const invalid = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/gu;
+  const markup = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  XML.text = (s, replacement = '') => markup(String(s ?? '').replace(invalid, replacement));
+
+  // Attribute whitespace would otherwise be normalized to spaces on the next read.
+  // Lexical edits keep the source delimiter. New attributes use double quotes.
+  L.xesc = XML.esc = (value, quote, replacement) => {
+    if (typeof value === 'number') return String(value);
+    const s = String(value ?? '');
+    if (quote !== "'" && !/[&<>"\u0000-\u001f\ud800-\udfff\ufffe\uffff]/.test(s)) return s;
+    const xml = XML.text(s, replacement).replace(/"/g, '&quot;').replace(/\t/g, '&#9;').replace(/\n/g, '&#10;').replace(/\r/g, '&#13;');
+    return quote === "'" ? xml.replace(/'/g, '&apos;') : xml;
+  };
+
+  // SpreadsheetML ST_Xstring. Protect literal escape sequences before encoding
+  // forbidden characters. Cell text also encodes CR to survive XML normalization.
+  XML.escText = (value, keepCR) => {
+    const s = String(value);
+    if (!/[&<>_\u0000-\u001f\ud800-\udfff\ufffe\uffff]/.test(s)) return s;
+    const encoded = s.replace(/_x([0-9A-Fa-f]{4})_/g, '_x005F_x$1_').replace(invalid,
+      c => '_x' + c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '_');
+    return markup(keepCR ? encoded : encoded.replace(/\r/g, '_x000D_'));
+  };
   /** decode Excel's _xHHHH_ escapes (used in shared strings and attribute text) */
   XML.unx = (s) => (s.indexOf('_x') < 0 ? s : s.replace(/_x([0-9A-Fa-f]{4})_/g, (m, h) => String.fromCharCode(parseInt(h, 16))));
 

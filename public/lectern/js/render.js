@@ -130,9 +130,9 @@
     }
     return { paint: 'none', opacity: 1 };
   };
-  R.DASH = {
+  R.DASH = L.table({
     solid: null, sysDot: [1, 1], sysDash: [3, 1], dot: [1, 2], dash: [4, 3], dashDot: [4, 3, 1, 3], lgDash: [8, 3], lgDashDot: [8, 3, 1, 3], lgDashDotDot: [8, 3, 1, 3, 1, 3], sysDashDot: [3, 1, 1, 1], sysDashDotDot: [3, 1, 1, 1, 1, 1],
-  };
+  });
   R.dashArray = (dash, w) => { const d = R.DASH[dash]; return d ? d.map((v) => L.round(v * Math.max(w, 0.75), 2)).join(' ') : null; };
   const marker = (defs, end, color, lw, isHead) => L.geom.marker(defs, end, color, lw, isHead);   // common/geometry.js
   R.shadowCSS = (sh, design) => {
@@ -150,7 +150,7 @@
   };
 
   /* ---------- text ---------- */
-  const ALIGN = { l: 'left', ctr: 'center', r: 'right', just: 'justify', dist: 'justify', justLow: 'justify', thaiDist: 'justify' };
+  const ALIGN = L.table({ l: 'left', ctr: 'center', r: 'right', just: 'justify', dist: 'justify', justLow: 'justify', thaiDist: 'justify' });
   R.ALIGN = ALIGN;
   function numberText(scheme, n) {
     switch (scheme) {
@@ -244,6 +244,7 @@
     };
     add(root, el);
   }
+  R.textSize = (sz, fit) => fit < 1 ? Math.max(1, Math.round(sz * fit)) : sz;
   /**
    * Render paragraphs into a container. Returns the container.
    * opts: {scale, prompt(string), editMode}
@@ -254,7 +255,7 @@
        92.5% is drawn at 33 pt, 18 pt at 92.5% at 17), and reduces the line spacing; indents and spacing given in
        points stay as they are (PowerPoint 2016, TextFittingComparisonWithMSO_3) */
     const fit = tx.fontScale || 1, zoom = opts.scale || 1, scale = fit * zoom;
-    const size = (sz) => (fit < 1 ? Math.max(1, Math.round(sz * fit)) : sz) * zoom;
+    const size = sz => R.textSize(sz, fit) * zoom;
     const space = (sp, fsz) => (sp && sp.pts != null ? sp.pts * zoom : spacing(sp, fsz));
     const lnRed = tx.lnSpcRed || 0;
     const counters = [];
@@ -307,7 +308,13 @@
       if (!text.length) el.classList.add('empty');
       /* runs */
       if (!p.rs.length) {
-        el.appendChild(h('br'));
+        // The caret and the first typed characters use the paragraph mark's
+        // full formatting, including bold and colour, before any run exists.
+        const sp = h('span', { class: 'r' });
+        if (p.end && Object.keys(p.end).length) sp.dataset.r = JSON.stringify(p.end);
+        R.runStyle(sp, firstRun, design, ctx, fsz / (firstRun.sz || 18));
+        sp.appendChild(h('br'));
+        el.appendChild(sp);
       } else {
         for (const r of p.rs) {
           const rp = L.style.run(ps, r);
@@ -364,7 +371,7 @@
       warp we don't know. The text body itself stays under it, hidden, for editing. Drawn again once fonts it waits
       for have loaded. */
   R.warpedText = function (sh, tx, design, ctx) {
-    const fit = tx.fontScale || 1, size = (sz) => (fit < 1 ? Math.max(1, Math.round(sz * fit)) : sz);
+    const size = sz => R.textSize(sz, tx.fontScale || 1);
     /* lines: each paragraph's runs, split where a line break is */
     const lines = [];
     for (const p of tx.ps) {
@@ -430,7 +437,7 @@
       if (opts.interactive) p.setAttribute('pointer-events', filled && (hasFill || sh.tx) ? 'visiblePainted' : 'stroke');
       g.appendChild(p);
       if (filled && hasFill && part.fill !== 'norm') {
-        const o = { darken: ['#000', 0.4], darkenLess: ['#000', 0.2], lighten: ['#fff', 0.4], lightenLess: ['#fff', 0.2] }[part.fill];
+        const o = { __proto__: null, darken: ['#000', 0.4], darkenLess: ['#000', 0.2], lighten: ['#fff', 0.4], lightenLess: ['#fff', 0.2] }[part.fill];
         if (o) g.appendChild(s('path', { d: part.d, fill: o[0], 'fill-opacity': o[1] * (paint.opacity || 1), stroke: 'none', 'pointer-events': 'none' }));
       }
       if (opts.interactive && part.stroke && (!filled || !hasFill)) {
@@ -594,7 +601,7 @@
 
   /* content-placeholder icon palette (2003) */
   /* what a picture that can't be shown is (pptx-read.js, frames.js), in the UI's language */
-  const MISSING = { Picture: L.N('Picture'), 'Embedded object': L.N('Embedded object'), Ink: L.N('Ink'), '3-D model': L.N('3-D model'), 'New chart': L.N('New chart'), IntelliArt: L.N('IntelliArt'), Diagram: L.N('Diagram') };
+  const MISSING = L.table({ Picture: L.N('Picture'), 'Embedded object': L.N('Embedded object'), Ink: L.N('Ink'), '3-D model': L.N('3-D model'), 'New chart': L.N('New chart'), IntelliArt: L.N('IntelliArt'), Diagram: L.N('Diagram') });
   const missingText = (label) => (/^Linked picture: /.test(label || '') ? L.t('Linked picture: {0}', label.slice(16)) : L.t(MISSING[label] || label || 'Picture'));
   const CONTENT_ICONS = [['table', 'Insert Table'], ['chart', 'Insert Chart'], ['clipart', 'Insert Clip Art'], ['picture', 'Insert Picture'], ['diagram', 'Insert Diagram or Organization Chart'], ['media', 'Insert Media Clip']];
 

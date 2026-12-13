@@ -148,7 +148,7 @@
   F.consumes = (pres, part, rel) => (pres.keep?.frames || []).some(f => f.part === part && f.rels.includes(rel.id));
   // What the user is told when a kept object can only be saved as its preview: whole sentences (the Compatibility
   // Checker shows them in the UI's language), [edited here, the original couldn't be kept]
-  const SAVED_AS = {
+  const SAVED_AS = L.table({
     IntelliArt: ['This IntelliArt will be saved as ordinary shapes, because it was edited here.', 'This IntelliArt will be saved as ordinary shapes, because the original couldn\'t be kept.'],
     'Embedded object': ['This embedded object will be saved as a picture, because it was edited here.', 'This embedded object will be saved as a picture, because the original couldn\'t be kept.'],
     Ink: ['This ink drawing will be saved as ordinary shapes, because it was edited here.', 'This ink drawing will be saved as ordinary shapes, because the original couldn\'t be kept.'],
@@ -156,7 +156,7 @@
     'New chart': ['This chart will be saved as ordinary shapes, because it was edited here.', 'This chart will be saved as ordinary shapes, because the original couldn\'t be kept.'],
     Diagram: ['This diagram will be saved as an empty rectangle, because it was edited here.', 'This diagram will be saved as an empty rectangle, because the original couldn\'t be kept.'],
     'ActiveX control': ['This ActiveX control will be saved as its picture and stop working, because its picture was edited here.', 'This ActiveX control will be saved as its picture and stop working, because the original couldn\'t be kept.'],
-  };
+  });
   const savedAs = (label, notKept) => (SAVED_AS[label] || SAVED_AS.IntelliArt)[notKept ? 1 : 0];
   const slidePlace = (pres, part) => { const i = pres.slides.findIndex(s => s.keep?.part === part); return i < 0 ? undefined : L.t ? L.t('Slide {0}', i + 1) : 'Slide ' + (i + 1); };
   function trackConversion(writer, notice, record) {
@@ -288,7 +288,7 @@
       if (parts.has(part)) return parts.get(part);
       const slash = part.lastIndexOf('/'), dot = part.lastIndexOf('.');
       const target = w.name(part.slice(0, slash), part.slice(slash + 1, dot).replace(/\d+$/, ''), part.slice(dot + 1)); parts.set(part, target);
-      const refs = {};
+      const refs = L.dict();
       for (const r of pkg.rels(part)) if (!r.external) refs[r.part] = copy(r.part);
       w.copyPart(pkg, part, target, refs); return target;
     }
@@ -320,7 +320,7 @@
         for (const entry of kept.spids) spids.set(...entry);
       } else relIds.set(dep.id, relation(dep));
     }
-    let xml = f.xml.replace(/\u0001rel:(\d+)\u0001/g, (_, i) => relation(f.deps[+i]));
+    let xml = K.replaceRelationships(f, relation);
     if (spids.size) {
       const edits = [];
       for (const el of all(K.parse(xml))) if (VML_USERS.includes(el.localName) && spids.has(at(el, 'spid'))) {

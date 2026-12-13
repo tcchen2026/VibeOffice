@@ -28,7 +28,7 @@
      Windows: lines, grids and crosshatches drawn at double size there take every other pixel; Excel for Mac draws each
      grey one step lighter than its name, so a grey takes the next denser one's tile, and darkGray (75 %) the inverse of
      the 25 % tile (tests/patterns.test.mjs). */
-  const PAT = {
+  const PAT = L.table({
     darkGray: [0x77, 0xDD, 0x77, 0xDD, 0x77, 0xDD, 0x77, 0xDD], mediumGray: [0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55, 0xAA, 0x55],
     lightGray: [0x88, 0x22, 0x88, 0x22, 0x88, 0x22, 0x88, 0x22], gray125: [0x88, 0, 0x22, 0, 0x88, 0, 0x22, 0],
     gray0625: [0x80, 0, 0x08, 0, 0x80, 0, 0x08, 0], darkHorizontal: [0xFF, 0xFF, 0, 0, 0xFF, 0xFF, 0, 0],
@@ -38,10 +38,10 @@
     lightVertical: [0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88], lightDown: [0x88, 0x44, 0x22, 0x11, 0x88, 0x44, 0x22, 0x11],
     lightUp: [0x22, 0x44, 0x88, 0x11, 0x22, 0x44, 0x88, 0x11], lightGrid: [0xFF, 0x88, 0x88, 0x88, 0xFF, 0x88, 0x88, 0x88],
     lightTrellis: [0xAA, 0x44, 0xAA, 0x11, 0xAA, 0x44, 0xAA, 0x11],
-  };
+  });
   RD.CELL_PATTERNS = PAT;
   /** a cell pattern as an 8×8 SVG data URL (the Format Cells swatches) */
-  RD.patternURL = (type, fg, bg) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="${bg}"/><path d="${L.geom.patternPath(PAT[type])}" fill="${fg}"/></svg>`)}`;
+  RD.patternURL = (type, fg, bg) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8" viewBox="0 0 8 8" shape-rendering="crispEdges"><rect width="8" height="8" fill="${PAT[type] ? bg : fg}"/><path d="${L.geom.patternPath(PAT[type] || [])}" fill="${fg}"/></svg>`)}`;
   const patCache = new Map();
   function pattern(ctx, type, fg, bg) {
     const key = type + fg + bg;
@@ -86,8 +86,8 @@
   };
 
   /* ------------------------------------------------------------ borders */
-  const BW = { hair: 1, thin: 1, dotted: 1, dashed: 1, dashDot: 1, dashDotDot: 1, medium: 2, mediumDashed: 2, mediumDashDot: 2, mediumDashDotDot: 2, slantDashDot: 2, thick: 3, double: 3 };
-  const DASH = { hair: [1, 1], dotted: [1, 2], dashed: [3, 1], dashDot: [8, 3, 3, 3], dashDotDot: [8, 3, 3, 3, 3, 3], mediumDashed: [8, 3], mediumDashDot: [8, 3, 3, 3], mediumDashDotDot: [8, 3, 3, 3, 3, 3], slantDashDot: [10, 2, 4, 2] };
+  const BW = L.table({ hair: 1, thin: 1, dotted: 1, dashed: 1, dashDot: 1, dashDotDot: 1, medium: 2, mediumDashed: 2, mediumDashDot: 2, mediumDashDotDot: 2, slantDashDot: 2, thick: 3, double: 3 });
+  const DASH = L.table({ hair: [1, 1], dotted: [1, 2], dashed: [3, 1], dashDot: [8, 3, 3, 3], dashDotDot: [8, 3, 3, 3, 3, 3], mediumDashed: [8, 3], mediumDashDot: [8, 3, 3, 3], mediumDashDotDot: [8, 3, 3, 3, 3, 3], slantDashDot: [10, 2, 4, 2] });
   RD.borderWidth = (b) => (b ? BW[b.style] || 1 : 0);
   /** draw a horizontal (h) or vertical edge line centred on (x1,y1)-(x2,y2) */
   function edge(ctx, wb, b, x1, y1, x2, y2, horiz, z) {
@@ -127,7 +127,7 @@
   }
 
   /* ------------------------------------------------------------ icon sets */
-  const ICONSETS = {
+  const ICONSETS = L.table({
     '3Arrows': [['arrow', 'down', '#C00000'], ['arrow', 'side', '#E6B200'], ['arrow', 'up', '#00A050']],
     '3ArrowsGray': [['arrow', 'down', '#808080'], ['arrow', 'side', '#808080'], ['arrow', 'up', '#808080']],
     '3Flags': [['flag', 0, '#C00000'], ['flag', 0, '#E6B200'], ['flag', 0, '#00A050']],
@@ -149,7 +149,7 @@
     '5Quarters': [['quarter', 0, '#404040'], ['quarter', 1, '#404040'], ['quarter', 2, '#404040'], ['quarter', 3, '#404040'], ['quarter', 4, '#404040']],
     '3Smilies': [['face', -1, '#C00000'], ['face', 0, '#E6B200'], ['face', 1, '#00A050']],
     '5Boxes': [['boxes', 0, '#1F5DA8'], ['boxes', 1, '#1F5DA8'], ['boxes', 2, '#1F5DA8'], ['boxes', 3, '#1F5DA8'], ['boxes', 4, '#1F5DA8']],
-  };
+  });
   RD.ICONSETS = ICONSETS;
   RD.drawIcon = function (ctx, set, i, x, y, s) {
     if (set === 'NoIcons') return;
@@ -161,7 +161,7 @@
     ctx.beginPath();
     switch (kind) {
       case 'arrow': {
-        const ang = { up: -90, upside: -45, side: 0, downside: 45, down: 90 }[arg] * Math.PI / 180;
+        const ang = { __proto__: null, up: -90, upside: -45, side: 0, downside: 45, down: 90 }[arg] * Math.PI / 180;
         ctx.translate(cx, cy); ctx.rotate(ang);
         ctx.moveTo(r, 0); ctx.lineTo(0, -r); ctx.lineTo(0, -r * 0.4); ctx.lineTo(-r, -r * 0.4); ctx.lineTo(-r, r * 0.4); ctx.lineTo(0, r * 0.4); ctx.lineTo(0, r); ctx.closePath(); ctx.fill();
         break;

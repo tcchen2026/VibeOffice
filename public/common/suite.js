@@ -83,8 +83,27 @@
     kind: native ? 'desktop' : 'web',
     platform: native ? native.platform : 'web',
     version: native ? native.version : 0,
+    cast: appPage && native?.version >= 6 ? {
+      async scan(onUpdate) {
+        const devices = [];
+        let since = null;
+        for (;;) {
+          const page = await call('host_cast_scan', { since });
+          devices.push(...page.devices);
+          if (page.devices.length) onUpdate?.(devices);
+          if (page.done) return devices;
+          since = devices.length;
+        }
+      },
+      direct: native.version >= 7,
+      prepare: (id, directFps) => call('host_cast_prepare', directFps && native.version >= 7 ? { id, directFps } : { id }),
+      frame: (key, bytes) => call('host_cast_frame', bytes, { headers: { 'X-Cast-Session': key } }),
+      play: key => call('host_cast_play', { key }),
+      wait: key => call('host_cast_wait', { key }),
+      stop: key => call('host_cast_stop', { key }),
+    } : null,
     /** whether this edition looks for its updates (updater/current.json): not the Mac App Store's, which the store
-     *  updates and which has no network, nor the lite edition's, which its package updates */
+     *  updates itself, nor the lite edition's, which its package updates */
     updates: !native || (native.edition !== 'appstore' && !lite),
     /** the lite edition's start page and window (desktop/src/lite.rs), else null: list() the documents in
      *  ~/VibeOffice/Documents, [{ name, app, size, modified }] newest first; open(name), create(page, start) a new
@@ -205,6 +224,7 @@
   };
 
   /* ------------------------------------------------------------ updates */
+  VO.DOWNLOAD_URL = 'https://github.com/tcchen2026/VibeOffice/releases/latest';   // also the Start Center's JSON-LD downloadUrl
   /** updater/current.json on the published site says, per policy and platform, the version an edition must
    *  be at least: older than "show-update-dialog" asks with a dialog, older than "show-update-button" shows an
    *  Update button. Versions compare by date (VO.compareVersions); a dev build never asks. The desktop app
@@ -212,8 +232,7 @@
   VO.UPDATES = (native && native.updates) || 'https://vibeoffice.work/updater/current.json';
   /** updater/whatsnew.json: { "<version>": "<plain text>" }, one list for every platform */
   VO.WHATSNEW = (native && native.whatsnew) || 'https://vibeoffice.work/updater/whatsnew.json';
-  /** the page the Update button opens (in the system's browser): it gets this edition's version and platform, the
-   *  Mac App Store's as macos_store (the page then sends people to the App Store) */
+  /** The Update page opens in the system browser with this version and platform. macos_store directs it to the Mac App Store. */
   VO.updateUrl = () => 'https://vibeoffice.work/updater/?from_version=' + encodeURIComponent(VO.VERSION)
     + '&current_platform=' + encodeURIComponent(native && native.edition === 'appstore' ? 'macos_store' : VO.host.platform);
   /** how many whole calendar months a version (by default this one) is old on `now`, by its date; null for a dev build */
@@ -684,6 +703,8 @@
   };
   /** the open app's templates: [{ id, name }] */
   VO.templates = () => (current && current.hooks.templates ? current.hooks.templates() : []);
+  /** The document viewport and its visible layers, or a canvas the app rendered for casting. */
+  VO.castView = () => current?.hooks.castView?.();
   /** a JPEG (at most 320 px) of the open document's first page, or null */
   VO.thumbnail = async () => {
     const make = current && current.hooks.thumb;

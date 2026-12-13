@@ -10,7 +10,7 @@
   const values = ({ extKeep, baseKeep, ...o }) => clone(o);
   const fragment = (el, sh) => K.fragment(el, { pkg: sh.wb.pkg, part: sh.extra.ooxmlPart });
   const captured = new WeakSet();
-  const types = { conditionalFormattings: 'conditionalFormatting', dataValidations: 'dataValidation', sparklineGroups: 'sparklineGroup' };
+  const types = L.table({ conditionalFormattings: 'conditionalFormatting', dataValidations: 'dataValidation', sparklineGroups: 'sparklineGroup' });
   E.NS = X; E.XM = XM;
   E.copy = o => K.duplicate(o, { guidAttributes: ['uid'], guidFields: ['x14id'] });
   E.keep = function (o, el, sh, group) {
@@ -117,7 +117,7 @@
       const changes = [];
       for (const el of all(K.parse(xml))) if (el.namespaceURI === X && el.localName === 'id') {
         const p = L.xmlTree.source.get(el);
-        changes.push({ start: p.start, end: p.end, value: '<x14:id xmlns:x14="' + X + '">' + L.xml.esc(E.id(r, state)) + '</x14:id>' });
+        changes.push({ start: p.start, end: p.end, value: '<x14:id xmlns:x14="' + K.esc(X) + '">' + L.xml.esc(E.id(r, state)) + '</x14:id>' });
       }
       xml = K.patch(xml, changes);
     }
@@ -132,8 +132,8 @@
       groups.get(k).items.push(xml);
     }
     return [...groups.values()].map(({ keep, cf, items }) => {
-      const ranges = cf.ranges.map(g => L.formula.rangeName(g)).join(' '), sq = '<xm:sqref xmlns:xm="' + XM + '">' + L.xml.esc(ranges) + '</xm:sqref>';
-      if (!keep) return '<x14:conditionalFormatting xmlns:x14="' + X + '" xmlns:xm="' + XM + '">' + items.join('') + sq + '</x14:conditionalFormatting>';
+      const ranges = cf.ranges.map(g => L.formula.rangeName(g)).join(' '), sq = '<xm:sqref xmlns:xm="' + K.esc(XM) + '">' + L.xml.esc(ranges) + '</xm:sqref>';
+      if (!keep) return '<x14:conditionalFormatting xmlns:x14="' + K.esc(X) + '" xmlns:xm="' + K.esc(XM) + '">' + items.join('') + sq + '</x14:conditionalFormatting>';
       const replacements = { ['{' + X + '}cfRule']: items };
       if (!same(cf.ranges, keep.ranges)) replacements['{' + XM + '}sqref'] = sq;
       return state.writer.emit(K.slice(keep.fragment, K.mergeBag(keep.fragment.xml, replacements)), owner);
