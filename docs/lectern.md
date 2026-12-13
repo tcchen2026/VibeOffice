@@ -65,6 +65,42 @@ text language and, in Japanese, Korean and Chinese, the theme's East Asian font 
 
 **Password-protected presentations** ask for the password, as PowerPoint does, and say so when it is wrong. Decryption happens in the browser (Agile encryption from Office 2010 on, Standard encryption from Office 2007). A presentation opened with a password is saved with the same password; Tools ▸ Options ▸ Security sets, changes or removes it (AES-256 with SHA-512, the scheme PowerPoint 2013 and later use).
 
+## Editing text
+
+In a bulleted or numbered list, **Tab** moves the current item one level deeper and
+**Shift+Tab** moves it back. Both work anywhere in the item and on selected paragraphs.
+In the middle of plain text, Tab inserts a tab character and Shift+Tab removes one
+immediately before the caret. In tables the keys move between cells.
+
+**Enter** starts another paragraph and **Shift+Enter** adds a line break in the current
+one. Joining two paragraphs keeps the first paragraph's level. When editing a list,
+Lectern uses the master and the shape's list styles. Some imported slides specify
+sizes on every run. If at least two distinct, uniformly sized paragraphs at a level
+agree and no other uniform paragraph at that level disagrees, Lectern uses that size
+for the level in this text box. Individual size overrides and emphasis stay on the
+text. Changing levels in the Outline uses the same rules.
+
+For placeholders set to shrink text on overflow, Lectern measures the wrapped lines
+while you edit. It tries font scales in five percentage point steps down to 25%.
+Opening and leaving a text box without editing it keeps the saved scale.
+
+Copying text between slides in the same Lectern window keeps the runs, paragraph
+breaks and soft breaks. Paste a list into an empty paragraph to keep all its levels.
+Plain text pasted from another application uses the destination formatting.
+
+Duplicating or copying a whole text placeholder keeps the source's list levels,
+including bullets, indents and sizes. A paste into another slide fills a matching
+empty slot at the same position and size. Otherwise it creates a standalone box.
+When the new layout lacks a slot for an occupied column, Lectern keeps the boxes
+in place. Switching back reuses them, including after saving and reopening.
+
+In the Outline, **Enter** on a title inserts a slide without separating the existing
+slides from their text, notes and drawings. Cutting and pasting a slide within the
+same open presentation moves it and keeps links to it. Pasting again makes a copy.
+After you paste an object or insert a picture, the keyboard acts on that object.
+In the Slides pane, **Shift+Up** and **Shift+Down** extend or shrink the selection.
+Pasting several slides selects them together.
+
 ## Text as PowerPoint draws it
 
 Measured against PowerPoint 2016's PDFs (`tools/lectern-pictures.mjs`, `tools/lectern-vs-powerpoint.py`;
@@ -115,6 +151,12 @@ PowerPoint's pictures fell by 11% (41 slides closer, 5 further, all SmartArt sav
 
 ## Charts
 
+Paste a rectangular range of tab-separated values into the chart datasheet,
+starting at the active cell. The first row and first column hold labels. A full
+range with a blank top-left corner can include both. Empty numeric cells are
+gaps. If the range does not fit or includes an invalid number, the datasheet
+keeps its previous values and explains what to change.
+
 Charts read from a file are drawn the way PowerPoint draws them:
 
 * column, bar (clustered, stacked, 100 %), line (with or without markers, smoothed), area, pie, exploded pie, doughnut, XY scatter, bubble, radar, stock (high-low lines) and combinations of them, with secondary axes;
@@ -157,6 +199,11 @@ IntelliArt is Lectern's name for its diagrams; in the file they are Office Smart
 Checked (2026-10-10): a deck with one diagram per layout (26) passes the Open XML SDK validator and `package.py`; LibreOffice 25.2 draws every one from the saved drawing (upside-down layers are drawn as outlines so their text stays upright); reopened in Lectern all 26 are editable, and editing one rewrites only its parts (the other 25 byte-identical). With the first ten, LibreOffice also re-saved them as SmartArt and Lectern reopened that copy with all ten editable. PowerPoint opened our hand-written process diagram with and without the drawing and edited it (text pane, Add Shape, Change Colors); PowerPoint lays SmartArt out from the definition, never from the saved drawing, so each diagram is saved with a definition that places its shapes where Lectern draws them (progress and the PowerPoint rounds: [smartart.md](smartart.md)).
 
 ## Tables
+
+Paste tab-separated cells into a table starting at the active cell or the top
+left of a selection. Quoted line breaks stay inside their cells. A paste that
+would run outside the destination or cross merged cells stops before changing
+any cells. **Undo** restores the whole block in one step.
 
 Table cells retain PowerPoint's text direction (`a:tcPr/@vert`), including explicit horizontal and
 absent defaults, through text edits, copies, undo/redo and draft recovery. `vert` and `vert270` draw

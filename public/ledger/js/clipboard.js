@@ -308,25 +308,10 @@
     if (dest.r2 >= dest.r1) g.selectRange({ r1: dest.r1, c1: dest.c1, r2: dest.r2, c2: dest.c2 }, null, { noScroll: true });
   };
   /* ------------------------------------------------------------ foreign data */
-  function parseTSV(text) {
-    const rows = [];
-    let row = [], cur = '', q = false;
-    text = text.replace(/\r\n?/g, '\n');
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; continue; }
-      if (ch === '"' && cur === '') { q = true; continue; }
-      if (ch === '\t') { row.push(cur); cur = ''; continue; }
-      if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; continue; }
-      cur += ch;
-    }
-    if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
-    return rows;
-  }
-  CL.parseTSV = parseTSV;
+  CL.parseTSV = L.parseTSV;
   function pasteText(text) {
     const g = G(), sh = g.sheet();
-    const rows = parseTSV(text);
+    const rows = L.parseTSV(text);
     if (!rows.length) return;
     const W = Math.max(...rows.map((r) => r.length));
     const dest = destFor(rows.length, W);

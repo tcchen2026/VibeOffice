@@ -115,6 +115,9 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   bubble charts, a chart area without formatting white with a grey border as in Word, and the categories of the axis
   the series stand on. All 127 charts of the 74 corpus documents that have them are read so; three documents printed
   by Word 2016 agree in their scales, series, markers, labels and borders.
+  The chart datasheet accepts a rectangular paste of tab-separated cells. If the
+  range does not fit or a numeric cell contains invalid text, the entire paste
+  is declined and the existing data stays in place.
 - Drawings take the room Word gives them, measured in Word 2016's prints of documents made for the purpose
   (2026-11-07; `tests/quire/drawn-as-word.test.mjs`): the room an object keeps for its effects (`wp:effectExtent`: a
   shadow, a glow, a turned picture's corners) is a margin around it in its line and adds to a floating object's

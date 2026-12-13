@@ -344,6 +344,7 @@
   /* ================= presentation lifecycle ================= */
   A.loadPres = function (pres, name, opts) {
     if (TE.active()) TE.detach(true);
+    cutSlides = new WeakSet();
     L.pres = M.revive(pres);
     L.hist.clear();
     E.idx = 0; E.sel = []; E.tool = null; E.view = 'normal'; E.masterSlide = null;
@@ -469,8 +470,8 @@
   A.exportAs = async function (type, name, how) {
     name = name || A.fileName;
     if (TE.active()) TE.sync();
-    const pres = L.pres, before = window.VO ? VO.changeCount(pres) : 0;
     if (L.panes.left.tab === 'outline') L.panes.left.commitOutline();
+    const pres = L.pres, before = PRES_TYPE.test(type) ? L.hist.savePoint() : null;
     ui.busy(true, 'Saving...');
     try {
       let blob, ext = type;
@@ -489,7 +490,12 @@
       if (r === 'saved') L.opc.acknowledge(L.pres, losses);
       /* the presentation's own file now: on the web any save of a presentation type; the desktop app's Save, or a Save As it bound */
       const own = !L.file.native() || how === 'save' || w.bound;
-      if (r === 'saved' && own && PRES_TYPE.test(type)) { A.fileName = name; A.fileType = type; A.saved = true; A.updateTitle(); L.hist.dirty = !!window.VO && VO.changeCount(pres) !== before; A.status(L.t('Saved {0}', `${name}.${ext}`)); if (window.VO) VO.saved(`${name}.${ext}`, blob, L.pres); }
+      if (r === 'saved' && own && PRES_TYPE.test(type) && L.pres === pres) {
+        A.fileName = name; A.fileType = type; A.saved = true; A.updateTitle();
+        L.hist.markSaved(before);
+        A.status(L.t('Saved {0}', `${name}.${ext}`));
+        if (window.VO) VO.saved(`${name}.${ext}`, blob, L.pres);
+      }
       return r;
     } catch (e) {
       ui.busy(false);
@@ -695,7 +701,6 @@ addEventListener('resize',fit);fit();show(0);`;
   L.bus.on('history', (entry) => {
     if (E.view === 'master') E.buildMaster();
     E.restoreSel(entry.sel);
-    A.slideSel = new Set([E.idx]);
     L.bus.emit('slides-changed');
   });
 
@@ -733,8 +738,7 @@ addEventListener('resize',fit);fit();show(0);`;
     const copies = idxs.map((i) => M.dupSlide(L.pres.slides[i]));
     const at = Math.max(...idxs) + 1;
     M.insertSlides(L.pres, at, copies);
-    A.slideSel = new Set(copies.map((_, k) => at + k));
-    E.goto(at, { force: true });
+    E.goto(at, { selection: new Set(copies.map((_, k) => at + k)) });
     L.bus.emit('slides-changed');
   };
   A.deleteSlides = function () {
@@ -1103,7 +1107,7 @@ addEventListener('resize',fit);fit();show(0);`;
     if (!shapes.length) return;
     E.commit(L.N('Duplicate'), () => {
       const slide = E.slide();
-      E.sel = M.dupMany(shapes).map((c) => { M.translate(c, 12, 12); slide.shapes.push(c); return c.id; });
+      E.sel = M.dupMany(shapes, E.design()).map((c) => { M.translate(c, 12, 12); slide.shapes.push(c); return c.id; });
     });
   };
   A.selectAll = function () {
@@ -1324,7 +1328,12 @@ addEventListener('resize',fit);fit();show(0);`;
     }, kind === 'num' ? L.N('Numbering') : L.N('Bullets'));
   };
   A.indent = function (d) {
-    L.fmt.para((p) => { p.lvl = L.clamp((p.lvl || 0) + d, 0, 8); }, d > 0 ? L.N('Demote') : L.N('Promote'));
+    if (TE.active() && !E.cellSel && !TE.canIndent(d)) return;
+    let body, change;
+    L.fmt.para((p, i, { sh, tx }) => {
+      if (body !== tx) { body = tx; change = T.levelChanger(sh, tx, E.design()); }
+      change(p, L.clamp((p.lvl || 0) + d, 0, 8));
+    }, d > 0 ? L.N('Demote') : L.N('Promote'));
     if (L.panes.left.tab === 'outline') L.panes.left.render();
   };
   A.moveParas = function (d) {
@@ -1379,7 +1388,8 @@ addEventListener('resize',fit);fit();show(0);`;
   async function imgSize(url) { try { const im = await L.loadImage(url); return [im.naturalWidth || 300, im.naturalHeight || 200]; } catch (e) { return [300, 200]; } }
   A.insertPictureFiles = async function (files, phId) {
     const slide = E.slide();
-    if (!slide) return;
+    if (!slide || !files.length) return;
+    if (TE.active()) TE.end();
     const ph = phId ? E.shape(phId) : null;
     const ids = [];
     L.hist.push('Insert Picture');
@@ -1403,6 +1413,7 @@ addEventListener('resize',fit);fit();show(0);`;
     }
     E.sel = ids;
     E.render();
+    E.focusCanvas();
     E.touched();
     A.updateToolbars();
   };
@@ -1710,6 +1721,9 @@ addEventListener('resize',fit);fit();show(0);`;
   };
 
   /* ================= clipboard ================= */
+  // Only a cut made in this open presentation can move a slide. A packet
+  // from the system clipboard cannot grant ownership of a slide identity.
+  let cutSlides = new WeakSet();
   const clipText = (shapes) => shapes.map((s) => (s.tx ? T.plain(s.tx) : s.wa ? s.wa.text : s.tbl ? s.tbl.rows.map((r) => r.cells.map((c) => T.plain(c.tx)).join('\t')).join('\n') : '')).filter(Boolean).join('\n');
   function pushClip(c) {
     A.clip = c;
@@ -1723,6 +1737,7 @@ addEventListener('resize',fit);fit();show(0);`;
     const shapes = E.selected().filter((s) => !(E.find(s.id) && E.find(s.id).parent && false));
     if (!shapes.length) return null;
     const c = { kind: 'shapes', shapes: L.clone(shapes), design: E.design().id, label: shapes.length > 1 ? L.t('{0} objects: {1}', shapes.length, clipText(shapes) || shapes[0].name) : clipText(shapes) || shapes[0].name, text: clipText(shapes) };
+    for (const sh of c.shapes) M.captureTextLevels(sh, E.design());
     pushClip(c);
     if (cut) A.deleteSel();
     return c;
@@ -1734,14 +1749,14 @@ addEventListener('resize',fit);fit();show(0);`;
     for (const s of ss) designs[s.design] = L.clone(L.pres.designs[s.design]);
     const c = { kind: 'slides', slides: L.clone(ss), designs, label: ss.length > 1 ? L.t('{0} slides: {1}', ss.length, M.slideTitle(ss[0]) || L.t('Untitled')) : L.t('1 slide: {0}', M.slideTitle(ss[0]) || L.t('Untitled')), text: ss.map((s) => M.allText(s)).join('\n\n') };
     pushClip(c);
-    if (cut) A.deleteSlides();
+    if (cut) { cutSlides.add(c); A.deleteSlides(); }
     return c;
   };
   A.cmdClipboard = function (op) {
     if (TE.active()) {
-      const txt = TE.selectedText();
-      if (txt) pushClip({ kind: 'text', text: txt, label: txt.slice(0, 80) });
-      try { document.execCommand(op); } catch (e) { /* ignore */ }
+      let copied = false;
+      try { copied = document.execCommand(op); } catch (e) { /* browser may disallow clipboard access */ }
+      if (!copied) { const c = TE.copySelection(); if (c) pushClip(c); }
       return;
     }
     const c = A.focusArea === 'slides' || A.view === 'sorter' ? A.copySlides(op === 'cut') : A.copyShapes(op === 'cut');
@@ -1756,16 +1771,20 @@ addEventListener('resize',fit);fit();show(0);`;
   A.pasteItem = function (c) {
     if (!c) return;
     if (c.kind === 'text') {
-      if (TE.active()) { L.hist.push(L.N('Paste')); TE.insertText(c.text); return; }
+      if (TE.active()) { L.hist.push(L.N('Paste')); TE.insertText(c.text, { paragraphs: c.ps }); return; }
       return A.pasteText(c.text);
     }
     if (c.kind === 'slides') {
       const at = (A.view === 'sorter' || A.focusArea === 'slides') && A.slideSel.size ? Math.max(...A.slideSel) + 1 : E.idx + 1;
       L.hist.push('Paste Slides');
-      const added = c.slides.map((s) => { const d = M.dupSlide(s); if (!L.pres.designs[d.design]) L.pres.designs[d.design] = M.reviveDesign(L.clone(c.designs[s.design])); return d; });
+      const moving = cutSlides.has(c) && c.slides.every(s => !L.pres.slides.some(live => live.id === s.id));
+      const added = c.slides.map(s => {
+        const d = moving ? L.clone(s) : M.dupSlide(s);
+        if (!L.pres.designs[d.design]) L.pres.designs[d.design] = M.reviveDesign(L.clone(c.designs[s.design]));
+        return d;
+      });
       M.insertSlides(L.pres, at, added);
-      A.slideSel = new Set(added.map((_, k) => at + k));
-      E.goto(at, { force: true });
+      E.goto(at, { selection: new Set(added.map((_, k) => at + k)) });
       L.bus.emit('slides-changed');
       return;
     }
@@ -1775,7 +1794,21 @@ addEventListener('resize',fit);fit();show(0);`;
       if (!slide) return;
       E.commit(L.N('Paste'), () => {
         const ids = [];
-        for (const d of M.dupMany(c.shapes)) {
+        for (const [i, d] of M.dupMany(c.shapes, E.design()).entries()) {
+          // Fill the corresponding empty layout slot instead of leaving its
+          // prompt under a second box. Keep the slot's animation target ID.
+          const ph = c.shapes[i].ph;
+          if (ph && d.type === 'text' && !T.isEmpty(d.tx)) {
+            const index = slide.shapes.findIndex(s => s.type === 'text' && s.ph && s.ph.type === ph.type && s.ph.idx === ph.idx &&
+              s.tx?.ps.every(p => !p.rs.length) && ['x', 'y', 'w', 'h'].every(k => Math.abs(s[k] - d[k]) < 1));
+            if (index >= 0) {
+              d.id = slide.shapes[index].id;
+              d.ph = slide.shapes[index].ph;
+              slide.shapes[index] = d;
+              ids.push(d.id);
+              continue;
+            }
+          }
           const clash = slide.shapes.some((x) => Math.abs(x.x - d.x) < 1 && Math.abs(x.y - d.y) < 1);
           if (clash) M.translate(d, 12, 12);
           slide.shapes.push(d);
@@ -1783,6 +1816,7 @@ addEventListener('resize',fit);fit();show(0);`;
         }
         E.sel = ids;
       });
+      E.focusCanvas();
       A.updateToolbars();
     }
   };
@@ -1796,6 +1830,7 @@ addEventListener('resize',fit);fit();show(0);`;
     slide.shapes.push(tb);
     E.sel = [tb.id];
     E.render();
+    E.focusCanvas();
     E.touched();
   };
   A.pasteSpecial = function () {
@@ -1814,14 +1849,29 @@ addEventListener('resize',fit);fit();show(0);`;
     pendingClip = null;
     if (L.show.active || ui.dialogOpen()) return;
     const t = document.activeElement;
-    if (TE.active()) { const txt = TE.selectedText(); if (txt) pushClip({ kind: 'text', text: txt, label: txt.slice(0, 80) }); return; }
+    if (TE.active()) {
+      const c = TE.copySelection();
+      if (!c) return;
+      pushClip(c);
+      if (!e.clipboardData) return;
+      // Keep the model and its retained file properties inside Lectern.
+      const html = document.createElement('div');
+      html.appendChild(getSelection().getRangeAt(0).cloneContents());
+      for (const el of html.querySelectorAll('*')) for (const key of Object.keys(el.dataset)) delete el.dataset[key];
+      e.clipboardData.setData('text/plain', c.text);
+      e.clipboardData.setData('text/html', html.innerHTML);
+      e.clipboardData.setData('application/x-lectern', c.id);
+      e.preventDefault();
+      if (op === 'cut') { L.hist.push(L.N('Typing')); TE.insertText(''); }
+      return;
+    }
     if (inNativeText(t)) return;
     const c = prepared || (A.focusArea === 'slides' || A.view === 'sorter' ? A.copySlides(op === 'cut') : A.copyShapes(op === 'cut'));
     if (c) { e.preventDefault(); try { e.clipboardData.setData('text/plain', c.text || ''); e.clipboardData.setData('application/x-lectern', JSON.stringify(L.preserve.clipboard(c))); } catch (er) { e.clipboardData.setData('application/x-lectern', c.id); } }
   }
   document.addEventListener('paste', (e) => {
     pendingClip = null;
-    if (L.show.active || ui.dialogOpen()) return;
+    if (e.defaultPrevented || L.show.active || ui.dialogOpen()) return;
     if (TE.active()) return; /* text editor handles its own paste */
     if (inNativeText(document.activeElement)) return;
     const dt = e.clipboardData;
@@ -1831,11 +1881,17 @@ addEventListener('resize',fit);fit();show(0);`;
     const files = Array.from(dt.files || []).filter((f) => /^image\//.test(f.type));
     const text = dt.getData('text/plain');
     if (marker.startsWith('{')) {
-      try { A.pasteItem(L.preserve.pasteboard(JSON.parse(marker))); return; }
+      try {
+        const packet = JSON.parse(marker);
+        const cut = A.clipHistory.find(c => cutSlides.has(c) && c.id === packet.item?.id);
+        A.pasteItem(cut || L.preserve.pasteboard(packet));
+        return;
+      }
       catch (error) { L.opc.loss(L.pres, { id: 'paste:' + L.uid('clip'), what: 'The copied Office data could not be imported: ' + error.message, where: 'Clipboard', action: 'conversion' }); }
     }
     if (A.clip && (marker === A.clip.id || (text && text === A.clip.text))) { A.pasteItem(A.clip); return; }
     if (files.length) { A.insertPictureFiles(files); return; }
+    if (E.sel.length === 1 && TE.pasteCells(E.primary(), text, dt.getData('text/html'))) return;
     if (text) { const sel = E.primary(); if (sel && sel.tx && E.sel.length === 1) { TE.begin(sel.id, { atEnd: true }); L.hist.push(L.N('Paste')); TE.insertText(text); } else A.pasteText(text); }
   });
 
@@ -1929,9 +1985,13 @@ addEventListener('resize',fit);fit();show(0);`;
         const cols = A.view === 'sorter' ? Math.max(1, Math.round(L.panes.sorter.el.clientWidth / ((L.$('.so-it') && L.$('.so-it').offsetWidth + 24) || 200))) : 1;
         const d = A.view === 'sorter' && (e.key === 'ArrowUp' || e.key === 'ArrowDown') ? step * cols : step;
         const i = L.clamp(E.idx + d, 0, n - 1);
-        if (e.shiftKey) A.slideSel.add(i); else A.slideSel = new Set([i]);
+        if (e.shiftKey && A.slideSel.size) {
+          const start = Math.min(...A.slideSel), end = Math.max(...A.slideSel);
+          const anchor = E.idx === end ? start : end;
+          A.slideSel = new Set(Array.from({ length: Math.abs(i - anchor) + 1 }, (_, k) => Math.min(anchor, i) + k));
+        } else A.slideSel = new Set([i]);
         if (A.view === 'sorter') { E.idx = i; L.panes.sorter.mark(); const el = L.$(`.so-it[data-i="${i}"]`); if (el) el.scrollIntoView({ block: 'nearest' }); }
-        else E.goto(i);
+        else E.goto(i, { selection: A.slideSel });
         return;
       }
       if (k === 'Home' || k === 'End') { e.preventDefault(); const i = k === 'Home' ? 0 : n - 1; A.slideSel = new Set([i]); if (A.view === 'sorter') { E.idx = i; L.panes.sorter.mark(); } else E.goto(i); return; }
@@ -2231,8 +2291,8 @@ addEventListener('resize',fit);fit();show(0);`;
 
   /* ================= wiring ================= */
   function wire() {
-    L.bus.on('slide-changed', () => {
-      A.slideSel = A.view === 'sorter' ? A.slideSel : new Set([E.idx]);
+    L.bus.on('slide-changed', selection => {
+      A.slideSel = selection || (A.view === 'sorter' ? A.slideSel : new Set([E.idx]));
       L.panes.left.markCurrent();
       L.panes.notes.render();
       if (A.view === 'notes') L.panes.notesView.render();

@@ -10,6 +10,175 @@ const run = async fn => {
   return result;
 };
 
+test('Review: duplicate and paste keep inherited list formatting without duplicate placeholders', async () => {
+  const result = await run(async () => {
+    const M = L.model, T = L.txt, p = M.newPresentation(), s = M.newSlide(p, 'text'), next = M.newSlide(p, 'blank');
+    p.slides = [s, next];
+    const box = s.shapes[1];
+    box.tx.ps = [T.para('Root'), T.para('Detail', {}, { b: true }, 1)];
+    box.tx.lst = { 1: { rPr: { sz: 23 } } };
+    L.app.loadPres(p, 'Copies'); L.ed.select([box.id]);
+    const copy = L.app.copyShapes(false);
+    L.app.duplicateSel(); L.ed.goto(1); L.app.pasteItem(copy);
+    const saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    return [p,saved].flatMap(p => p.slides.map(slide => {
+      const sh = slide.shapes.at(-1);
+      return [!!sh.ph, ...sh.tx.ps.map(para => {
+        const style = L.style.para(sh, para, M.design(p, slide)), r = L.style.run(style, para.rs[0]);
+        return [para.lvl, style.bu.t, style.marL, r.sz, !!r.b];
+      })];
+    }));
+  });
+  assert.deepEqual(result, Array(4).fill([false, [0,'char',27,32,false], [1,'char',58.5,23,true]]));
+});
+
+test('Review: a pasted placeholder fills a matching empty slot once and a second paste leaves it intact', async () => {
+  const result = await run(async () => {
+    const M = L.model, T = L.txt, p = M.newPresentation();
+    p.slides = [M.newSlide(p, 'text'), M.newSlide(p, 'text')];
+    const [src,dst] = p.slides, id = dst.shapes[1].id;
+    T.setPlain(src.shapes[1].tx, 'Summary');
+    L.app.loadPres(p, 'Placeholders'); L.ed.select([src.shapes[1].id]);
+    const item = L.app.copyShapes(false);
+    L.ed.goto(1); L.app.pasteItem(item);
+    const first = [dst.shapes.length, L.ed.primary().id === id, T.plain(dst.shapes[1].tx)];
+    L.app.pasteItem(item);
+    const saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    const copies = saved.slides[1].shapes.slice(1).map(sh => [!!sh.ph, T.plain(sh.tx)]);
+    L.app.undo(); L.app.undo();
+    return [first, copies, T.isEmpty(L.ed.shape(id).tx)];
+  });
+  assert.deepEqual(result, [[2,true,'Summary'], [[true,'Summary'],[false,'Summary']],true]);
+});
+
+test('Review: a two-column layout round trip keeps both populated slots across save and reopen', async () => {
+  const result = await run(async () => {
+    const M = L.model, T = L.txt, p = M.newPresentation(), s = M.newSlide(p, 'twoText');
+    p.slides = [s];
+    s.shapes[1].tx.ps = [T.para('Left')];
+    s.shapes[2].tx.ps = [T.para('Right'), T.para('Detail', {}, { i: true }, 1)];
+    const info = p => {
+      const s = p.slides[0];
+      return s.shapes.slice(1).map(sh => [T.plain(sh.tx), ...sh.tx.ps.map(para => {
+        const st = L.style.para(sh, para, M.design(p, s)); return [st.rPr.sz, st.bu.t];
+      })]);
+    };
+    const ids = s.shapes.map(sh => sh.id);
+    M.applyLayout(p, s, 'text');
+    const one = info(p), saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    M.applyLayout(p, s, 'twoText'); M.applyLayout(saved, saved.slides[0], 'twoText');
+    return [one, info(p), info(saved), s.shapes.every((sh,i) => sh.id === ids[i])];
+  });
+  const expected = [['Left',[32,'char']], ['Right\nDetail',[32,'char'],[28,'char']]];
+  assert.deepEqual(result, [expected,expected,expected,true]);
+});
+
+test('Review: an empty left column cannot take the right column slot on reapply', async () => {
+  const result = await run(async () => {
+    const M = L.model, p = M.newPresentation(), s = M.newSlide(p, 'twoText');
+    p.slides = [s];
+    L.txt.setPlain(s.shapes[2].tx, 'Right');
+    M.applyLayout(p, s, 'text');
+    const saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    M.applyLayout(saved, saved.slides[0], 'twoText');
+    return saved.slides[0].shapes.slice(1).map(sh => [sh.ph?.idx, L.txt.plain(sh.tx)]);
+  });
+  assert.deepEqual(result, [[1,''], [2,'Right']]);
+});
+
+test('List levels follow local sizes on an imported slide and keep explicit emphasis through save and reopen', async () => {
+  const result = await run(async () => {
+    const M = L.model, T = L.txt, pres = M.newPresentation(), slide = M.newSlide(pres, 'text');
+    pres.slides = [slide];
+    // The slide uses 28/24 throughout even though the master specifies 32/28.
+    slide.shapes[1].tx.ps = [T.para('Root', {}, { sz: 28 }), T.para('Parent', {}, { sz: 28 }),
+      T.para('One', {}, { sz: 24 }, 1), T.para('Two', {}, { sz: 24 }, 1), T.para('Three', {}, { sz: 28 })];
+    slide.shapes[1].tx.ps[4].rs.push({ t: '!', b: true, sz: 36 });
+    const reopen = async p => L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    const p = await reopen(pres), sh = p.slides[0].shapes[1];
+    L.app.loadPres(p, 'List');
+    L.te.begin(sh.id, { sel: { p0: 1, o0: 6, p1: 1, o1: 6 } });
+    L.te.newParagraph(); L.app.indent(1);
+    const sizes = [L.fmt.state().sz];
+    L.te.insertText('Next');
+    for (const d of [-1, 1]) { L.app.indent(d); sizes.push(L.fmt.state().sz); }
+    L.te.setSel({ p0: 5, o0: 0, p1: 5, o1: 0 }); L.app.indent(1);
+    L.te.end();
+    const saved = await reopen(p);
+    return [sizes, saved.slides[0].shapes[1].tx.ps.map(p => [p.lvl, ...p.rs.map(r => [r.t, r.sz, !!r.b])])];
+  });
+  assert.deepEqual(result, [[24, 28, 24], [[0, ['Root', 28, false]], [0, ['Parent', 28, false]], [1, ['Next', 24, false]],
+    [1, ['One', 24, false]], [1, ['Two', 24, false]], [1, ['Three', 24, false], ['!', 36, true]]]]);
+});
+
+test('List levels never erase manual sizes that coincide with another level or occur twice', async () => {
+  const result = await run(() => {
+    const M = L.model, T = L.txt, p = M.newPresentation(), slide = M.newSlide(p, 'text'), sh = slide.shapes[1];
+    p.slides = [slide]; L.app.loadPres(p, 'List');
+    sh.tx.ps = [T.para('Same size as level two', {}, { sz: 28 }), T.para('Normal')];
+    L.ed.select([sh.id]); L.app.indent(1); L.app.indent(-1);
+    const sizes = [sh.tx.ps[0].rs[0].sz];
+    sh.tx.ps = [T.para('One'), T.para('Two')]; L.app.setFontSize(36); L.app.indent(1);
+    return sizes.concat(sh.tx.ps.map(p => p.rs[0].sz));
+  });
+  assert.deepEqual(result, [28, 36, 36]);
+});
+
+test('List editing fits wrapped paragraphs before saving and never resizes them on a visit', async () => {
+  const result = await run(async () => {
+    const M = L.model, p = M.newPresentation(), slide = M.newSlide(p, 'twoText'), sh = slide.shapes[2];
+    p.slides = [slide]; L.app.loadPres(p, 'Owners');
+    await document.fonts.ready;
+    const measure = () => {
+      const inner = L.te.state.root;
+      return [sh.tx.fontScale || 1, inner.offsetHeight, inner.parentElement.offsetHeight,
+        parseFloat(inner.firstElementChild.style.fontSize), L.fmt.state().sz];
+    };
+    L.te.begin(sh.id);
+    L.hist.push('Paste');
+    L.te.insertText(['Confirm coverage for both regions by Thursday', 'Schedule training with regional supervisors',
+      'Publish the revised support playbook', 'Validate customer migration and account access',
+      'Agree who is on call over the weekend', 'Review outstanding escalations with Finance',
+      'Share the revised rollout timeline on Friday'].join('\n'));
+    const first = measure(), caret = L.te.getSel();
+    const saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    L.te.end();
+    const visits = [];
+    for (let i = 0; i < 4; i++) { L.te.begin(sh.id); visits.push(measure()); L.te.end(); }
+    L.te.begin(sh.id, { selectAll: true }); L.te.insertText('Two owners');
+    const short = measure(); L.te.end();
+    return { first, caret, saved: saved.slides[0].shapes[2].tx.fontScale, visits, short };
+  });
+  const [scale, height, available, displayed, toolbar] = result.first;
+  assert.ok(scale < 1 && height <= available + 1);
+  assert.equal(displayed, toolbar);
+  assert.equal(result.caret.p0, 6);
+  assert.equal(result.saved, scale);
+  for (const visit of result.visits) assert.deepEqual(visit, result.first);
+  assert.equal(result.short[0], 1);
+});
+
+test('Undo after saving a presentation marks changes unsaved and Redo returns to the saved state', async () => {
+  const result = await run(async () => {
+    const p = L.model.newPresentation();
+    L.app.loadPres(p, 'History', { saved: true });
+    const save = L.saveFile, H = L.hist;
+    try {
+      L.saveFile = async () => 'saved';
+      H.push('Typing', 'type'); p.slides[0].notes = 'Saved';
+      await L.app.exportAs('pptx', 'History');
+      const states = [], record = () => states.push([p.slides[0].notes || '', H.dirty]);
+      record(); L.app.undo(); record(); L.app.redo(); record();
+      H.push('Typing', 'type'); p.slides[0].notes = 'More'; record(); L.app.undo(); record();
+      L.saveFile = async () => { H.push('Typing', 'type'); p.slides[0].notes = 'During save'; return 'saved'; };
+      await L.app.exportAs('pptx', 'History'); record(); L.app.undo(); record();
+      return states;
+    } finally { L.saveFile = save; }
+  });
+  assert.deepEqual(result, [['Saved', false], ['', true], ['Saved', false], ['More', true], ['Saved', false],
+    ['During save', true], ['Saved', false]]);
+});
+
 test('F5, Rehearse Timings and a slide-show file start at the first visible slide; Shift+F5 can show a hidden slide', async () => {
   const result = await run(async () => {
     const p = L.model.newPresentation(); p.slides[0].hidden = true;

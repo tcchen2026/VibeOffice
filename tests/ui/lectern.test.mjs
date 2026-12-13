@@ -47,6 +47,125 @@ const order = (u) => u.evaluate(`L.pres.slides.map((s) => s.notes).join(',')`);
 const text = (u, id) => u.evaluate(`L.ed.shape('${id}') ? L.txt.paraText(L.ed.shape('${id}').tx.ps[0]) : null`);
 const geo = (u, id) => u.evaluate(`(s => s && [s.x, s.y, s.w, s.h].map((v) => Math.round(v)))(L.ed.shape('${id}'))`);
 const count = (u) => u.evaluate(`L.ed.slide().shapes.length`);
+
+/** List editing in a body placeholder, as on a Title and Text slide. */
+async function editList(u, paras, offset = 0) {
+  await setup(u, "box('list', 60, 90, '')");
+  await u.evaluate(`(() => {
+    const sh = L.ed.shape('list'), T = L.txt;
+    sh.ph = { type: 'body', idx: 1 }; sh.tx.ps = [${paras}];
+    L.ed.render(); L.te.begin(sh.id, { sel: { p0: 0, o0: ${offset}, p1: 0, o1: ${offset} } });
+  })()`);
+}
+// An untracked browser span can override the paragraph font until the next repaint.
+const visibleSizes = (u) => u.evaluate(`Array.from(L.ed.elOf('list').querySelectorAll('p.pa'), p => {
+  const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), sizes = new Set();
+  for (let n; (n = w.nextNode());) sizes.add(parseFloat(getComputedStyle(n.parentElement).fontSize));
+  return [...sizes];
+})`);
+
+test('List editing: typing, changing levels and joining paragraphs keep the live font consistent', () => lectern(async u => {
+  await editList(u, "T.para('Peer', {}, {}, 1), T.para('A', {}, {}, 1)");
+  await u.key('ArrowDown'); await u.key('End'); await u.key('Enter'); await u.key('Tab', { shift: true });
+  await u.type('Peer'); await u.key('Home'); await u.key('Tab'); await u.key('Tab', { shift: true });
+  await u.key('Backspace');
+  assert.deepEqual(await visibleSizes(u), [[28], [28]]);
+  assert.deepEqual(await u.evaluate('L.te.getSel()'), { p0: 1, o0: 1, p1: 1, o1: 1 });
+  await u.key('Home'); await u.key('Delete'); await u.key('End');
+  assert.deepEqual(await visibleSizes(u), [[28], [28]]);
+  await u.key('Escape');
+  assert.deepEqual(await visibleSizes(u), [[28], [28]]);
+  assert.equal(await u.evaluate("L.txt.plain(L.ed.shape('list').tx)"), 'Peer\nPeer');
+}));
+
+test('List editing: Tab in the middle, at the end and over a selection changes the level without replacing text', () => lectern(async u => {
+  await setup(u, "box('list', 60, 90, 'Plan')");
+  await u.click(await at(u, 'list', 2));
+  await u.evaluate("L.ui.exec('bullets')");
+  const read = () => u.evaluate(`(() => {
+    const p = L.te.target().tx.ps[0]; return [p.lvl, L.txt.paraText(p), L.te.getSel().o0, parseFloat(L.te.state.root.firstChild.style.paddingLeft)];
+  })()`);
+  const before = await read();
+  await u.key('Tab');
+  assert.deepEqual(await read(), [1, 'Plan', 2, before[3] + 36]);
+  await u.key('End'); await u.key('Tab', { shift: true });
+  assert.deepEqual(await read(), [0, 'Plan', 4, before[3]]);
+  await u.key('Home', { shift: true }); await u.key('Tab');
+  assert.equal(await u.evaluate('String(getSelection())'), 'Plan');
+  assert.deepEqual(await read(), [1, 'Plan', 0, before[3] + 36]);
+  await u.key('z', { ctrl: true });
+  assert.deepEqual(await read(), [0, 'Plan', 0, before[3]]);
+}));
+
+test('List editing: typing in an empty paragraph with an IME keeps its own formatting', () => lectern(async u => {
+  await editList(u, "T.para('Top', {}, { sz: 40, b: true }), T.para('', {}, { sz: 19 }, 1), T.para('End', {}, { sz: 20 }, 2)");
+  await u.key('ArrowDown');
+  await u.send('Input.imeSetComposition', { text: 'pinyin', selectionStart: 6, selectionEnd: 6 });
+  await pause(100);
+  await u.send('Input.insertText', { text: '\u65b0\u5185\u5bb9' }); await pause(150);
+  assert.deepEqual(await u.evaluate('[L.fmt.state().sz, L.fmt.state().b]'), [19, false]);
+  await u.key('Escape');
+  assert.deepEqual(await visibleSizes(u), [[40], [19], [20]]);
+}));
+
+test('List editing: forward Delete and replacing a cross-paragraph selection use the surviving level', () => lectern(async u => {
+  await editList(u, "T.para('Root'), T.para('Item', {}, {}, 1)", 4);
+  await u.key('Delete');
+  assert.deepEqual(await visibleSizes(u), [[32]]);
+  await u.key('z', { ctrl: true });
+  assert.deepEqual(await visibleSizes(u), [[32], [28]]);
+  await u.key('ArrowRight', { shift: true }); await u.key('ArrowRight', { shift: true });
+  await u.type('X');
+  assert.equal(await u.evaluate('L.txt.plain(L.te.target().tx)'), 'RootXtem');
+  assert.deepEqual(await visibleSizes(u), [[32]]);
+}));
+
+test('List editing: composing over a paragraph break replaces the selection once and honours pending bold', () => lectern(async u => {
+  await editList(u, "T.para('Alpha'), T.para('Beta', {}, {}, 1)", 5);
+  const compose = async text => {
+    await u.send('Input.imeSetComposition', { text: 'pinyin', selectionStart: 6, selectionEnd: 6 });
+    await pause(100); await u.send('Input.insertText', { text }); await pause(150);
+  };
+  await u.key('ArrowRight', { shift: true }); await u.key('ArrowRight', { shift: true });
+  await compose('\u7f16\u8f91');
+  assert.equal(await u.evaluate('L.txt.plain(L.te.target().tx)'), 'Alpha\u7f16\u8f91eta');
+  await u.key('End'); await u.key('b', { ctrl: true }); await compose('\u52a0\u7c97');
+  assert.deepEqual(await u.evaluate('L.te.target().tx.ps[0].rs.map(r => [r.t, !!r.b])'), [['Alpha\u7f16\u8f91eta', false], ['\u52a0\u7c97', true]]);
+}));
+
+// Supply the browser editing commands that the OS normally sends with these keys.
+async function clipboard(u, command) {
+  const key = { Cut: 'x', Copy: 'c', Paste: 'v' }[command], code = key.toUpperCase();
+  const opts = { key, code: 'Key' + code, modifiers: 2, windowsVirtualKeyCode: code.charCodeAt(0) };
+  await u.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...opts, commands: [command] });
+  await pause(40); await u.send('Input.dispatchKeyEvent', { type: 'keyUp', ...opts }); await pause(180);
+}
+
+test('List editing: copy and paste preserve paragraph boundaries, levels and emphasis', () => lectern(async u => {
+  await editList(u, "T.para('One'), T.para('Two', {}, { b: true }, 1), T.para('Three', {}, {}, 2)");
+  await u.key('a', { ctrl: true }); await clipboard(u, 'Copy');
+  await u.key('End', { ctrl: true }); await u.key('Enter'); await clipboard(u, 'Paste');
+  const lines = [['One', 0, false], ['Two', 1, true], ['Three', 2, false]];
+  assert.deepEqual(await u.evaluate('L.te.target().tx.ps.map(p => [L.txt.paraText(p), p.lvl, !!p.rs[0]?.b])'), [...lines, ...lines]);
+  await u.key('z', { ctrl: true });
+  assert.equal(await u.evaluate('L.txt.plain(L.te.target().tx)'), 'One\nTwo\nThree\n');
+}));
+
+test('List editing: the Outline keeps individual runs on a level change, typing and Undo', () => lectern(async u => {
+  await editList(u, "{lvl:0, pp:{}, rs:[{t:'Line'}, {t:'End', b:true, sz:44}]}");
+  await u.key('Escape'); await u.evaluate("L.panes.left.setTab('outline')");
+  await u.click(await u.el('.outline .ol-row.body')); await u.key('End');
+  await u.key('Tab'); await pause(800);
+  const read = () => u.evaluate("L.ed.shape('list').tx.ps.map(p => [p.lvl, ...p.rs.map(r => [r.t, !!r.b, r.sz || 0])])");
+  const original = [[1, ['Line', false, 0], ['End', true, 44]]];
+  assert.deepEqual(await read(), original);
+  await u.type('!'); await pause(800);
+  assert.deepEqual(await read(), [[1, ['Line', false, 0], ['End!', true, 44]]]);
+  await u.key('z', { ctrl: true });
+  assert.deepEqual(await read(), original);
+  await u.key('z', { ctrl: true });
+  assert.deepEqual(await read(), [[0, ...original[0].slice(1)]]);
+}));
 /** AutoShapes ▸ Lines ▸ tool on the Drawing toolbar */
 async function lineTool(u, label) { await u.click(await u.el('[data-as]')); await u.pick('Lines', label); }
 /** edit boxA ("Alpha beta gamma delta epsilon") with "beta" selected */
@@ -60,6 +179,126 @@ const RECT = `rect('rectR', 200, 150, 120, 80)`;
 const OK_TEXT = 'Alpha Q gamma delta epsilon';
 
 /* ---------- Phase 1: data loss and wrong edits ---------- */
+
+test('Review: Shift+Down extends the thumbnail selection and the pasted group stays selected', () => lectern(async u => {
+  await setup(u, RECT, 4);
+  await u.click(await thumb(u, 1));
+  const selected = () => u.evaluate('[...L.app.slideSel]');
+  await u.key('ArrowDown', { shift: true }); await u.key('ArrowDown', { shift: true });
+  assert.deepEqual(await selected(), [1,2,3]);
+  await u.key('ArrowUp', { shift: true });
+  assert.deepEqual(await selected(), [1,2]);
+  await clipboard(u, 'Copy'); await u.click(await thumb(u, 0)); await clipboard(u, 'Paste');
+  assert.equal(await order(u), 'S1,S2,S3,S2,S3,S4');
+  assert.deepEqual(await selected(), [1,2]);
+  await u.key('Delete');
+  assert.equal(await order(u), 'S1,S2,S3,S4');
+}));
+
+test('Review: tab-separated data fills a selected table range as one undo step', () => lectern(async u => {
+  await setup(u, "table('grid', 50, 90)");
+  await u.drag(await cell(u, 'grid', 2, 2), await cell(u, 'grid', 1, 1));
+  const read = () => u.evaluate("L.ed.shape('grid').tbl.rows.map(row => row.cells.map(c => L.txt.plain(c.tx)))");
+  const before = await read();
+  const selection = await u.evaluate('L.ed.cellSel');
+  await u.evaluate('navigator.clipboard.writeText(' + JSON.stringify('North\t45\r\n"Two\nlines"\t43\r\n') + ')');
+  await clipboard(u, 'Paste');
+  const after = [['r0c0','r0c1','r0c2'],['r1c0','North','45'],['r2c0','Two\nlines','43']];
+  assert.deepEqual(await read(), after);
+  await u.key('z', { ctrl: true }); assert.deepEqual(await read(), before);
+  assert.deepEqual(await u.evaluate('L.ed.cellSel'), selection);
+  await u.key('y', { ctrl: true }); assert.deepEqual(await read(), after);
+  assert.deepEqual(await u.evaluate('L.ed.cellSel'), { r0: 1, c0: 1, r1: 2, c1: 2 });
+}));
+
+test('Review: chart datasheet pastes every number, rejects a partial block and survives reopening', () => lectern(async u => {
+  await u.click(await u.button('insertChart'));
+  const data = [[30,34,42,45],[19,25,30,32],[26,34,38,43]];
+  const read = () => u.evaluate('[...document.querySelectorAll(".datasheet td input")].map(n => +n.value)');
+  const paste = async text => {
+    await u.click(await u.el('.datasheet td input')); await u.key('a', { ctrl: true });
+    await u.evaluate('navigator.clipboard.writeText(' + JSON.stringify(text) + ')');
+    await clipboard(u, 'Paste');
+  };
+  await paste(data.map(row => row.join('\t')).join('\n'));
+  assert.deepEqual(await read(), data.flat());
+  await paste('99\tinvalid\n12\t34');
+  assert.deepEqual(await read(), data.flat());
+  assert.equal(await u.evaluate('document.querySelectorAll(".dlg").length'), 2);
+  await u.key('Enter');
+  await u.click(await u.el('.dlg .dlg-foot .primary'));
+  const values = await u.evaluate(`(async () => {
+    const p = await L.pptx.read(new Uint8Array(await (await L.pptx.write(L.pres)).arrayBuffer()));
+    return p.slides[0].shapes.find(s => s.chart).chart.series.map(s => s.vals);
+  })()`);
+  assert.deepEqual(values, data);
+}));
+
+test('Review: pasting after a thumbnail click gives Delete to the pasted object', () => lectern(async u => {
+  await setup(u, RECT, 2);
+  await u.click(await shapeBox(u, 'rectR')); await clipboard(u, 'Copy');
+  await u.click(await thumb(u, 1));
+  const n = await count(u);
+  await clipboard(u, 'Paste');
+  assert.equal(await count(u), n + 1);
+  await u.key('Delete');
+  assert.equal(await order(u), 'S1,S2');
+  assert.equal(await count(u), n);
+  await u.key('z', { ctrl: true });
+  assert.equal(await count(u), n + 1);
+}));
+
+test('Review: inserting a picture while typing selects the picture and leaves the title untouched', () => lectern(async u => {
+  await editList(u, "T.para('Source view')", 11);
+  await u.evaluate(`(async () => {
+    const blob = await new Promise(resolve => document.createElement('canvas').toBlob(resolve));
+    await L.app.insertPictureFiles([new File([blob], 'source.png', { type: blob.type })]);
+  })()`);
+  await u.key('Backspace');
+  assert.equal(await text(u, 'list'), 'Source view');
+  assert.equal(await count(u), 1);
+  await u.key('z', { ctrl: true });
+  assert.equal(await count(u), 2);
+}));
+
+test('Review: a cut slide keeps its jump target on the first paste and a second paste makes a copy', () => lectern(async u => {
+  await setup(u, "box('jump',60,90,'Go')", 3);
+  await u.evaluate(`L.pres.slides[0].shapes[0].tx.ps[0].rs[0].link = { slide: L.pres.slides[1].id }`);
+  await u.click(await thumb(u, 1)); await clipboard(u, 'Cut');
+  await u.click(await thumb(u, 1)); await clipboard(u, 'Paste');
+  const target = () => u.evaluate('L.pres.slides.findIndex(s => s.id === L.pres.slides[0].shapes[0].tx.ps[0].rs[0].link.slide)');
+  assert.equal(await target(), 2);
+  await clipboard(u, 'Paste');
+  assert.equal(await u.evaluate('new Set(L.pres.slides.map(s => s.id)).size'), 4);
+  assert.equal(await target(), 2);
+  await u.key('z', { ctrl: true }); await u.key('z', { ctrl: true }); await u.key('z', { ctrl: true });
+  assert.equal(await target(), 1);
+  await u.key('y', { ctrl: true }); await u.key('y', { ctrl: true });
+  assert.equal(await target(), 2);
+}));
+
+test('Review: inserting an Outline title keeps slides, notes and objects attached to the same titles', () => lectern(async u => {
+  await u.evaluate(`(() => {
+    const p = L.model.newPresentation();
+    p.slides = ['First','Second','Third'].map((title,i) => {
+      const s = L.model.newSlide(p, 'text'); L.txt.setPlain(s.shapes[0].tx, title);
+      L.txt.setPlain(s.shapes[1].tx, title + ' body'); s.notes = title + ' notes';
+      if (i === 1) s.shapes.push(L.model.newTable(p,s,2,2,60,200,400));
+      return s;
+    });
+    L.app.loadPres(p, 'Outline'); L.panes.left.setTab('outline');
+  })()`);
+  const read = () => u.evaluate(`L.pres.slides.map(s => [s.id, L.model.slideTitle(s), L.txt.plain(s.shapes[1].tx), s.notes, s.shapes.length])`);
+  const before = await read();
+  await u.click(await u.el('.outline .ol-row.title')); await u.key('End'); await u.key('Enter'); await u.type('New');
+  await pause(850);
+  const after = await read();
+  assert.equal(after.length, 4);
+  assert.deepEqual([after[0],after[2],after[3]], before);
+  assert.deepEqual(after[1].slice(1), ['New','','',2]);
+  await u.key('z', { ctrl: true }); assert.deepEqual(await read(), before);
+  await u.key('y', { ctrl: true }); assert.deepEqual(await read(), after);
+}));
 
 test('P1 After a thumbnail click, a click on a shape takes the keyboard: Delete deletes the shape', () => lectern(async (u) => {
   await setup(u, RECT, 2);

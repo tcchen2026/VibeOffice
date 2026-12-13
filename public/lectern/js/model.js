@@ -568,6 +568,20 @@
     return Object.assign({}, d, slide.themeOverride ? { colors: Object.assign(L.dict(d.colors), slide.themeOverride) } : {}, slide.clrMap ? { clrMap: Object.assign(L.dict(d.clrMap), slide.clrMap) } : {});
   };
 
+  /** A standalone copy has no master placeholder. Store its computed list
+   * levels on its own text body so runs still inherit when the level changes. */
+  M.captureTextLevels = (sh, design) => {
+    if (!sh.ph || !sh.tx || S.cls(sh) === 'other') return;
+    const lst = {};
+    for (let i = 0; i < 9; i++) lst[i] = L.clone(S.level(sh, i, design));
+    sh.tx.lst = lst;
+  };
+  M.detachPlaceholder = (sh, design) => {
+    if (!sh.ph || ['dt', 'ftr', 'sldNum'].includes(sh.ph.type)) return;
+    M.captureTextLevels(sh, design);
+    delete sh.ph;
+  };
+
   /** Re-apply a layout: keep existing content, move it into the new frames, add/remove empty placeholders. */
   M.applyLayout = function (pres, slide, key) {
     const design = M.design(pres, slide);
@@ -575,16 +589,25 @@
     const old = slide.shapes;
     const used = new Set();
     const take = (pred) => { const s = old.find((x) => !used.has(x) && pred(x)); if (s) used.add(s); return s; };
+    const body = ph => ph && !['title', 'ctrTitle', 'dt', 'ftr', 'sldNum'].includes(ph.type);
+    // A narrower choice of layout must not expand one text box over its
+    // populated neighbour. Keep those slots and their IDs for a later reapply.
+    const slots = new Set(frames.filter(body).map(fr => fr.idx));
+    const boxes = old.filter(s => body(s.ph) && s.type === 'text');
+    const keepSlots = boxes.length > slots.size && boxes.some(s => !slots.has(s.ph.idx) && !T.isEmpty(s.tx));
     const out = [];
     for (const fr of frames) {
       const isTitle = fr.type === 'title' || fr.type === 'ctrTitle';
       let s = isTitle ? take((x) => x.ph && (x.ph.type === 'title' || x.ph.type === 'ctrTitle'))
-        : take((x) => x.ph && x.ph.type !== 'title' && x.ph.type !== 'ctrTitle' && x.ph.type !== 'dt' && x.ph.type !== 'ftr' && x.ph.type !== 'sldNum');
+        : take(x => body(x.ph) && x.ph.idx === fr.idx) || take(x => body(x.ph) && !slots.has(x.ph.idx));
       if (s && s.type === 'text') {
+        if (!isTitle && keepSlots) { out.push(s); continue; }
         const fresh = M.makePlaceholder(fr, design);
         const keep = s.tx;
+        const sameRole = s.ph.type === fr.type;
         s.ph = fresh.ph; s.x = fr.x; s.y = fr.y; s.w = fr.w; s.h = fr.h; s.rot = 0; s.name = fresh.name;
-        s.tx = Object.assign(fresh.tx, { ps: keep.ps });
+        if (!sameRole) s.tx = Object.assign(fresh.tx, { ps: keep.ps });
+        else if (fr.vert) s.tx.vert = fr.vert;
         if (keep.vert && !fr.vert) delete s.tx.vert;
         out.push(s);
       } else if (s) {
@@ -597,7 +620,10 @@
     for (const s of old) {
       if (used.has(s)) continue;
       if (s.ph && s.type === 'text' && T.isEmpty(s.tx) && !['dt', 'ftr', 'sldNum'].includes(s.ph.type)) continue; /* drop empty placeholders */
-      if (s.ph && !['dt', 'ftr', 'sldNum'].includes(s.ph.type)) { delete s.ph; s.name = (s.name || 'Text').replace(/Placeholder|Title|Subtitle/g, 'Text').trim(); }
+      if (s.ph && !['dt', 'ftr', 'sldNum'].includes(s.ph.type) && !(keepSlots && boxes.includes(s))) {
+        M.detachPlaceholder(s, design);
+        s.name = (s.name || 'Text').replace(/Placeholder|Title|Subtitle/g, 'Text').trim();
+      }
       out.push(s);
     }
     slide.layout = key;
@@ -777,16 +803,16 @@
     for (const k of g.kids) each(k);
   };
   /* Deep copy with fresh ids */
-  M.dupMany = function (shapes) {
+  M.dupMany = function (shapes, design) {
     const copies = L.opc.duplicate(shapes);
     const re = (x) => { x.id = L.uid('s'); if (x.kids) x.kids.forEach(re); };
     for (const c of copies) {
       re(c);
-      if (c.ph && !['dt', 'ftr', 'sldNum'].includes(c.ph.type)) delete c.ph;
+      M.detachPlaceholder(c, design);
     }
     return copies;
   };
-  M.dup = s => M.dupMany([s])[0];
+  M.dup = (s, design) => M.dupMany([s], design)[0];
   M.dupSlide = function (slide) {
     const c = L.opc.duplicate(slide);
     c.id = L.uid('sl');
@@ -813,41 +839,49 @@
   };
 
   /* ---------- undo / redo ---------- */
-  const H = (L.hist = { undo: [], redo: [], limit: 100, dirty: false, lastLabel: '' });
+  // A save belongs to a particular revision. Undoing past it, or typing
+  // while the file is being written, must leave the presentation dirty.
+  let serial = 0, revision = 0, savedRevision = 0;
+  const H = (L.hist = {
+    undo: [], redo: [], limit: 100, lastLabel: '',
+    get dirty() { return revision !== savedRevision; },
+    set dirty(value) {
+      // Changes outside the undo stack (e.g. a password) survive Undo.
+      if (value) { revision = ++serial; savedRevision = null; }
+      else savedRevision = revision;
+    },
+  });
   H.snapshot = () => JSON.stringify({ W: L.pres.W, H: L.pres.H, firstNum: L.pres.firstNum, designs: L.pres.designs, slides: L.pres.slides, show: L.pres.show, hf: L.pres.hf, props: L.pres.props, title: L.pres.title, keep: L.pres.keep, ooxmlFormat: L.pres.ooxmlFormat, losses: L.pres.losses || [], shapeDefaults: L.pres.shapeDefaults, lineDefaults: L.pres.lineDefaults });
   H.restore = (snap) => { Object.assign(L.pres, M.revive(JSON.parse(snap))); };
+  const historyEntry = label => ({ label, snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null, revision });
   /** Record state before a mutation. coalesceKey merges rapid repeats (typing). */
   H.push = (label, coalesceKey) => {
     /* an edit made while a drag is live (one the keys held back didn't stop) ends that drag first: the drag put back
        what it moved, so this step's snapshot and the drag's own never interleave */
     if (L.ui && L.ui.dragging && L.ui.dragging()) L.ui.dragCancel();
     const now = Date.now();
-    if (coalesceKey && H._key === coalesceKey && now - H._t < 1200) { H._t = now; H.dirty = true; return; }
+    if (coalesceKey && H._key === coalesceKey && now - H._t < 1200) { H._t = now; revision = ++serial; return; }
     H._key = coalesceKey || null; H._t = now;
-    H.undo.push({ label: label || N('Edit'), snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null });
+    H.undo.push(historyEntry(label || N('Edit')));
     if (H.undo.length > H.limit) H.undo.shift();
     H.redo.length = 0;
-    H.dirty = true;
+    revision = ++serial;
     H.lastLabel = label || 'Edit';
   };
   H.breakCoalesce = () => { H._key = null; };
-  H.doUndo = () => {
-    const e = H.undo.pop();
+  H.savePoint = () => { H.breakCoalesce(); return revision; };
+  H.markSaved = point => { savedRevision = point; };
+  const stepHistory = (from, to) => {
+    const e = from.pop();
     if (!e) return false;
-    H.redo.push({ label: e.label, snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null });
+    to.push(historyEntry(e.label));
     H.restore(e.snap);
+    revision = e.revision;
     H._key = null;
     L.bus.emit('history', e);
     return true;
   };
-  H.doRedo = () => {
-    const e = H.redo.pop();
-    if (!e) return false;
-    H.undo.push({ label: e.label, snap: H.snapshot(), sel: L.ed ? L.ed.saveSel() : null });
-    H.restore(e.snap);
-    H._key = null;
-    L.bus.emit('history', e);
-    return true;
-  };
+  H.doUndo = () => stepHistory(H.undo, H.redo);
+  H.doRedo = () => stepHistory(H.redo, H.undo);
   H.clear = () => { H.undo.length = 0; H.redo.length = 0; H.dirty = false; H._key = null; };
 })();

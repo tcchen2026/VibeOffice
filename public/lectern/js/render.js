@@ -244,6 +244,7 @@
     };
     add(root, el);
   }
+  R.textSize = (sz, fit) => fit < 1 ? Math.max(1, Math.round(sz * fit)) : sz;
   /**
    * Render paragraphs into a container. Returns the container.
    * opts: {scale, prompt(string), editMode}
@@ -254,7 +255,7 @@
        92.5% is drawn at 33 pt, 18 pt at 92.5% at 17), and reduces the line spacing; indents and spacing given in
        points stay as they are (PowerPoint 2016, TextFittingComparisonWithMSO_3) */
     const fit = tx.fontScale || 1, zoom = opts.scale || 1, scale = fit * zoom;
-    const size = (sz) => (fit < 1 ? Math.max(1, Math.round(sz * fit)) : sz) * zoom;
+    const size = sz => R.textSize(sz, fit) * zoom;
     const space = (sp, fsz) => (sp && sp.pts != null ? sp.pts * zoom : spacing(sp, fsz));
     const lnRed = tx.lnSpcRed || 0;
     const counters = [];
@@ -307,7 +308,13 @@
       if (!text.length) el.classList.add('empty');
       /* runs */
       if (!p.rs.length) {
-        el.appendChild(h('br'));
+        // The caret and the first typed characters use the paragraph mark's
+        // full formatting, including bold and colour, before any run exists.
+        const sp = h('span', { class: 'r' });
+        if (p.end && Object.keys(p.end).length) sp.dataset.r = JSON.stringify(p.end);
+        R.runStyle(sp, firstRun, design, ctx, fsz / (firstRun.sz || 18));
+        sp.appendChild(h('br'));
+        el.appendChild(sp);
       } else {
         for (const r of p.rs) {
           const rp = L.style.run(ps, r);
@@ -364,7 +371,7 @@
       warp we don't know. The text body itself stays under it, hidden, for editing. Drawn again once fonts it waits
       for have loaded. */
   R.warpedText = function (sh, tx, design, ctx) {
-    const fit = tx.fontScale || 1, size = (sz) => (fit < 1 ? Math.max(1, Math.round(sz * fit)) : sz);
+    const size = sz => R.textSize(sz, tx.fontScale || 1);
     /* lines: each paragraph's runs, split where a line break is */
     const lines = [];
     for (const p of tx.ps) {
