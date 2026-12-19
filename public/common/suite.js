@@ -407,6 +407,14 @@
     persistAsked = true;
     navigator.storage.persisted().then((yes) => yes || navigator.storage.persist()).catch(() => {});
   };
+  /* An entry is changed in one step: read and written back in a single transaction. A save, an unsaved version and a
+     picture of the page are written at their own times, and read first and written later, each could put back what
+     another had just replaced (the file as it was before the save). change(entry, or undefined when there is none)
+     returns the entry to store, null to take it off the list, nothing to leave it alone */
+  const update = (key, change) => tx('recent', 'readwrite', (s) => {
+    const read = s.get(key);
+    read.onsuccess = () => { const e = change(read.result); if (e === null) s.delete(key); else if (e) s.put(e); };
+  });
   VO.recent = {
     /** newest first: { key, app, name, size, time, saved (it has a file), file: Blob|null (opened or saved),
      *  thumb: Blob|null, draft: { file: Blob, name, time } | null (unsaved changes) }; a never-saved document has
@@ -434,37 +442,34 @@
     async put(app, name, blob, keepDraft) {
       if (!app || !blob || blob.size > MAX_BYTES) return null;
       const key = app + ':' + name;
-      const old = await VO.recent.get(key);
-      await tx('recent', 'readwrite', (s) => s.put({ key, app, name, size: blob.size, time: Date.now(), file: blob, thumb: old ? old.thumb : null, draft: keepDraft && old ? old.draft || null : null }));
+      await update(key, (old) => ({ key, app, name, size: blob.size, time: Date.now(), file: blob, thumb: old ? old.thumb : null, draft: keepDraft && old ? old.draft || null : null }));
       await prune();
       changed();
       return key;
     },
     /** store the unsaved version of a document */
     async setDraft(key, app, name, draftName, blob, lossState) {
-      const e = (await VO.recent.get(key)) || { key, app, name, size: 0, file: null, thumb: null };
-      if (!e.file) e.name = name;
-      e.draft = { file: blob, name: draftName || name, time: Date.now(), lossState };
-      e.time = e.draft.time;
-      await tx('recent', 'readwrite', (s) => s.put(e));
+      await update(key, (e) => {
+        e = e || { key, app, name, size: 0, file: null, thumb: null };
+        if (!e.file) e.name = name;
+        e.draft = { file: blob, name: draftName || name, time: Date.now(), lossState };
+        e.time = e.draft.time;
+        return e;
+      });
       changed();
       keepData();
     },
     /** throw the unsaved version away; a document that was never saved leaves the list */
     async discardDraft(key) {
       if (native) return call('host_discard_draft', { key });
-      const e = await VO.recent.get(key);
-      if (!e) return;
-      if (!e.file) await tx('recent', 'readwrite', (s) => s.delete(key));
-      else { e.draft = null; await tx('recent', 'readwrite', (s) => s.put(e)); }
-      changed();
+      let had = false;
+      await update(key, (e) => { if (!e) return undefined; had = true; if (!e.file) return null; e.draft = null; return e; });
+      if (had) changed();
     },
     async setThumb(key, thumb) {
-      const e = await VO.recent.get(key);
-      if (!e) return;
-      e.thumb = thumb;
-      await tx('recent', 'readwrite', (s) => s.put(e));
-      changed();
+      let had = false;
+      await update(key, (e) => { if (!e) return undefined; had = true; e.thumb = thumb; return e; });
+      if (had) changed();
     },
     async remove(key) { if (native) return call('host_recent_remove', { key }); await tx('recent', 'readwrite', (s) => s.delete(key)); changed(); },
     async clear() { if (native) return call('host_recent_clear'); await tx('recent', 'readwrite', (s) => s.clear()); changed(); },
@@ -738,7 +743,7 @@
      the last write took); typing on doesn't put it off past that gap */
   const drafts = new WeakMap();   // doc -> { timer, since: its first change not yet written, last: the last write, gap, big }
   const DRAFT_IDLE = 15000, DRAFT_GAP = 120000, DRAFT_PER_MB = 12000;
-  const draftOf = (doc) => { let s = drafts.get(doc); if (!s) drafts.set(doc, (s = { timer: 0, since: null, last: -Infinity, gap: DRAFT_GAP, big: false })); return s; };
+  const draftOf = (doc) => { let s = drafts.get(doc); if (!s) drafts.set(doc, (s = { timer: 0, since: null, last: -Infinity, gap: DRAFT_GAP, big: false, wrote: false })); return s; };
   const bind = (doc, key) => { if (doc) docKeys.set(doc, key); openKeys.add(key); };
   /** the app opened a file (from any source) as doc */
   VO.opened = (file, doc) => {
@@ -751,7 +756,7 @@
   VO.saved = (name, blob, doc) => {
     if (!current) return;
     const old = doc && docKeys.get(doc);
-    if (doc) { const s = draftOf(doc); clearTimeout(s.timer); s.since = null; s.last = Date.now(); }   // a save is a write too
+    if (doc) { const s = draftOf(doc); clearTimeout(s.timer); s.since = null; s.last = Date.now(); s.wrote = false; }   // a save is a write too
     if (doc && current.hooks.isDirty && current.hooks.isDirty(doc)) VO.changed(doc);   // changed while it was saved
     if (native) { thumbLater(); return; }   // the native side cleared the draft as it wrote the file
     VO.recent.put(current.app, name, blob, false).then(async (key) => {
@@ -769,6 +774,13 @@
     if (doc) changes.set(doc, (changes.get(doc) || 0) + 1);
     if (!current || !doc || !current.hooks.snapshot || lite) return;   // the lite edition keeps no unsaved versions
     const s = draftOf(doc), now = Date.now();
+    /* back at what is saved (Undo, Redo): nothing is unsaved, and the unsaved version written since the document
+       was opened or saved holds changes it no longer has (one kept from an earlier session is not this one's to drop) */
+    if (current.hooks.isDirty && !current.hooks.isDirty(doc)) {
+      clearTimeout(s.timer); s.since = null;
+      if (s.wrote) { s.wrote = false; dropDraft(doc); }
+      return;
+    }
     if (s.since === null) s.since = now;
     clearTimeout(s.timer);
     const at = Math.min(Math.max(now + DRAFT_IDLE, s.last + s.gap), s.since + s.gap);
@@ -783,7 +795,10 @@
     let blob = null;
     try { blob = await H.snapshot(doc); } catch (e) { console.warn('autosave:', e); return; }
     if (blob) s.gap = Math.max(DRAFT_GAP, DRAFT_PER_MB * blob.size / 1048576, (performance.now() - t0) * 30);
-    if (!blob || (H.isDirty && !H.isDirty(doc))) return;
+    /* (undone meanwhile, or the user chose not to keep its changes, VO.discard: a closed document may still say
+       it has some, and written now they would come back as a file never saved) */
+    const gone = () => drafts.get(doc) !== s;
+    if (!blob || gone() || (H.isDirty && !H.isDirty(doc))) return;
     const info = H.docInfo(doc);
     if (blob.size > MAX_BYTES) {
       if (!s.big && window.L && L.ui) L.ui.toast(VO.t('“{0}” is over 50 MB, so its changes aren\'t kept for recovery after a crash. Save it to keep them.', info.name), 10000);
@@ -792,13 +807,26 @@
     }
     if (native) {
       try { await setDraft(info, blob); } catch (e) { console.warn('autosave:', e); return; }
+      if (gone()) { call('host_clear_draft').catch(() => {}); return; }   // not kept while it was written
+      s.wrote = true;
+      if (H.isDirty && !H.isDirty(doc)) { s.wrote = false; dropDraft(doc); return; }   // undone while it was written
       thumbLater();
       return;
     }
     let key = docKeys.get(doc);
     if (!key) { key = current.app + ':~' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); bind(doc, key); }
     try { await VO.recent.setDraft(key, current.app, info.name, info.draftName, blob, info.lossState); } catch (e) { console.warn('autosave:', e); return; }
+    /* undone, saved or not kept while it was written: nothing is unsaved (saved under another name or not kept,
+       the document has left this entry, which would stay on the list as a document never saved) */
+    if ((H.isDirty && !H.isDirty(doc)) || docKeys.get(doc) !== key) { if (docKeys.get(doc) === key) s.wrote = false; VO.recent.discardDraft(key).catch(() => {}); return; }
+    s.wrote = true;
     if (!H.current || H.current() === doc) thumbLater(key);
+  }
+  /** the unsaved version kept for doc goes; the document stays bound to its Recent Files entry */
+  function dropDraft(doc) {
+    if (native) { call('host_clear_draft').catch(() => {}); return; }
+    const key = docKeys.get(doc);
+    if (key) VO.recent.discardDraft(key).catch(() => {});
   }
   /** the desktop app: this window's unsaved version, into its Recent Files entry; the body is what it says about
    *  itself (JSON, after its length in 4 bytes) and then its bytes (desktop/src/doc.rs, host_set_draft) */

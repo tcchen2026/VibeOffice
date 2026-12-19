@@ -34,10 +34,8 @@
     E.scroller.append(E.canvas, E.empty);
     container.append(E.rulerH, E.rulerV, E.scroller);
     E.empty.addEventListener('click', () => L.ui.exec('newSlide'));
-    E.scroller.addEventListener('pointerdown', (e) => {
-      if (e.button === 0) pressStart();
-      try { onDown(e); } finally { if (!L.ui.dragging()) pressEnd(true); }
-    });
+    L.ui.pressOn(E.scroller);   // the toolbars that follow the selection wait for the press (E.holdLayout)
+    E.scroller.addEventListener('pointerdown', onDown);
     E.scroller.addEventListener('dblclick', onDbl);
     E.scroller.addEventListener('contextmenu', onContext);
     E.scroller.addEventListener('wheel', (e) => {
@@ -385,24 +383,15 @@
      Only the browser's own text selection inside the text being edited is not one. The editing area holds the
      pointer, so the slide re-rendering under a drag doesn't end it. */
   function slideDrag(e, o) {
-    const then = (fn, end) => (...a) => { try { if (fn) fn(...a); } finally { L.ui.refresh(); end(...a); } };
-    return L.ui.drag(e, { threshold: o.threshold, capture: o.capture || E.scroller, move: o.move, up: then(o.up, (ev, d) => pressEnd(!d.moved)), cancel: then(o.cancel, () => pressEnd(false)) });
+    const then = (fn) => (...a) => { try { if (fn) fn(...a); } finally { L.ui.refresh(); } };
+    return L.ui.drag(e, { threshold: o.threshold, capture: o.capture || E.scroller, move: o.move, up: then(o.up), cancel: then(o.cancel) });
   }
   /* The toolbars that come and go with the selection (Picture, Tables and Borders, …) change the slide area's size, and
      so where the slide is. While a press on the slide is under way, and for a double-click's time after a click, that
-     waits (E.holdLayout), so nothing moves under the pointer: a drag from a table's cell stays on the cells it
-     started on, and a double-click's second press lands where the first did. The press ends with its drag (whichever
-     way it ends) or, when it started none, at once. */
-  let pressing = false, laterTimer = 0, later = null;
-  function pressStart() { pressing = true; clearTimeout(laterTimer); laterTimer = 0; }
-  function pressEnd(clicked) {
-    if (!pressing) return;
-    pressing = false;
-    if (later) { if (clicked) laterTimer = setTimeout(flushLater, 450); else flushLater(); }
-  }
-  function flushLater() { clearTimeout(laterTimer); laterTimer = 0; const fn = later; later = null; if (fn) fn(); }
+     waits (common/ui.js, ui.pressOn), so nothing moves under the pointer: a drag from a table's cell stays on the
+     cells it started on, and a double-click's second press lands where the first did. */
   /** true when fn (a change of the slide area's size) must wait for the press; it then runs when the press is over */
-  E.holdLayout = (fn) => { if (!pressing && !laterTimer) return false; later = fn; return true; };
+  E.holdLayout = (fn) => L.ui.holdLayout(fn);
   /** shapes a drag changes as it goes: put back on cancel; on commit, one undo step for what changed */
   function liveEdit(shapes) {
     const before = shapes.map((s) => [s, L.clone(s)]);
@@ -795,9 +784,10 @@
       threshold: 0,
       capture: e.target,   /* held by the editing area (scaled), the browser would select the cell's text short of the pointer */
       move(ev) {
-        const el = document.elementFromPoint(ev.clientX, ev.clientY);
-        const td = el && el.closest && el.closest('td');
-        if (!td || !td0.closest('table').contains(td)) return;
+        /* (the table's cell at the pointer, also under a toolbar that floats over the slide area) */
+        const table = td0.closest('table');
+        const td = document.elementsFromPoint(ev.clientX, ev.clientY).map((el) => el.closest('td')).find((x) => x && table.contains(x));
+        if (!td) return;
         const r1 = +td.dataset.r, c1 = +td.dataset.c;
         if (r1 === r0 && c1 === c0) { if (E.cellSel) { E.cellSel = null; E.drawOverlay(); } return; }
         E.cellSel = { r0, c0, r1, c1 };

@@ -147,6 +147,28 @@ test('autosave: a draft 15 s after the last change, then at most every 2 minutes
   assert.match(out, /no errors, no external requests/);
 });
 
+test('autosave: Undo back to the saved document drops the unsaved version written meanwhile; Redo has one written again', () => {
+  for (const [app, edit, dirty] of [['quire', `L.ed.typeText('x')`, 'L.D.doc.dirty'], ['ledger', `L.clip.pasteText('7')`, 'L.app.books[L.app.cur].dirty'],
+    ['lectern', `L.ed.commit('Move', () => { L.ed.slide().shapes[0].x += 10; })`, 'L.hist.dirty']]) {
+    const { out, r } = shot(app + '/', [{ wait: 2000 }, { js: `const realTimeout = window.setTimeout;
+      let fire = null;
+      /* a change's draft timer (the long one) is kept, to be fired by hand; Lectern asks for it a moment after the change */
+      window.setTimeout = (f, d, ...a) => (d >= 5000 ? ((fire = f), 0) : realTimeout(f, d, ...a));
+      const told = () => { const c = stubSession.hostCalls.split(' ').map((c) => c.split(':').pop()).filter((c) => /set_draft|clear_draft/.test(c)); stubSession.hostCalls = ''; return c; };
+      const step = async (fn, write) => { fire = null; fn(); ${wait(400)} if (write && fire) { await fire(); ${wait(400)} } return [!!(${dirty}), told(), !!fire]; };
+      stubSession.hostCalls = '';
+      const edited = await step(() => { ${edit}; }, true);
+      const undone = await step(() => L.ui.exec('undo'), false);
+      const redone = await step(() => L.ui.exec('redo'), true);
+      window.setTimeout = realTimeout;
+      return JSON.stringify({ edited, undone, redone });` }], ...stubbed, '--qs', 'new');
+    assert.deepEqual(r.edited, [true, ['host_set_draft'], true], app + ': a change is kept as an unsaved version');
+    assert.deepEqual(r.undone, [false, ['host_clear_draft'], false], app + ': back at the saved document, the unsaved version goes and none is due');
+    assert.deepEqual(r.redone, [true, ['host_set_draft'], true], app + ': the change again, kept again');
+    assert.match(out, /no errors, no external requests/);
+  }
+});
+
 test('desktop: the Mac\'s menu bar runs Open… and Help in the window in front (vo-menu), never behind its dialog', () => {
   const menu = (what) => `window.dispatchEvent(new CustomEvent('vo-menu', { detail: '${what}' })); ${wait(400)}`;
   const asked = `!!stubSession.dialogs`;
@@ -472,5 +494,42 @@ test('web: the host is the browser', () => {
   assert.equal(r.kind, 'web');
   assert.equal(r.platform, 'web');
   assert.equal(r.path, '/');
+  assert.match(out, /no errors, no external requests/);
+});
+
+test('web: a Recent Files entry changes in one step: a save is not put back by an unsaved version, its removal or a page picture written at the same moment', () => {
+  const { out, r } = shot('', [{ js: `const R = VO.recent, blob = (t) => new Blob([t]), text = async (b) => (b ? await b.text() : null);
+    const key = await R.put('quire', 'One step.docx', blob('before'), false);
+    await R.setDraft(key, 'quire', 'One step.docx', '', blob('unsaved'));
+    /* started before the save is in the store, each had read the entry as it was */
+    await Promise.all([R.discardDraft(key), R.put('quire', 'One step.docx', blob('saved'), false), R.setThumb(key, blob('picture'))]);
+    const a = await R.get(key);
+    await Promise.all([R.setDraft(key, 'quire', 'One step.docx', '', blob('unsaved')), R.put('quire', 'One step.docx', blob('saved again'), true)]);
+    const b = await R.get(key);
+    const got = [await text(a.file), await text(a.thumb), !!a.draft, await text(b.file), await text(b.thumb), await text(b.draft && b.draft.file)];
+    await R.remove(key);
+    return JSON.stringify({ got, left: !!(await R.get(key)) });` }]);
+  assert.deepEqual(r.got, ['saved', 'picture', false, 'saved again', 'picture', 'unsaved'], 'the saved file, its picture, and the unsaved version an open keeps');
+  assert.equal(r.left, false, 'the entry made for this test is gone');
+  assert.match(out, /no errors, no external requests/);
+});
+
+test('web: changes the user chose not to keep while their unsaved version was being made do not come back as a file never saved', () => {
+  const { out, r } = shot('', [{ js: `const later = window.setTimeout, sleep = (ms) => new Promise((r) => later(r, ms));
+    window.setTimeout = (fn, ms, ...a) => later(fn, ms > 5000 ? 0 : ms, ...a);   // the unsaved version is due at once
+    const doc = { name: 'Not kept.docx' };
+    let made = 0;
+    /* the closed document still says it has changes, as Quire's and Ledger's do */
+    await VO.attach('quire', { snapshot: async () => { await sleep(300); made++; return new Blob(['changes the user did not keep']); }, isDirty: () => true, docInfo: (d) => ({ name: d.name }) });
+    VO.changed(doc);
+    await sleep(100);
+    VO.discard(doc);   // No in "Do you want to save the changes?"
+    await sleep(900);
+    window.setTimeout = later;
+    const left = (await VO.recent.list()).filter((e) => e.name === doc.name);
+    for (const e of left) await VO.recent.remove(e.key);
+    return JSON.stringify({ made, left: left.length });` }]);
+  assert.equal(r.made, 1, 'setup: the unsaved version was being made when the answer came');
+  assert.equal(r.left, 0, 'nothing of it is in Recent Files');
   assert.match(out, /no errors, no external requests/);
 });

@@ -138,7 +138,9 @@ test('Lectern, check 2: clicks into a placeholder, a text box, a shape and a gro
     t.clean();
   } finally { await t.close(); }
 });
-test('Lectern, check 2: clicks into a table cell and a diagram\'s node put the caret at the character', { todo: 'T1: the slide moves when the Tables or Diagram toolbar comes' }, async () => {
+// (T1: the slide used to move when the Tables or Diagram toolbar came in a row above it, and when the diagram's text
+// pane opened beside it; the toolbars float over the slide area now, and so does the pane)
+test('Lectern, check 2: clicks into a table cell and a diagram\'s node put the caret at the character', async () => {
   const t = await lecternDeck();
   try {
     const r = await lecternClicks(t, ['cell', 'diagram']);

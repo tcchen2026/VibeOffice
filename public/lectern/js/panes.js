@@ -369,6 +369,7 @@
       if (soft) inserted = inserted.replace(/\n/g, '\u2028');
       selection = null; soft = false;
       change(before.slice(0, a) + inserted + before.slice(b));
+      if (window.VO) VO.changed(L.pres);   // (kept for recovery, as a change on a slide is: no slide says so here)
     });
   };
   NP.mount = function (el) {
@@ -388,8 +389,32 @@
     const s = E().slide();
     NP.ed.readOnly = !s || !!s.isMaster;
     const text = L.txt.displayNotes(s && !s.isMaster ? s.notes : '');
+    if (NP.shown && NP.shown.textContent !== text) NP.mark(null);   // another slide, or its notes changed
     if (NP.ed.value !== text) NP.ed.value = text;
   };
+  /* What Find found in the notes, [start, end), shown while the Find dialog has the keyboard. A text box paints its
+     selection only while it has the focus, so a copy of the notes stands in its place with the found text highlighted,
+     as found text is in a slide (textedit.js); the next find, the dialog closed or another slide brings the box back */
+  NP.mark = function (range) {
+    if (!NP.ed) return;
+    const marks = typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function' ? CSS.highlights : null;
+    if (NP.shown) { NP.shown.remove(); NP.shown = null; NP.ed.hidden = false; if (marks) marks.delete('lectern-notes-mark'); }
+    if (!range || !marks) return;
+    const text = document.createTextNode(NP.ed.value);
+    const copy = (NP.shown = h('div', { class: 'notes-in notes-found' }, text));
+    NP.ed.hidden = true;
+    NP.el.appendChild(copy);
+    const r = document.createRange();
+    r.setStart(text, Math.min(range[0], text.length)); r.setEnd(text, Math.min(range[1], text.length));
+    marks.set('lectern-notes-mark', new Highlight(r));
+    const box = r.getBoundingClientRect(), own = copy.getBoundingClientRect();
+    if (box.bottom > own.bottom || box.top < own.top) copy.scrollTop += box.top - own.top - own.height / 3;
+    copy._range = r;
+  };
+  /** where the marked text is on the screen (a client rect), or null */
+  NP.markRect = () => (NP.shown && NP.shown._range ? NP.shown._range.getBoundingClientRect() : null);
+  /** the notes pane takes the keyboard with [start, end) of its text selected */
+  NP.select = function (a, b) { if (!NP.ed) return; NP.ed.focus(); NP.ed.setSelectionRange(a, b); };
 
   /* ================= Slide Sorter ================= */
   const SO = (P.sorter = { zoom: 0.25 });

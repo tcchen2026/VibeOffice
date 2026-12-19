@@ -274,8 +274,13 @@
       const ni = R.bareSectBreak(d, blocks[st.bi + 1], ctx.view) ? st.bi + 2 : st.bi + 1;
       const prevP = pi >= 0 && blocks[pi].t === 'p' ? blocks[pi] : null;
       const nextP = ni < blocks.length && blocks[ni].t === 'p' ? blocks[ni] : null;
+      /* a paragraph that begins with a page break, in Word 2007 and 2010 layout (compat below 15): its space before
+         stands above its text on the new page, not above the break (Word 2013 layout drops it; Word 2016's prints of
+         both, tests/quire/page-breaks.test.mjs) */
+      const lead = p.runs.find((it) => D.ilen(it) > 0);
+      const breakLeads = frame.kind === 'col' && !ctx.inCell && n > 1 && !((d.settings && d.settings.compat) >= 15) && lead.t === 'br' && lead.type === 'page' && !(lead.rPr && lead.rPr.del && LY.opts.markup === 'final');
       /* (spacing collapses across a continuous section break too: the new section's first column follows the text above) */
-      const fctx = Object.assign({}, ctx, { prev: prevP, next: nextP, atTop: frame.empty && frame.natural && o === 0, frameEmpty: frame.empty && !ctx.inCell && !frame.follows, openCmts: LY.openFor(p), fieldStack: LY.openMap ? LY.openMap.get('f' + p.id) : null, firstInCell: st.bi === 0, lastInCell: st.bi === blocks.length - 1, prevTbl: pi >= 0 && blocks[pi].t === 'tbl' });
+      const fctx = Object.assign({}, ctx, { prev: prevP, next: nextP, atTop: frame.empty && frame.natural && o === 0, beforeAt: breakLeads ? 1 : 0, frameEmpty: frame.empty && !ctx.inCell && !frame.follows, openCmts: LY.openFor(p), fieldStack: LY.openMap ? LY.openMap.get('f' + p.id) : null, firstInCell: st.bi === 0, lastInCell: st.bi === blocks.length - 1, prevTbl: pi >= 0 && blocks[pi].t === 'tbl' });
       let frag = R.para(p, o, segEnd, fctx);
       frame.el.appendChild(frag);
       postPara(frag, p, fctx, frame);
@@ -1312,7 +1317,7 @@
     const startPage = (natural) => {
       const noteCarry = carried();
       page = newPage(sections, si, pageIdx, numVal, firstOfSection, ctx);
-      page.start = { block: blocks[st.bi], sub: st.sub, si, numVal, firstOfSection, noteCarry };
+      page.start = { block: blocks[st.bi], sub: st.sub, si, numVal, firstOfSection, noteCarry, natural: !!natural };
       page.notes = d.fn && Object.keys(d.fn).length ? noteArea(page, ctx, noteCarry) : null;
       LY.pages.push(page);
       region = newRegion(page, sections[si].sect, 0);
@@ -1329,7 +1334,8 @@
       return !((type === 'continuous' || (type === 'nextColumn' && region.frames.length > 1)) && Math.abs(b.pgW - a.pgW) < 1 && Math.abs(b.pgH - a.pgH) < 1);
     };
     if (!fromPage) { const sn = sectStartNum(0); if (sn != null) numVal = sn; }
-    startPage(false);
+    /* a page laid out again starts as it did before: what led to it is on the pages kept */
+    startPage(fromPage ? oldPages[fromPage].start.natural : false);
     let guard = 0;
     let resynced = false;
     while (si < sections.length) {
@@ -1394,17 +1400,19 @@
       if (res.stop === 'full' && region.ci + 1 < region.frames.length) { region.ci++; continue; }
       /* new page; try to resync with the previous layout */
       const nextStart = { block: blocks[st.bi], sub: st.sub };
+      /* space before is dropped at the top of a page reached by overflow, by "page break before" or by a manual page
+         break that ended the paragraph before (in every layout mode: Word 2016's prints,
+         tests/quire/page-breaks.test.mjs); Word 2013+ documents (compat 15) drop it wherever the break stood */
+      const natural = res.stop === 'full' || !!res.pbb || (d.settings && d.settings.compat) >= 15 || (res.stop === 'page' && !st.sub);
       if (fromPage && LY.resyncOK) {
-        const old = resyncCandidates.find((op) => op.idx === pageIdx && op.start && op.start.block === nextStart.block && JSON.stringify(op.start.sub) === JSON.stringify(nextStart.sub) && op.start.si === si && op.start.numVal === numVal && JSON.stringify(op.start.noteCarry || null) === JSON.stringify(carried()));
+        const old = resyncCandidates.find((op) => op.idx === pageIdx && op.start && op.start.block === nextStart.block && JSON.stringify(op.start.sub) === JSON.stringify(nextStart.sub) && op.start.si === si && op.start.numVal === numVal && op.start.natural === natural && JSON.stringify(op.start.noteCarry || null) === JSON.stringify(carried()));
         if (old && LY.resyncOK(old, blocks.indexOf(old.start.block))) {
           for (const op of resyncCandidates) { if (op.idx >= old.idx) LY.pages.push(op); else op.el.remove(); }
           resynced = true;
           break;
         }
       }
-      /* space before is dropped at the top of a page reached by overflow or by "page break before";
-         Word 2013+ documents (compat 15) drop it after a manual page break as well */
-      startPage(res.stop === 'full' || !!res.pbb || (d.settings && d.settings.compat) >= 15);
+      startPage(natural);
     }
     if (!resynced) for (const op of resyncCandidates) op.el.remove();
     /* a footnote still going on at the end of the text: its rest on pages of their own */

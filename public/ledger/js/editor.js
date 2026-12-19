@@ -374,16 +374,16 @@
     }
     if (acList && (k === 'ArrowDown' || k === 'ArrowUp' || (k === 'Enter' && acList._sel != null) || k === 'Escape')) { acKey(e); return; }
     const g = G();
-    const moveAfter = (dr, dc) => { const ok = E.commit(); if (ok) { if (dr || dc) { const s = g.sel(); const rg = s.ranges[s.active]; if (s.ranges.length > 1 || rg.r1 !== rg.r2 || rg.c1 !== rg.c2) g.moveInSelection(dr, dc); else g.move(dr, dc); } } };
+    const moveAfter = (dr, dc, key) => { const ok = E.commit(); if (ok && (dr || dc)) g.moveInSelection(dr, dc, key); };
     switch (k) {
       case 'Enter':
         e.preventDefault();
         if (alt) { E.insertText('\n'); E.mode = 'edit'; return; }
         if (ctrl && shift) { E.commit({ array: true }); return; }
         if (ctrl) { E.commit({ fill: true }); return; }
-        { const d = L.app.opts.moveAfterEnter === false ? null : L.app.opts.enterDir || 'down'; const m = d ? { __proto__: null, down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d] : [0, 0]; moveAfter(shift ? -m[0] : m[0], shift ? -m[1] : m[1]); }
+        { const d = L.app.opts.moveAfterEnter === false ? null : L.app.opts.enterDir || 'down'; const m = d ? { __proto__: null, down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d] : [0, 0]; moveAfter(shift ? -m[0] : m[0], shift ? -m[1] : m[1], 'Enter'); }
         return;
-      case 'Tab': e.preventDefault(); moveAfter(0, shift ? -1 : 1); return;
+      case 'Tab': e.preventDefault(); moveAfter(0, shift ? -1 : 1, 'Tab'); return;
       case 'Escape': e.preventDefault(); E.cancel(); return;
       case 'F2': e.preventDefault(); E.mode = E.mode === 'edit' ? 'enter' : 'edit'; L.bus.emit('mode'); return;
       case 'F4': if (/^=/.test(surface.value)) { e.preventDefault(); toggleAbs(); } return;

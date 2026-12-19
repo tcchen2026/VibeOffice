@@ -324,8 +324,15 @@
    * Transactions record cell patches (old/new cell objects) and custom undo/redo closures.
    *   wb.undo.begin('Typing'); ...set cells through U.setCell...; wb.undo.end();
    */
+  /* each state the workbook passes through has a number (rev): a transaction leads from one to a new one, Undo and
+     Redo go back and forth between them, so "is this what was saved?" is a comparison (the app's modified flag).
+     The numbers are kept beside the history, not in its objects: a workbook's own objects stay what its file and
+     its edits make them (the corpus tools compare them between versions of this code) */
+  const states = new WeakMap();   // a history → { now, last: the highest number given }; a transaction → [from, to]
   class Undo {
-    constructor(wb) { this.wb = wb; this.stack = []; this.redoStack = []; this.cur = null; this.depth = 0; this.limit = 100; this.onChange = null; }
+    constructor(wb) { this.wb = wb; this.stack = []; this.redoStack = []; this.cur = null; this.depth = 0; this.limit = 100; this.onChange = null; states.set(this, { now: 0, last: 0 }); }
+    /** the number of the state the workbook is in */
+    get rev() { return states.get(this).now; }
     begin(label) {
       if (this.depth++ === 0) this.cur = { label: label || '', cells: new Map(), ops: [], sheet: this.wb.active };
       return this.cur;
@@ -336,6 +343,9 @@
       const t = this.cur;
       this.cur = null;
       if (!t || (!t.cells.size && !t.ops.length)) return;
+      const st = states.get(this), from = st.now;
+      st.now = ++st.last;
+      states.set(t, [from, st.now]);
       this.stack.push(t);
       if (this.stack.length > this.limit) this.stack.shift();
       this.redoStack = [];
@@ -370,6 +380,7 @@
       /* swap recorded states so the transaction can be replayed the other way */
       const next = { label: t.label, cells: new Map(), ops: t.ops, sheet: t.sheet };
       for (const x of touched) next.cells.set(x.sh.id + ':' + x.r + ':' + x.c, { sh: x.sh, r: x.r, c: x.c, old: x.now });
+      states.set(next, states.get(t));
       return next;
     }
     undo() {
@@ -377,6 +388,7 @@
       if (!t) return null;
       const back = this.apply(t, -1);
       this.redoStack.push(back);
+      states.get(this).now = states.get(t)[0];
       this.wb.touch();
       if (this.onChange) this.onChange(t, 'undo');
       return t;
@@ -386,6 +398,7 @@
       if (!t) return null;
       const fwd = this.apply(t, 1);
       this.stack.push(fwd);
+      states.get(this).now = states.get(t)[1];
       this.wb.touch();
       if (this.onChange) this.onChange(t, 'redo');
       return t;

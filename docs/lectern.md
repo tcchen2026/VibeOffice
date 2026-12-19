@@ -26,6 +26,7 @@ The desktop app fits the whole slide into a centred 1280 × 720 picture on a loc
 | `../common/metafile.js` | WMF/EMF player, so old clip art, logos and pasted Excel/Visio graphics display |
 | `../common/numfmt.js` | Excel number formats (dates, currency, percentages, sections) for chart axes and data labels, including localized `aaa`/`aaaa` weekday names (docs/ledger.md, Formulas and calculation) |
 | `../common/charts.js` | Chart model, the PowerPoint 2003 look for charts made here, datasheet and chart options dialog (17 chart types with `chart-draw.js`) |
+| `../common/chart-write.js` | The chart part written from the chart model, for charts made or edited here (`L.chart.xml`), shared with Quire; `js/pptx-write.js` hands it Lectern's colour, fill and line writers |
 | `../common/chart-read.js`, `../common/chart-draw.js` | Reading and drawing of charts that come from PowerPoint 2007 and later (see *Charts* below), shared with Ledger and Quire; `js/pptx-read.js` hands them Lectern's DrawingML readers and its colours, fills, dashes and theme fonts (`L.chart.paint`) |
 | `../common/ui.js`, `../common/search.js`, `../common/icons.js`, `../common/clipart.js`, `../common/looks.css`, `../common/ui.css` | Menus, command bars, combo boxes, dialogs, color pickers, tooltips, Search commands |
 | `js/ribbon.js`, `../common/ribbon.js` | The Paper 2016 look's ribbon: PowerPoint's tabs and groups over Lectern's commands ([suite.md](suite.md#the-ribbon)) |
@@ -100,8 +101,23 @@ In the Outline, **Enter** on a title inserts a slide without separating the exis
 slides from their text, notes and drawings. Cutting and pasting a slide within the
 same open presentation moves it and keeps links to it. Pasting again makes a copy.
 After you paste an object or insert a picture, the keyboard acts on that object.
+The toolbars that come with the selection (Picture, Tables and Borders, LettersArt, Diagram)
+float over the slide area, as in PowerPoint 2003, so the slide stays where it is when they
+come and go: drag one by its title, and it comes back where it was left
+(docs/suite.md, Toolbars). A drag across a table's cells goes on under one.
+The task pane that comes for a selected picture, table, LettersArt or diagram comes only where it can
+float beside the object: a click on a table or a diagram as wide as the slide brought the pane beside
+the slide, which moved and shrank under the pointer.
 In the Slides pane, **Shift+Up** and **Shift+Down** extend or shrink the selection.
 Pasting several slides selects them together.
+
+With nothing selected on a slide, typing starts its first empty text placeholder, the
+title of a new slide, as in PowerPoint: **Ctrl+M**, the title, **Ctrl+Enter**, the text.
+Ctrl+Enter goes on to the next text placeholder while typing in one too, and after the
+last one makes a new slide, so a deck can be typed without the mouse (in a text box or a
+table cell the key does nothing).
+Ctrl+M in the speaker notes gives the keyboard to the new slide, so the next words are
+its title and its notes stay empty. Insert ▸ Table leaves the caret in the first cell.
 
 ## Text as PowerPoint draws it
 
@@ -153,6 +169,19 @@ PowerPoint's pictures fell by 11% (41 slides closer, 5 further, all SmartArt sav
 
 ## Charts
 
+Insert ▸ Chart opens the datasheet on sample data; the chart arrives on the slide
+with **OK**, as one undo step, and takes an empty content placeholder's place when it
+was started from one. Cancel and Esc leave the slide and its history as they were.
+A chart or a table in a content placeholder (ours, or PowerPoint's `<p:ph idx="1"/>` on
+the graphic frame) is read as being in it, as a picture is, so a change of layout takes
+it to the placeholder's new place, a chart at the placeholder's size, a table at its
+width; until 2026-12-18 the reader dropped the link, the object stayed where it was and
+the new layout put an empty placeholder under it (40 corpus decks have such frames).
+The twelve chart types of the PowerPoint 2003 look are drawn in it. Choosing one of
+the other five (100 % stacked bar and area, bubble, radar, filled radar) moves the new
+chart to the model of charts from files, which draws them, so the slide shows the type
+that is saved.
+
 Paste a rectangular range of tab-separated values into the chart datasheet,
 starting at the active cell. The first row and first column hold labels. A full
 range with a blank top-left corner can include both. Empty numeric cells are
@@ -166,7 +195,7 @@ Charts read from a file are drawn the way PowerPoint draws them:
 * Office's automatic axis scaling (zero kept in view unless the data stay away from it, 5 % head-room, at most ten major units), fixed minimum/maximum/major unit, logarithmic and reversed axes, display units, number formats (dates included), axis titles, crossing points;
 * gap width and overlap, series and point colours (including colours that come from the chart style or a theme override), marker symbols and sizes, line widths and dashes, data labels (value, percentage, category, series name, custom text with fields, values from cells), legends in every position or placed by hand, manual plot-area layout, multi-level category labels, wrapped or turned category labels.
 
-A chart that is not edited in Lectern is saved exactly as it came: its XML, the embedded Excel workbook, the chart style and colour parts and any theme override travel with it, so PowerPoint can still open the data in Excel. Once the datasheet or chart options are changed (double-click the chart), the chart is written from Lectern's model, keeping colours, labels, axis settings and gap width. New charts keep the PowerPoint 2003 look.
+A chart that is not edited in Lectern is saved exactly as it came: its XML, the embedded Excel workbook, the chart style and colour parts and any theme override travel with it, so PowerPoint can still open the data in Excel. Once the datasheet or chart options are changed (double-click the chart), the chart is written from Lectern's model, keeping colours, labels, axis settings, axis titles (as the file had them: text, size, weight, colour, direction; dropped until 2026-12-18, `tests/chart-write.test.mjs`) and gap width. New charts keep the PowerPoint 2003 look.
 
 ## IntelliArt (SmartArt)
 
@@ -183,7 +212,7 @@ IntelliArt is Lectern's name for its diagrams; in the file they are Office Smart
 | Pyramid | Basic Pyramid, Inverted Pyramid, Pyramid List |
  The new diagram takes an empty content placeholder, or the middle of the slide.
 
-* **IntelliArt pane** (opens in the sidebar on insert and whenever a diagram becomes selected, and closes again when the diagram is no longer selected if it opened that way; Text Pane on the Diagram toolbar or IntelliArt Tools ▸ Design): the text, one line per item, with Add Shape, Promote, Demote, Move Up and Move Down above it. Enter adds an item, Tab and Shift+Tab demote and promote it, Alt+Shift+↑/↓ move it, Backspace on an empty line removes it; the diagram follows as you type. Text typed into a shape on the slide goes back to its item too. Below the text: the layouts of the same kind (More Layouts… for the gallery), the colours and the styles, each pictured as it would look on this diagram, then Reset Graphic and Convert to Shapes.
+* **IntelliArt pane** (opens in the sidebar on insert and from its button, Text Pane on the Diagram toolbar or IntelliArt Tools ▸ Design: over the slide area where that covers nothing of the diagram, else beside the slide; and whenever a diagram becomes selected, then only over the slide area, so that no selection moves the slide: where the pane would cover the diagram it stays away, and one that stands beside the slide stays there when the diagram is no longer selected (docs/suite.md, the task pane follows the selected object); with Tools ▸ Options ▸ "Task pane follows the selected object" off it opens on insert and from its button only, beside the slide): the text, one line per item, with Add Shape, Promote, Demote, Move Up and Move Down above it. Enter adds an item, Tab and Shift+Tab demote and promote it, Alt+Shift+↑/↓ move it, Backspace on an empty line removes it; the diagram follows as you type. Text typed into a shape on the slide goes back to its item too. Below the text: the layouts of the same kind (More Layouts… for the gallery), the colours and the styles, each pictured as it would look on this diagram, then Reset Graphic and Convert to Shapes.
 * **Diagram toolbar / IntelliArt Tools:** Add Shape (after, before, above, below), Promote, Demote, Move Up, Move Down, Change Layout (keeps the text), Change Colors, Styles (the same pictured choices as the pane), Reset Graphic, Convert to Shapes. Delete on a shape removes its item.
 * **Colors:** two from the design's theme (Colorful: each item its own accent; and a range from the theme's most vivid accent into a neighbouring hue), then 13 palettes of our own that look the same in every design: ranges from one colour to another item by item (Ocean, Aurora, Lagoon, Midnight, Berry, Sunset, Fire, Amber, Forest, Slate) and a colour per item (Vivid, Jewel, Pastel). They are saved as fixed colours. Accent choices from older files (one accent, its shades, Dark 2) still open and save.
 * **Styles**, in three design languages. *Filled:* Simple Fill, Flat, White Outline, Subtle Effect, Soft Gradient, Moderate Effect, Intense Effect, Lifted, Gloss (flat, soft or rich top-to-bottom gradients, white edges, drop shadows). *Outlined:* Outline, Outline Card (the slide's background inside a coloured edge, text in the item's colour). *Tinted:* Tinted, Tinted Outline (a pale wash of the colour, deep on a dark slide, text in the item's colour). Coloured text is made deeper (or lighter on a dark slide) where it would be faint. Gradients and shadows come from the theme's style matrix, which the themes Lectern writes fill in (`L.model.FMT`), so PowerPoint draws them as Lectern does; a theme from another file keeps its own matrix, which PowerPoint uses for these styles while Lectern draws its own.
@@ -255,7 +284,7 @@ Applying a design keeps the East Asian heading and body fonts from the first tar
 
 The package checker verifies that each listed layout points back to its master. Across 897 masters in 828 readable presentations, one incomplete file listed eleven missing layouts. A separate check of 242 slides on blank layouts found no body text missing its position in the corpus.
 
-F5, Rehearse Timings and opening a slide show start on the first visible slide. If every slide in the show is hidden, F5 includes them all in order, as PowerPoint 2016 does. Shift+F5 starts on the current slide, including a hidden one. Ordering several shapes preserves their stacking order within each group. Find and Replace match across formatting runs, respect whole-word boundaries and skip fields. Replacements and spelling corrections keep the first matched character's formatting and hyperlink.
+F5, Rehearse Timings and opening a slide show start on the first visible slide. If every slide in the show is hidden, F5 includes them all in order, as PowerPoint 2016 does. Shift+F5 starts on the current slide, including a hidden one. In a full-screen show **Esc** puts the pen away, closes a menu or a dialog, or ends the show, at the first press: Chromium leaves the key to the page there (its keyboard lock), and where a browser takes it to leave full screen, leaving full screen stands for the key (with the key left to the page, a show brought out of full screen another way, F11 or the browser's own button, goes on in the window). Ordering several shapes preserves their stacking order within each group. Find and Replace match across formatting runs, respect whole-word boundaries and skip fields. They search the text of placeholders, text boxes, shapes, table cells and IntelliArt (LettersArt too, for Replace All); Replace All changes an IntelliArt's text in its items, so it stays when the diagram is laid out again or saved. After a slide's shapes come its speaker notes, as in PowerPoint (they were skipped until 2026-12-18, so Replace All left the old words in the notes without saying so): what Find finds there is shown marked in the notes pane (a copy of the notes stands in for the text box, which paints a selection only while it has the keyboard), Replace and Replace All change it in the first replaced character's formatting, fields in notes from a file are left alone, and Ctrl+F and Ctrl+H work from the notes pane and the Outline, searching on from the caret in the notes. Chart data is not searched: after Replace All the message says how many charts hold the text, so they can be changed in Edit Chart Data. A term that is not there changes nothing: the presentation stays unmodified and Redo stays. The dialog keeps the keyboard while it is open: Enter is Find Next again and again, the found text shown selected on the slide (the keyboard went to the slide with the first find, so a second Enter replaced the found word with a new line); closing the dialog leaves the found text selected for typing, on the slide also when the dialog was opened from the notes pane. The message that nothing more was found gives the keyboard back to the dialog too (after the last Replace it went to the slide, where the next search was typed into the text). Words selected in the notes are what Replace looks at first, as a selection on a slide is, so Find and then its Replace... button replace the place just found. Replacements and spelling corrections keep the first matched character's formatting and hyperlink.
 
 Speaker notes show Shift+Enter as a new line in the notes pane, Notes Page, Speaker Notes dialog and printed notes. Enter starts a new paragraph. Both kinds survive editing and saving.
 
@@ -575,5 +604,5 @@ counts. Four pages load without console errors. All 15 batch-4 samples passed Po
 * 3-D charts are drawn in a fixed oblique view (no perspective, no lighting); surface charts, trendlines and error bars are not drawn (they are kept in unedited charts).
 * Embedded OLE objects and ActiveX controls import as their preview pictures and are kept on save; a control can be moved, resized or deleted. A copied, rotated, flipped or grouped control, or one whose picture was edited, is saved as its picture, and the save says so.
 * Fonts that aren't installed fall back to metric-compatible ones: Carlito, Caladea and Gelasio (for Calibri, Cambria and Georgia) are served with the site, and Save as Web Page embeds the ones its slides name; Arial, Times New Roman and Courier New use the computer's own copies or the Liberation/Arimo/Tinos/Cousine fonts of the same widths where installed.
-* Tools ▸ Spelling (F7) checks the slides' text with the suite's own English dictionaries (U.S. or U.K., from the presentation's language): text boxes, shapes and table cells, not the notes, a LettersArt's text or fields. As you type, the browser's own checker underlines words (Tools ▸ Options ▸ Spelling and Style).
+* Tools ▸ Spelling (F7) checks the slides' text with the suite's own English dictionaries (U.S. or U.K., from the presentation's language): text boxes, shapes and table cells, then each slide's speaker notes, as PowerPoint goes (a word found there is marked in the notes pane and changed in its own formatting); not a LettersArt's text or fields. A change in the notes, typed, replaced or from Spelling, is kept for recovery as a change on a slide is (it only was once something on a slide changed too). As you type, the browser's own checker underlines words (Tools ▸ Options ▸ Spelling and Style).
 * Tools ▸ AutoCorrect Options: Office's replacement list as you type (the suite's one list, as in Quire and Ledger), with your own entries kept for the next time; Correct TWo INitial CApitals, Capitalize first letter of sentences and smart quotes, each of them on or off.

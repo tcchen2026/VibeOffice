@@ -1,6 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ensureServer, openPage } from '../../tools/ooxml/cdp.mjs';
+import { ROWS } from '../lib/lines.mjs';
 
 let page, stop;
 before(async () => { stop = await ensureServer(); page = await openPage('quire', { persistence: false, automated: true }); });
@@ -337,4 +338,104 @@ test('opening a damaged older paste gives each mark an editable note and a Word-
     return [refs('footnote'), refs('endnote'), Object.values(doc.fn).map(st => st.blocks[0].runs.at(-1).text), warnings.some(w => /footnote/i.test(w))];
   });
   assert.deepEqual(result, [['2','3'], ['2','3'], ['fn body','fn body'], true]);
+});
+
+test('a page break ends its paragraph: a heading applied after it leaves the text before it alone', async () => {
+  const body = () => L.D.doc.main.blocks.map(b => [b.pPr?.style || '', b.runs.map(r => r.text ?? r.t + ':' + r.type).join('|')]);
+  const split = await run(`async () => {
+    const { D, ed: E } = L, d = D.newDoc();
+    d.main.blocks = [D.para([D.text('NoteNext')]), D.para([D.text('Tail')])]; L.app.loadDoc(d, 'Break');
+    E.setSel(D.pos(d.main.blocks[0], 4)); E.enter('page');
+    await new Promise(r => setTimeout(r, 500));
+    return [(${body})(), D.doc.main.blocks.indexOf(E.sel.f.p), E.sel.f.o];
+  }`);
+  assert.deepEqual(split, [[['', 'Note|br:page'], ['', 'Next'], ['', 'Tail']], 1, 0], 'the caret starts the new paragraph');
+  // On the page: the text after the break is the first line of page 2, where the note is on page 1.
+  const { pages } = await page.evaluate(ROWS);
+  assert.deepEqual(pages.map(rows => rows.map(r => r[4])), [['Note'], ['Next', 'Tail']]);
+  assert.ok(Math.abs(pages[1][0][2] - pages[0][0][2]) < 1, `no empty line at the top of page 2 (${pages[0][0][2]} and ${pages[1][0][2]} pt)`);
+  const styled = await run(`() => { L.ui.exec('styleH1'); return (${body})(); }`);
+  assert.deepEqual(styled, [['', 'Note|br:page'], ['Heading1', 'Next'], ['', 'Tail']]);
+  const undone = await run(`() => { L.ui.exec('undo'); L.ui.exec('undo'); return (${body})(); }`);
+  assert.deepEqual(undone, [['', 'NoteNext'], ['', 'Tail']]);
+});
+
+test('a paragraph that leaves its list says nothing about numbering, unless its style numbers by itself', async () => {
+  const result = await run(async () => {
+    const { D, ed: E } = L, d = D.newDoc();
+    d.main.blocks = [D.para([D.text('One')]), D.para([D.text('Two')]), D.para([D.text('Styled')], { style: 'ListBullet' })];
+    L.app.loadDoc(d, 'List');
+    const state = (p) => [!!L.lists.info(p), 'num' in p.pPr ? p.pPr.num.id : null];
+    E.setSel(D.pos(d.main.blocks[0], 3));
+    L.lists.toggle('bullet');
+    E.enter();
+    const item = E.sel.f.p, listed = state(item);
+    E.enter();                       // Enter on the empty item ends the list
+    const ended = [E.sel.f.p === item, ...state(item)];
+    E.typeText('after'); E.enter();  // and the paragraphs typed after it are plain ones too
+    const next = state(E.sel.f.p);
+    E.setSel(D.pos(d.main.blocks[0], 0)); E.backspace();   // Backspace before the first item takes its bullet
+    const first = state(d.main.blocks[0]);
+    const styled = d.main.blocks.find((b) => b.pPr.style === 'ListBullet');
+    const before = state(styled);
+    E.setSel(D.pos(styled, 0)); E.backspace();              // in a style that numbers: "no list" has to be said
+    const saved = await L.opc.open(new Uint8Array(await (await L.docx.write(d)).arrayBuffer()));
+    const none = Array.from(saved.xml('word/document.xml').getElementsByTagNameNS(L.opc.NS.w, 'numId')).filter((n) => n.getAttributeNS(L.opc.NS.w, 'val') === '0').length;
+    return { listed, ended, next, first, before, after: state(styled), none };
+  });
+  assert.deepEqual(result.listed, [true, result.listed[1]], 'setup: Enter in a bulleted paragraph makes the next item');
+  assert.deepEqual([result.ended, result.next, result.first], [[true, false, null], [false, null], [false, null]], 'out of the list: no numbering of its own, nor on what is typed after it');
+  assert.deepEqual([result.before, result.after], [[true, null], [false, '0']], 'a List Bullet paragraph is told "no list"');
+  assert.equal(result.none, 1, 'and only that one is written with it');
+});
+
+test('Insert Chart arrives with OK as one step, and the datasheet changes a chart, also one that came from a file', async () => {
+  const result = await run(async () => {
+    const { D, ed: E } = L, d = D.newDoc();
+    d.main.blocks = [D.para([D.text('Report')])]; L.app.loadDoc(d, 'Charts');
+    E.setSel(D.pos(d.main.blocks[0], 6));
+    const press = label => [...[...document.querySelectorAll('.dlg')].at(-1).querySelectorAll('button')].find(b => b.textContent === label).click();
+    const set = (selector, value) => { const el = document.querySelector(selector); el.value = value; el.dispatchEvent(new Event('input')); };
+    const chart = () => D.doc.main.blocks[0].runs.find(r => r.t === 'chart');
+    const state = () => [D.doc.main.blocks[0].runs.length, D.histState().undo.length, !!D.doc.dirty];
+    const tick = ms => new Promise(r => setTimeout(r, ms));
+    L.app.insertChart(); press('Cancel');
+    const cancelled = state();
+    L.app.insertChart(); set('#chart-title', 'Sales'); press('OK');
+    const inserted = [state(), chart().chart.title];
+    await tick(120);   // the new chart is selected
+    L.app.editChart(); set('#chart-title', 'Sales 2026'); set('.datasheet td input', '55'); press('OK');
+    const edited = [state(), chart().chart.title, chart().chart.series[0].vals[0]];
+    // Saved and opened again, the chart is one from a file: a change writes it from the model.
+    const reopen = async () => (await L.docx.read(new Uint8Array(await (await L.docx.write(D.doc, {})).arrayBuffer()))).doc;
+    L.app.loadDoc(await reopen(), 'Charts again'); await tick(500);
+    const fromFile = [!!chart().src, chart().chart.title];
+    L.app.selectItemAt(D.doc.main.blocks[0], 6); L.app.editChart(); set('#chart-title', 'Third'); press('OK');
+    const saved = (await reopen()).main.blocks[0].runs.find(r => r.t === 'chart').chart;
+    return { cancelled, inserted, edited, fromFile, rewritten: [!!chart().dirtyChart, saved.title, saved.series[0].vals[0], saved.kind] };
+  });
+  assert.deepEqual(result.cancelled, [1, 0, false], 'Cancel leaves the document and its history alone');
+  assert.deepEqual(result.inserted, [[2, 1, true], 'Sales']);
+  assert.deepEqual(result.edited, [[2, 2, true], 'Sales 2026', 55]);
+  assert.deepEqual(result.fromFile, [true, 'Sales 2026']);
+  assert.deepEqual(result.rewritten, [true, 'Third', 55, 'col']);
+});
+
+test('Undo and Redo back at the saved document leave nothing to save, also when typing went on while it was written', async () => {
+  const result = await run(async () => {
+    const { D, ed: E } = L, d = D.newDoc();
+    d.main.blocks = [D.para([D.text('Report')])]; L.app.loadDoc(d, 'Flag', { saved: true });
+    E.setSel(D.pos(d.main.blocks[0], 6));
+    const save = L.saveFile, flags = [], step = fn => { fn(); flags.push(!!D.doc.dirty); }, undo = () => L.ui.exec('undo'), redo = () => L.ui.exec('redo');
+    try {
+      L.saveFile = async () => 'saved';
+      step(() => E.typeText('a')); step(undo); step(redo);
+      await L.app.exportAs('docx', 'Flag'); step(() => {});
+      step(() => E.typeText('b')); step(undo); step(undo); step(redo); redo();
+      L.saveFile = async () => { E.typeText('c'); return 'saved'; };
+      await L.app.exportAs('docx', 'Flag'); step(() => {}); step(undo);
+      return [flags, L.D.ptext(D.doc.main.blocks[0])];
+    } finally { L.saveFile = save; }
+  });
+  assert.deepEqual(result, [[true, false, true, false, true, false, true, false, true, false], 'Reportab']);
 });

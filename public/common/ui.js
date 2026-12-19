@@ -450,6 +450,116 @@
     });
     window.addEventListener('resize', close);
   }
+  /* ---------- floating toolbars ----------
+     The toolbars that come and go with the selection (Picture, Chart, Tables and Borders, Header and Footer…) float
+     over the document, as they do in Office 2003. In a row of their own above the document, each coming and going
+     moved the document under the pointer, and the next click landed a row off.
+       ui.floatToolbars(area, o) → { add(id, toolbar), sync() }
+     area: the document's box (the page area, the slide area, the cells); the toolbars live in a layer over it, a
+       child of its parent, or of o.host where the parent takes the document's presses itself (a sheet's grid);
+     o.pos(id) → { x, y } or nothing: where the user left the toolbar, from the area's top left; o.moved(id, pos)
+       keeps that; o.closed(id): its close button was pressed; o.top: how far down the first one stands (under
+       the column headings of a sheet), a number or a function that gives it; o.about() → the client rect of what
+       is selected, or nothing.
+     add wraps a toolbar in its floating window (a title to drag it by, a close button). The app shows and hides the
+     toolbar as before, by its `hidden`, and calls sync(): the window follows. A toolbar the user never moved stands
+     at the area's top right (left of a task pane that floats over the area for the same selection), one that comes
+     while another shows below that; where that would cover what it has come for, it stands below that object. It
+     finds its place as it comes and keeps it while it shows and the area keeps its size. */
+  ui.floatToolbars = function (area, o) {
+    const layer = h('div', { class: 'floatbars' });
+    (o.host || area.parentNode).appendChild(layer);
+    /* the wheel over a toolbar is for the document under it (its own handling, a zoom with Ctrl, else it scrolls) */
+    layer.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const same = new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: e.clientX, clientY: e.clientY, deltaX: e.deltaX, deltaY: e.deltaY, deltaMode: e.deltaMode, ctrlKey: e.ctrlKey, shiftKey: e.shiftKey, altKey: e.altKey, metaKey: e.metaKey });
+      if (area.dispatchEvent(same)) { const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? area.clientHeight : 1; area.scrollBy(e.deltaX * k, e.deltaY * k); }
+    }, { passive: false });
+    const bars = [];   // { id, tb, el, at: the place it found when it came (not one the user gave it) }
+    const place = (again) => {
+      const W = layer.clientWidth, H = layer.clientHeight, box = layer.getBoundingClientRect();
+      if (!W || !H) return;   // nowhere to stand (the ribbon look, a view without the area): placed once there is
+      const pane = document.querySelector('.taskpane.over:not([hidden])');   // (in view: Quire's Full Screen shows none)
+      const free = pane && pane.getClientRects().length ? Math.min(W, Math.max(0, pane.getBoundingClientRect().left - box.left)) : W;
+      const obj = o.about && o.about();
+      const r = obj && { l: obj.left - box.left - 6, t: obj.top - box.top - 6, r: obj.right - box.left + 6, b: obj.bottom - box.top + 6 };
+      const shown = bars.filter((b) => !b.el.hidden).map((b) => {
+        b.el.style.maxWidth = Math.max(60, W) + 'px';   // in a narrow area its buttons wrap
+        b.el.style.left = '0';   // (measured where the layer's edge doesn't squeeze it)
+        return { b, w: b.el.offsetWidth, hh: b.el.offsetHeight, kept: o.pos && o.pos(b.id) };
+      });
+      /* the ones that have their place stay; one that comes takes the first place clear of them, from the top */
+      const box0 = (at, s) => ({ x: Math.max(0, Math.min(at.x, W - s.w)), y: Math.max(0, Math.min(at.y, H - s.hh)), w: s.w, hh: s.hh });
+      const taken = shown.filter((s) => s.kept || (!again && s.b.at)).map((s) => box0(s.kept || s.b.at, s));
+      const clear = (x, y, s) => {
+        for (let i = 0; i < taken.length; i++) { const t = taken[i]; if (x < t.x + t.w && x + s.w > t.x && y < t.y + t.hh + 4 && y + s.hh + 4 > t.y) { y = t.y + t.hh + 4; i = -1; } }
+        return y;
+      };
+      for (const s of shown) {
+        if (!s.kept && (again || !s.b.at)) {
+          let x = Math.max(0, free - s.w - 12), y = clear(x, (typeof o.top === 'function' ? o.top() : o.top) || 4, s);
+          /* over what it has come for: below that, as far right as it is, if there is room */
+          if (r && x < r.r && x + s.w > r.l && y < r.b && y + s.hh > r.t) {
+            const x2 = Math.max(0, Math.min(r.r - 6 - s.w, free - s.w)), y2 = clear(x2, r.b, s);
+            if (y2 + s.hh <= H) { x = x2; y = y2; }
+          }
+          s.b.at = { x, y };
+          taken.push(box0(s.b.at, s));
+        }
+        const at = box0(s.kept || s.b.at, s);
+        s.b.el.style.left = at.x + 'px';
+        s.b.el.style.top = at.y + 'px';
+      }
+    };
+    /* the layer lies over the area's box, wherever in the page it hangs */
+    const fit = (again) => {
+      const p = layer.offsetParent;   // none while it isn't shown
+      if (p) {
+        const a = area.getBoundingClientRect(), b = p.getBoundingClientRect();
+        layer.style.left = a.left + area.clientLeft - b.left - p.clientLeft + p.scrollLeft + 'px';
+        layer.style.top = a.top + area.clientTop - b.top - p.clientTop + p.scrollTop + 'px';
+        layer.style.width = area.clientWidth + 'px'; layer.style.height = area.clientHeight + 'px';
+      }
+      place(again);
+    };
+    /* (the area resized or shown again, or a look that shows them again: the toolbars the user never placed find
+       their place anew) */
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => fit(true)).observe(area);
+    L.onLook(() => fit(true));
+    /* (the task pane coming to float over the area, or going: they make room) */
+    const side = document.querySelector('.taskpane');
+    if (side) new MutationObserver(() => place(true)).observe(side, { attributes: true, attributeFilter: ['class', 'hidden'] });
+    return {
+      add(id, tb) {
+        const close = h('button', { type: 'button', tabindex: '-1', 'aria-label': 'Close', 'data-tip': 'Close', html: '<span aria-hidden="true">×</span>' });
+        const title = h('div', { class: 'fb-title' }, h('span', { translate: 'no', text: tb.getAttribute('aria-label') }), close);
+        const el = h('div', { class: 'floatbar', hidden: true }, title, h('div', { class: 'fb-body' }, tb));
+        const b = { id, tb, el, at: null };
+        close.addEventListener('click', () => o.closed && o.closed(id));
+        title.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          const x0 = el.offsetLeft, y0 = el.offsetTop;
+          ui.drag(e, {
+            capture: title, cursor: 'move',
+            move: (ev, d) => {
+              el.style.left = L.clamp(x0 + d.dx, 0, Math.max(0, layer.clientWidth - el.offsetWidth)) + 'px';
+              el.style.top = L.clamp(y0 + d.dy, 0, Math.max(0, layer.clientHeight - el.offsetHeight)) + 'px';
+            },
+            up: (ev, d) => { if (d.moved && o.moved) o.moved(id, { x: el.offsetLeft, y: el.offsetTop }); },
+            cancel: () => { el.style.left = x0 + 'px'; el.style.top = y0 + 'px'; },
+          });
+        });
+        bars.push(b);
+        layer.appendChild(el);
+        return el;
+      },
+      sync() {
+        let changed = false;
+        for (const b of bars) if (b.el.hidden !== b.tb.hidden) { b.el.hidden = b.tb.hidden; b.at = null; changed = true; }
+        if (changed) fit();
+      },
+    };
+  };
   /** the Undo or Redo drop-down: labels are the steps, newest first; choosing one undoes (or redoes) it and every step
    * after it, as in Office */
   ui.historyMenu = function (r, kind, labels) {
@@ -597,6 +707,10 @@
     }
   }
   ui.dialogOpen = () => dlgStack.length > 0;
+  /* Enter on a drop-down presses the dialog's default button, as in Office, unless its list is open: then the key picks
+     from the list (Chromium gives an open list the key itself; a browser that can't say whether the list is open
+     leaves Enter to it) */
+  const listOpen = (select) => { try { return select.matches(':open'); } catch (e) { return true; } };
   /**
    * opts: {title, body, width, buttons:[{label, primary, cancel, onClick(close, button)→false to keep open}], onClose, help}
    */
@@ -652,7 +766,7 @@
     } else dlgStack.push(entry);
     entry.keys = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); const ci = (opts.buttons || []).findIndex((b) => b.cancel || /^cancel$|^close$/i.test(plainAmp(b.label))); if (ci >= 0) btns[ci].click(); else close(null); return true; }
-      if (e.key === 'Enter' && !e.shiftKey && !(e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON' || e.target.isContentEditable || e.target.tagName === 'SELECT'))) {
+      if (e.key === 'Enter' && !e.shiftKey && !(e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'BUTTON' || e.target.isContentEditable || (e.target.tagName === 'SELECT' && listOpen(e.target))))) {
         const pi = (opts.buttons || []).findIndex((b) => b.primary);
         if (pi >= 0) { e.preventDefault(); btns[pi].click(); return true; }
       }
@@ -669,9 +783,14 @@
     function close(i) {
       const k = dlgStack.indexOf(entry);
       if (k >= 0) dlgStack.splice(k, 1);
+      /* a button that started typing in the document (Insert Table: the caret is in the first cell) leaves the keyboard
+         there: given back to what had it before the dialog, the first words typed went nowhere */
+      const now = document.activeElement;
+      const typing = !!now && now.isContentEditable && !overlay.contains(now) && ui.hooks.ownsText(now);
       overlay.remove();
       if (opts.onClose) opts.onClose(i);
       result(i);
+      if (typing) return;
       /* the keyboard goes back to what had it: a box, a pane's list, the dialog under this one, the grid, text being
          edited with the selection it had (the page's own moved into the dialog); the document's own text the app gives
          back itself, with its selection (ui.hooks.ownsText); nothing (<body>, a menu gone) goes to the document */
@@ -682,7 +801,9 @@
       } else ui.hooks.refocus();
     }
     setTimeout(() => {
-      const first = opts.focus ? (typeof opts.focus === 'string' ? L.$(opts.focus, dlg) : opts.focus) : L.$('input:not([type=checkbox]):not([type=radio]),select,textarea', body) || btns.find((b, i) => opts.buttons && opts.buttons[i] && opts.buttons[i].primary) || btns[0];
+      /* the first box that can take the keyboard: one on a tab that isn't shown can't, and the keyboard stayed with
+         the button that opened the dialog, which Enter then pressed again (Print, Options...) */
+      const first = opts.focus ? (typeof opts.focus === 'string' ? L.$(opts.focus, dlg) : opts.focus) : L.$$('input:not([type=checkbox]):not([type=radio]),select,textarea', body).find((x) => !x.disabled && x.offsetParent !== null) || btns.find((b, i) => opts.buttons && opts.buttons[i] && opts.buttons[i].primary) || btns[0];
       if (first) { first.focus(); if (first.select && first.tagName === 'INPUT') first.select(); }
     }, 0);
     if (opts.onOpen) opts.onOpen(dlg);
@@ -1367,6 +1488,44 @@
     swallow.seen.add(type);
     if (swallow.seen.has('mouseup') && swallow.seen.has(swallow.button === 2 ? 'contextmenu' : 'auxclick')) swallow = null;
   }, true);
+
+  /* ---------- nothing moves under a press ----------
+     The toolbars that come and go with the selection (Picture, Chart, List, Tables and Borders, …) change the document
+     area's size, and so where the document is. ui.pressOn(el) names that area: while a press of the main button that
+     began on it is under way, and for a double-click's time after a click, such a change waits (ui.holdLayout), so
+     nothing moves under the pointer: the press takes what it was made on (a click on a cell that deselected a chart
+     took the cell under where the sheet moved to), a drag stays on what it started on, and a double-click's second
+     press lands where the first did. */
+  let pressEnd = null, steadyTimer = 0;
+  const waiting = new Set();
+  const settle = () => { clearTimeout(steadyTimer); steadyTimer = 0; const fns = [...waiting]; waiting.clear(); for (const fn of fns) fn(); };
+  ui.pressOn = function (el) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      if (pressEnd) pressEnd(true);   // a press whose release never came
+      clearTimeout(steadyTimer); steadyTimer = 0;
+      const id = e.pointerId, x = e.clientX, y = e.clientY;
+      let moved = false;
+      const on = (type, fn, capture) => { window.addEventListener(type, fn, capture); return () => window.removeEventListener(type, fn, capture); };
+      const end = (quiet) => {
+        offs.forEach((off) => off());
+        pressEnd = null;
+        if (quiet === true) return;
+        /* after a drag at once, but not before the release has done its own work (the drop, the click): what waited
+           would move the document under it */
+        steadyTimer = setTimeout(settle, moved ? 0 : 450);
+      };
+      const offs = [
+        on('pointermove', (ev) => { if (ev.pointerId !== id) return; if (!(ev.buttons & 1)) end(); else if (Math.hypot(ev.clientX - x, ev.clientY - y) >= 4) moved = true; }, true),
+        on('pointerup', (ev) => { if (ev.pointerId === id && ev.button === 0) end(); }, true),
+        on('pointercancel', (ev) => { if (ev.pointerId === id) end(); }, true),
+        on('blur', () => end()),
+      ];
+      pressEnd = end;
+    }, true);
+  };
+  /** true when fn (a change of the document area's size) must wait for the press; it then runs when the press is over */
+  ui.holdLayout = (fn) => { if (!pressEnd && !steadyTimer) return false; waiting.add(fn); return true; };
 
   /* ---------- status bar & misc ---------- */
   /** a short notice at the bottom; action: { label, run } adds a button to it (e.g. Browse) */

@@ -116,6 +116,10 @@ The helper starts the static server, and a headless Chromium (profile `tmp/chrom
 nothing listens on CDP 127.0.0.1:9222. One file at a time (`--test-concurrency=1`): some tests move the focus to
 another tab and back. Two runs at once each need a Chromium of their own: `CDP=http://127.0.0.1:9223` starts one there
 (profile `tmp/chromium-profile-9223`), so neither takes the other's focus.
+Each tab behaves as the one in front (`Emulation.setFocusEmulationEnabled`): the apps end a drag when their page
+loses the focus or is hidden, which a tab opened elsewhere does to it. A Node test outside `tests/ui/` that sends
+real mouse events to its page (`tools/ooxml/cdp.mjs`) turns it on too: those files run side by side, and the tab
+one of them opened in the middle of another's drag was what failed `tests/lectern/tables.test.mjs` now and then.
 
 - `drag.test.mjs`: `ui.drag` itself, on a pad in each app's page: a click and a wobble move nothing, Esc, Ctrl+Z, a
   second button, a release the page never saw, a release in another tab and `ui.dragCancel()` cancel, and the key, the
@@ -371,6 +375,19 @@ Windows cross-build. The opt-in `python3 tests/win_test_server/live.py --out tmp
 uses local public-corpus files, historical confirmed repair cases, password and timeout controls on the VM.
 The VM was checked on 2026-11-02 with Office build `16.0.4266.1003`. Before replacing its executable, wait for
 an idle queue and stop the task `VibeOffice Office 2016 Test API`; run `install.ps1` again after copying.
+
+### Office 2016 VM: asking Office what it does
+
+Where the question is what Office does with some input, not whether it opens a file, `tools/office-probe/` asks
+it over COM. `run.ps1` runs a PowerShell script in the signed-in user's desktop, as a scheduled task of that user
+that is removed when it ends (Office's COM objects refuse to work from an ssh session), and prints what the script
+wrote. `node tools/office-probe/chart-range.mjs` is the one probe so far: it has Excel read every range of
+`tests/ledger/chart-range.cases.js` into a chart (`Chart.SetSourceData`, a workbook for each case, the cells entered
+as typed) and says where Excel's PlotBy and SERIES formulas differ from that file, which is what Ledger's Chart
+Wizard is tested against (2026-12-18, Excel 16.0 build 4266: 82 of 82 as the file says). A probe leaves Office
+closed and removes its files from `C:\vo`; run it while the test API's queue is idle, since a running Office makes
+the API answer `busy`. In PowerShell a negative number passed to a function is text unless it stands in parentheses,
+and a COM property set once with text refuses numbers afterwards: write `(-4169)`.
 
 ### Corpus drivers
 

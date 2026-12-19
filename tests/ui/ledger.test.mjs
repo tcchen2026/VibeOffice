@@ -669,3 +669,132 @@ test('Save As ▸ Tools opens its menu under the button, above the dialog', asyn
     u.clean();
   } finally { await u.close(); }
 });
+
+test('Undo and Redo back at the saved workbook leave nothing to save; one step past it there is', async () => {
+  const u = await ledger();
+  try {
+    await u.evaluate(`(() => { L.app.addBook(L.app.blankWorkbook(), 'Hours.xlsx'); window.saves = 0; L.saveFile = async () => { saves++; return 'saved'; }; })()`);
+    const changed = () => u.evaluate('L.app.books[L.app.cur].dirty');
+    await enter(u, 'A1', '1');
+    assert.equal(await changed(), true);
+    await u.key('z', { ctrl: true });
+    assert.equal(await changed(), false, 'Undo back to the workbook as it was opened');
+    await u.key('y', { ctrl: true });
+    assert.equal(await changed(), true);
+    await u.key('s', { ctrl: true });
+    for (let i = 0; i < 40 && await u.evaluate('saves') < 1; i++) await pause(50);
+    assert.equal(await changed(), false, 'setup: saved');
+    await enter(u, 'A2', '2');
+    await u.key('z', { ctrl: true });
+    assert.equal(await changed(), false, 'Undo back to what was saved');
+    await u.key('z', { ctrl: true });
+    assert.equal(await changed(), true, 'Undo past the save: the file holds the entry the sheet no longer has');
+    await u.key('y', { ctrl: true });
+    assert.equal(await changed(), false, 'Redo back to what was saved');
+    await u.key('y', { ctrl: true });
+    assert.equal(await changed(), true);
+    assert.equal(await text(u, 'A2'), '2');
+    /* a password to open is a change that Undo does not take back */
+    await u.key('s', { ctrl: true });
+    for (let i = 0; i < 40 && await u.evaluate('saves') < 2; i++) await pause(50);
+    assert.equal(await changed(), false, 'setup: saved again');
+    await u.evaluate(`void L.dlg.options('Security')`); await pause(300);
+    assert.equal(await u.evaluate('document.activeElement.type'), 'password', 'Options opened on its Security tab: the password box has the keyboard');
+    await u.type('pw'); await u.key('Enter'); await pause(200);
+    assert.deepEqual(await u.evaluate('[L.app.books[L.app.cur].password, L.app.books[L.app.cur].dirty]'), ['pw', true], 'the password is something to save');
+    await enter(u, 'A3', '3');
+    await u.key('z', { ctrl: true });
+    assert.equal(await changed(), true, 'Undo back to the saved cells: the password is still to be saved');
+    u.clean();
+  } finally { await u.close(); }
+});
+
+test('Tab along a row, then Enter: the next row starts in the column where the tabbing began', async () => {
+  const u = await ledger();
+  try {
+    await u.click(await pt(u, 'B2'));
+    for (const row of [['Rent', '1200', '1250'], ['Food', '410', '388']]) {
+      for (let i = 0; i < row.length; i++) { await u.type(row[i]); await u.key(i < row.length - 1 ? 'Tab' : 'Enter'); }
+    }
+    const at = async () => (await selection(u)).active;
+    assert.equal(await at(), 'B4', 'a table typed row by row keeps its shape');
+    assert.deepEqual([await text(u, 'B2'), await text(u, 'C2'), await text(u, 'D2'), await text(u, 'B3'), await text(u, 'D3')], ['Rent', '1200', '1250', 'Food', '388']);
+    await u.key('Tab'); await u.key('Tab'); await u.key('Tab', { shift: true }); await u.key('Enter');
+    assert.equal(await at(), 'B5', 'without typing too, and back and forth along the row');
+    await u.key('Tab'); await u.key('ArrowRight'); await u.key('Enter');
+    assert.equal(await at(), 'D6', 'an arrow key ends the run: Enter goes straight down');
+    await u.key('Tab'); await u.key('ArrowDown'); await u.key('ArrowUp'); await u.key('Enter');
+    assert.equal(await at(), 'E7', 'also when the arrows come back to the cell the Tab had reached');
+    await u.key('Tab'); await u.click(await pt(u, 'F2')); await u.key('Enter');
+    assert.equal(await at(), 'F3', 'so does a click');
+    await u.key('Tab'); await u.key('Enter', { shift: true });
+    assert.equal(await at(), 'G2', 'Shift+Enter goes up where it is');
+    await u.drag(await pt(u, 'B8'), await pt(u, 'C9'), 6);
+    for (const s of ['1', '2', '3']) { await u.type(s); await u.key('Tab'); }
+    await u.key('Enter');
+    assert.equal(await at(), 'B8', 'in a selected range Tab and Enter go round it as before');
+    await u.click(await pt(u, 'C3')); await u.key('Tab');
+    await u.click(await tab(u, 'Sheet2'));
+    await u.type('5'); await u.key('Enter');
+    assert.deepEqual([await sheetShown(u), await at()], ['Sheet2', 'A2'], 'another sheet has no part in the run: Enter goes straight down there');
+    u.clean();
+  } finally { await u.close(); }
+});
+
+test('A click on a cell while a chart is selected takes that cell, a double-click edits it: the Chart toolbar waits for the press', async () => {
+  const u = await ledger();
+  try {
+    for (const [ref, s] of [['A1', 'Item'], ['B1', 'Sales'], ['A2', 'Pens'], ['B2', '10'], ['A3', 'Paper'], ['B3', '30'], ['A9', 'Note']]) await enter(u, ref, s);
+    const bars = () => u.evaluate(`[...document.querySelectorAll('.toolbar')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.id).join(' ')`);
+    await u.click(await pt(u, 'A2'));
+    await u.menu('Insert', 'Chart'); await pause(400);
+    await u.key('Enter'); await pause(700);   // Finish; the chart is selected, and its toolbar has come
+    assert.ok((await shape(u)).selected, 'the new chart is selected');
+    assert.match(await bars(), /tb-chart/, 'the Chart toolbar is shown with it');
+    /* it floats over the sheet: a press on it is one on the toolbar, not on the cell under it */
+    const at = await selection(u);
+    await u.click(await u.el('.floatbar #tb-chart button')); await pause(300);
+    assert.deepEqual([await u.evaluate(`document.querySelectorAll('.menu .ctype-b').length > 3`), (await shape(u)).selected, await selection(u)], [true, true, at], 'Chart Type on the floating toolbar opens its list; the chart stays selected and no cell is taken');
+    await u.esc();
+    await u.click(await pt(u, 'A8'));
+    assert.deepEqual(await selection(u), { ranges: 'A8', active: 'A8' }, 'the click takes the cell it was made on');
+    await pause(600);
+    assert.doesNotMatch(await bars(), /tb-chart/, 'the toolbar has gone, after the click');
+    assert.deepEqual(await selection(u), { ranges: 'A8', active: 'A8' });
+    /* the chart selected again: a press with a little movement selects no second cell, a double-click edits the cell under it */
+    await u.click(await shape(u)); await pause(700);
+    assert.match(await bars(), /tb-chart/);
+    const p = await pt(u, 'A6');
+    await u.press(p); await u.move({ x: p.x + 2, y: p.y + 1 }); await u.release({ x: p.x + 2, y: p.y + 1 });
+    assert.deepEqual(await selection(u), { ranges: 'A6', active: 'A6' }, 'the sheet does not move under the press');
+    await u.click(await shape(u)); await pause(700);
+    await u.dblclick(await pt(u, 'A9')); await pause(300);
+    assert.equal(await u.evaluate('L.editor.active && L.editor.text()'), 'Note', 'the double-click opens the cell it was made on');
+    await u.esc();
+    u.clean();
+  } finally { await u.close(); }
+});
+
+test('A press on a cell of a list takes that cell alone, a double-click edits it: the List toolbar waits for the press', async () => {
+  const u = await ledger();
+  try {
+    for (const [ref, s] of [['A1', 'Item'], ['B1', 'Region'], ['A2', 'Pens'], ['B2', 'North'], ['A3', 'Paper'], ['B3', 'South'], ['A4', 'Ink'], ['B4', 'East']]) await enter(u, ref, s);
+    const bars = () => u.evaluate(`[...document.querySelectorAll('.toolbar')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.id).join(' ')`);
+    await u.click(await pt(u, 'A2'));
+    await u.evaluate(`void L.ui.exec('createList')`); await pause(400);
+    await u.key('Enter'); await pause(700);
+    assert.match(await bars(), /tb-list/, 'in the new list, its toolbar is shown');
+    await u.click(await pt(u, 'E9')); await pause(700);
+    assert.doesNotMatch(await bars(), /tb-list/, 'outside the list it is not');
+    const p = await pt(u, 'B3');
+    await u.press(p); await u.move({ x: p.x + 2, y: p.y + 1 }); await u.release({ x: p.x + 2, y: p.y + 1 });
+    assert.deepEqual(await selection(u), { ranges: 'B3', active: 'B3' }, 'the sheet does not move under the press: one cell is selected');
+    await pause(700);
+    assert.match(await bars(), /tb-list/, 'the toolbar comes after the click');
+    await u.click(await pt(u, 'E9')); await pause(700);
+    await u.dblclick(await pt(u, 'B4')); await pause(300);
+    assert.equal(await u.evaluate('L.editor.active && L.editor.text()'), 'East', 'the double-click opens the cell it was made on');
+    await u.esc();
+    u.clean();
+  } finally { await u.close(); }
+});

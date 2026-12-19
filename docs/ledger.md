@@ -41,7 +41,9 @@ While editing a cell or the formula bar, Ctrl+S (Command+S on macOS) checks the 
 it without moving to another cell. If the entry needs correction, resolve it and save again.
 
 **Edit.** Multi-level Undo and Redo, including structural changes (inserting or deleting rows,
-sorting, moving sheets). Cut, Copy, Paste, Paste Special (values, formulas, formats, comments,
+sorting, moving sheets). Undo or Redo back to the workbook as it was opened or last saved leaves
+nothing to save: closing asks nothing and the unsaved version kept for recovery is dropped (the history
+numbers its states, `wb.undo.rev`; one step past the saved state the workbook has changes again). Cut, Copy, Paste, Paste Special (values, formulas, formats, comments,
 validation, column widths, operations, skip blanks, transpose, paste link), the Office Clipboard (24
 items), Fill (Down, Right, Up, Left, Across Worksheets, Series with linear, growth, date and AutoFill
 types, Justify), Clear, Delete, Delete Sheet, Move or Copy Sheet, Find and Replace (Find All list,
@@ -80,7 +82,10 @@ dates and times in the usual short forms, a leading apostrophe for text, formula
 (click or use the arrow keys to insert references, also after F2 wherever the formula expects one; Shift+click
 extends the last one; F4 to cycle `$`), colour-coded reference highlights,
 AutoComplete from the column, AutoCorrect, AutoFill by dragging the fill handle (numbers, dates,
-weekdays, months, quarters, custom lists), Ctrl+Enter and Alt+Enter.
+weekdays, months, quarters, custom lists), Ctrl+Enter and Alt+Enter. A record typed along a row with
+Tab ends with Enter, which starts the next row in the column where the tabbing began, as in Excel
+(`G.moveInSelection`; any other move or click ends the run, also one that comes back to the same cell, and so does
+another sheet shown; Enter then goes straight down).
 
 **View.** Normal and Page Break Preview (drag the blue page breaks), the task pane (it shows
 Chart, Picture or Drawing Tools for a selected object; docs/suite.md), the eight
@@ -155,7 +160,35 @@ searchable topics, the keyboard-shortcut reference and a function reference for 
 ### Charts, pictures and drawing
 
 - The Chart Wizard makes Column, Bar, Line, Pie, XY (Scatter), Area and Doughnut charts in the Excel
-  2003 palette, embedded or on a chart sheet. Charts follow their data as you type.
+  2003 palette, embedded or on a chart sheet. Charts follow their data as you type. The Chart toolbar of a selected
+  chart (and the List toolbar of a list) floats over the sheet, as in Excel 2003, so the cells stay where they are
+  when it comes and goes (docs/suite.md, Toolbars).
+- It reads the selected range as Excel does (`XC.fromRange`): 82 ranges give the series, names and categories that
+  Excel 2016's `SetSourceData` gave for the same cells, and the same choice of rows or columns
+  (`tests/ledger/chart-range.test.js`; `node tools/office-probe/chart-range.mjs` asks Excel on the test VM again,
+  2026-12-18: 82 of 82; 22 of them did before). The top-left cell
+  empty: the empty cells at the start of the first row and column count the label columns and heading rows (inside
+  the area that cell is in, when several are selected).
+  Otherwise the last row tells the label columns (all up to its last cell of text or a date) and the last column the
+  heading rows. Series go by columns when the data has more rows than columns, else by rows, but dates go on the
+  category axis either way. Several label columns make categories of several levels (Year and Quarter), drawn joined
+  and saved as `c:multiLvlStrRef`, which Excel draws as levels; before, the second column of text became a series of
+  zeros, and a column of dates a series of day numbers. XY (Scatter) takes its X values from the first column, and
+  counts 1, 2, 3 for X values that are text (two label columns are written as levels there too, `c:xVal` with
+  `c:multiLvlStrRef`: Excel 2016 opened such a workbook without a repair, 2026-12-19). A multiple selection (the labels and one value column picked with Ctrl)
+  is one table when its areas make one: the wizard took only the last area. A series over a gap in such a selection
+  refers to a union of ranges, `(Sheet1!$C$2,Sheet1!$E$2)` as Excel writes one; such references, also in charts from
+  files, were never read (the chart kept the values the file had, and a renamed sheet or an inserted row left them
+  as they were) and now follow their cells. Label columns (or heading rows) picked apart are a block of the sheet
+  from the first one on, as Excel has it: with A and C picked as labels the categories are `$A$2:$B$4`, column B in
+  the gap and not C, and the series are the selected cells outside that block (12 of the 82 ranges; a union of the
+  two columns, which this wrote before, was read back as twice the points). Hidden rows and columns are left out,
+  as with Excel's "plot visible cells only": a point in a hidden row, and a level of the labels in a hidden column;
+  with every label hidden the points are numbered. Known differences: with an empty row
+  selected under two areas Excel still takes the first as labels; a selection is cut to the used cells here, so an
+  empty row under a table doesn't count (in Excel it makes the labels a series). And with label columns in three
+  separate areas (`A1:A4,C1:C4,E1:F4`) Excel makes every area the categories, the data column with them, and says
+  neither rows nor columns; here the block rule holds (categories `$A$2:$C$4`).
 - Charts from files are drawn as Excel draws them (the drawing Lectern uses, `common/chart-draw.js`): their own
   colours and markers, a secondary axis, fixed axis bounds and units, blank cells as gaps, data labels, 3-D columns,
   exploded pies, radar and bubble charts, a chart area without formatting white with a grey border. All 106 charts of

@@ -31,7 +31,7 @@ else {
 changed = [...new Set(changed)];
 
 /* rules: changed path → test files. Seconds are measured run times (2026-10-14), for the estimate. */
-const SECONDS = { 'tests/ui/smoke.test.mjs': 20, 'tests/ui/quire.test.mjs': 175, 'tests/ui/ledger.test.mjs': 130, 'tests/ui/lectern.test.mjs': 130,
+const SECONDS = { 'tests/ui/smoke.test.mjs': 20, 'tests/ui/hyperlinks.test.mjs': 15, 'tests/ui/quire.test.mjs': 175, 'tests/ui/ledger.test.mjs': 130, 'tests/ui/lectern.test.mjs': 130,
   'tests/ui/focus.test.mjs': 265, 'tests/ui/focus.test.mjs :: classic': 90, 'tests/ui/drag.test.mjs': 45, 'tests/ui/gestures.test.mjs': 480, 'tests/ui/painter.test.mjs': 40, 'tests/ui/textmap.test.mjs': 165,
   'tests/ledger/*.test.js': 5, 'tests/quire/*.test.js': 1, 'tests/quire/lines.test.mjs': 5, 'tests/from-issues/*/*.test.mjs': 1, 'tests/scout.test.mjs': 190, 'tests/desktop/host.test.mjs': 32, 'tests/sw.test.mjs': 10,
   'tests/ribbon.test.mjs': 5, 'tests/search.test.mjs': 4, 'tests/ooxml/check.test.mjs': 3, 'tests/i18n.test.mjs': 1, 'tests/fonts.test.mjs': 1, 'tests/locales.test.mjs': 15,
@@ -45,7 +45,7 @@ const RULES = [
   [/^public\/quire\//, ['tests/quire/*.test.mjs']],
   [/^public\/lectern\//, ['tests/lectern/*.test.mjs', 'tests/ooxml/lectern-picture-choice.test.mjs']],
   [/^public\/common\/(core|pdf|pdftext)\.js$/, ['tests/pdf*.test.mjs', 'tests/lectern/pdf.test.mjs', 'tests/quire/pdf.test.mjs', 'tests/font-stand-ins.test.mjs']],
-  [/^public\/(common\/(geometry|dml|metafile|presets|charts?|chart-.*)|\w+\/js\/(drawing|render|xchart))\.js$/, ['tests/shapes.test.mjs', 'tests/text-warps.test.mjs', 'tests/charts-from-files.test.mjs', 'tests/picture-adjustments.test.mjs']],
+  [/^public\/(common\/(geometry|dml|metafile|presets|charts?|chart-.*)|\w+\/js\/(drawing|render|xchart))\.js$/, ['tests/shapes.test.mjs', 'tests/text-warps.test.mjs', 'tests/charts-from-files.test.mjs', 'tests/chart-write.test.mjs', 'tests/picture-adjustments.test.mjs']],
   [/^public\/(common\/(xml|opc|geometry|core|dml)|\w+\/js\/((docx|xlsx|pptx)-(read|write)|preserve|model|dmodel))\.js$|^tests\/hostile\/name-fixtures/, ['tests/hostile/names.test.mjs', 'tests/hostile/reader-keys.test.mjs']],
   [/^public\/(common\/core|(quire|lectern)\/js\/(app|model|dmodel|ops|clipboard))\.js$/, ['tests/hostile/model-keys.test.mjs']],
   [/^public\/(common\/(core|xml|opc)|lectern\/js\/(smartart-io|diagram))\.js$/, ['tests/hostile/xml-values.test.mjs']],
@@ -73,6 +73,7 @@ const RULES = [
   [/^tools\/ooxml\/.*\.py$/, ['tests/ooxml/check.test.mjs', 'tests/ooxml/audit.test.mjs']],
   [/^public\/common\/scout\//, ['tests/scout.test.mjs']],
   [/^public\/[^/]+\/js\/painter\.js$/, ['tests/ui/painter.test.mjs']],
+  [/^public\/lectern\/js\/slideshow\.js$/, ['tests/ui/hyperlinks.test.mjs']],   // a link clicked in a show, in and out of full screen
   [/^public\/common\/(lang|i18n|suite)\.js$|^public\/(?:index|lite|(?:quire|ledger|lectern)\/index)\.html$|^tools\/ledger\/build\/template\.html$/, ['tests/chinese-language.test.mjs']],
   [/^public\/(?:index\.html|common\/suite\.js)$/, ['tests/seo.test.mjs']],   // the Start Center and the apps publish the same download URL
   [/^tools\/i18n\.mjs$|^tools\/ledger\/build\/template\.html$/, ['tests/i18n.test.mjs']],

@@ -21,6 +21,20 @@ The metric-compatible fonts (see *Rendering notes*) are served with the site fro
 Zoom with the slider at the right of the status bar (with the view buttons), View › Zoom or Ctrl+wheel
 (docs/suite.md, The status bar). A hyperlink is never opened from the document: Ctrl+click and Open Hyperlink show its address to copy
 (docs/suite.md, Hyperlinks); `#bookmark` links go to the bookmark.
+A page break (Ctrl+Enter, Insert ▸ Break) ends its paragraph, as in Word 2013 and later: the text after
+it starts a paragraph of its own in the same style, so a heading applied on the new page leaves the text
+before the break as it was. A document that reaches a state that is saved again, by Undo or Redo, has
+no changes to save: closing it asks nothing, and the unsaved version kept for recovery is dropped
+(`D.markSaved`, `D.markChanged` for a change Undo does not take back, such as Track Changes, a password or
+the layout mode of Tools ▸ Options ▸ Compatibility, which now changes with OK and not while the dialog is open,
+so Cancel leaves it; a mode the list does not have, which shows as the first entry, is left as the file has it
+unless another is chosen).
+A paragraph that leaves its list (Enter on an empty item, Backspace before the first character) says nothing
+about numbering afterwards, as in Word, unless its style numbers by itself: only then is "no list"
+(`w:numId` 0) written; before, that stayed on the paragraph and on every paragraph typed after it.
+The Picture, LettersArt and Header and Footer toolbars float over the page area, as in Word 2003, so the
+page stays where it is when they come and go; closing the Header and Footer toolbar leaves the header,
+and it comes below the header or footer that is being edited, not over it (docs/suite.md, Toolbars).
 A table shows Word's move handle at its top left while the pointer is over it (Print and Web Layout):
 a click selects the table, a right-click opens its menu, a drag moves it, making it a floating table
 where it is dropped (`w:tblpPr` as Word writes one after a drag: 0.125" from the text, from the margin
@@ -74,8 +88,8 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
 
 - Layout follows Word's own rules where they differ from CSS: space before/after collapses to the
   larger of the two (unless the document asks for HTML-style spacing), space before is dropped at the
-  top of a page reached by overflow, by "page break before" or (Word 2013+ documents) by a section
-  break, a line with "multiple" line spacing only needs its single-spaced height to fit at the bottom
+  top of a page reached by overflow, by "page break before", by a manual page break that ended the
+  paragraph before or (Word 2013+ documents) by a section break, a line with "multiple" line spacing only needs its single-spaced height to fit at the bottom
   of a page, and Word 2013+ justified text may squeeze spaces by up to 20% to fit a word on a line.
 - Measured in Word 2016's prints of test documents (2026-11-06): an empty paragraph that only holds a section break,
   the next section going on continuously on the same paper, takes no room at all, neither its line (however large its
@@ -126,6 +140,26 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   The chart datasheet accepts a rectangular paste of tab-separated cells. If the
   range does not fit or a numeric cell contains invalid text, the entire paste
   is declined and the existing data stays in place.
+  Insert ▸ Chart opens the datasheet on sample data and the chart arrives with OK, as
+  one undo step; Cancel leaves the document alone. Edit Chart changes a chart's data,
+  type, title, legend and colours. (Until 2026-12-18 OK discarded every change, so a
+  chart in Quire could only ever hold the sample data.) A chart that came from a file
+  travels unchanged, with its workbook and style parts, until it is edited here; from
+  then on it is written from the model by the writer Lectern uses
+  (`common/chart-write.js`), keeping its type, colours, labels, axis settings, axis
+  titles (their text, size, weight, colour and direction; they were dropped until
+  2026-12-18, `tests/chart-write.test.mjs`) and gap
+  width, and the save says that its other chart-specific formatting was replaced.
+  Word 2016 opened a document with seven charts made here (column, line, pie, scatter,
+  100 % stacked bar, radar, bubble) and six corpus documents whose first chart was
+  edited here, none with a repair prompt, and printed the new titles and values; and
+  three more whose charts have axis titles, with the titles where they were.
+  Against Quire's writer before, a chart made here differs in five ways, each as
+  Lectern has written it for PowerPoint: data labels have no box of their own, the
+  text properties name Arial (the font the chart is drawn in here), markers carry
+  their fill and outline, an area or scatter chart's value axis crosses at the
+  categories (`midCat`), and a scatter chart whose categories are not numbers takes
+  1, 2, 3… for x, where every point had x = 0.
 - Drawings take the room Word gives them, measured in Word 2016's prints of documents made for the purpose
   (2026-11-07; `tests/quire/drawn-as-word.test.mjs`): the room an object keeps for its effects (`wp:effectExtent`: a
   shadow, a glow, a turned picture's corners) is a margin around it in its line and adds to a floating object's
@@ -163,7 +197,18 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   line down; table rows are as tall as Word makes them even though the browser draws hairline borders a
   whole pixel wide; East Asian documents with a line grid snap their lines to it (below); a "next column"
   section break in a one-column layout starts a new page; "page break before" on the first paragraph
-  of a table breaks before the table; Word 2013+ documents drop space before after a manual page break;
+  of a table breaks before the table; after a manual page break, space before follows Word 2016's prints of the four places a break
+  can stand, in Word 2007, 2010 and 2013 layout (`tests/quire/page-breaks.test.mjs`): a paragraph that
+  starts the new page has none in any of them, whether the break ended the paragraph before or had one
+  to itself (Quire kept it in the two older layouts, the layout of its own new documents, so a heading
+  after a page break stood lower than in Word); a paragraph that begins with the break has it above its
+  text on the new page in the older layouts (Quire had it above the break) and none in Word 2013's
+  (24 documents with such breaks as Quire saved them, among them the test's four forms in the three
+  layouts, open in Word 2016 without repair; of the 2,289 Word-saved corpus files, one changes its page
+  count, from 7 to Word's 6, and 2,146 show Word's stored count, 2,145 before); a page laid out again by itself
+  after an edit starts as it did when the whole document was laid out (the pages before it say how it was reached):
+  typing on a page that the text had run over to, or that a page break had started, brought its first paragraph's
+  space before back, and the page's text jumped down by that much until the next full layout;
   Word 2010+ documents keep the paragraph mark of a page break that ends a section's last paragraph on
   the page of the break (older ones carry it over to a page of its own); an empty paragraph holding only
   a section break makes no page of its own when the next section starts on a new page anyway: pushed off
@@ -626,7 +671,7 @@ compatibility results are archived with the run history rather than mixed into c
 | `js/fields.js` | Field engine (PAGE, DATE, REF, SEQ, TOC, INDEX, IF, formulas, …), footnotes and endnotes |
 | `js/review.js` | Track changes, comments, balloons, Reviewing pane, compare documents |
 | `js/tables.js` | Tables and Borders toolbar, table styles, draw/erase, merge/split, sort, formulas |
-| `js/drawing.js`, `js/drawtool.js`, `../common/geometry.js`, `../common/charts.js`, `../common/chart-read.js`, `../common/chart-draw.js`, `../common/numfmt.js`, `../common/metafile.js`, `../common/clipart.js` | Pictures, AutoShapes, LettersArt (WordArt) and text boxes bent by a warp (drawn from their laid-out lines as Lectern bends text: docs/lectern.md), diagrams, charts (read and drawn as Lectern and Ledger do), WMF/EMF, clip art |
+| `js/drawing.js`, `js/drawtool.js`, `../common/geometry.js`, `../common/charts.js`, `../common/chart-read.js`, `../common/chart-draw.js`, `../common/chart-write.js`, `../common/numfmt.js`, `../common/metafile.js`, `../common/clipart.js` | Pictures, AutoShapes, LettersArt (WordArt) and text boxes bent by a warp (drawn from their laid-out lines as Lectern bends text: docs/lectern.md), diagrams, charts (read and drawn as Lectern and Ledger do), WMF/EMF, clip art |
 | `js/autocorrect.js`, `../common/spell.js`, `js/spell.js` | AutoCorrect, AutoFormat as you type, AutoText; the shared spelling engine and Quire's Spelling and Grammar (offline) |
 | `js/omml.js` | Office Math (OMML) to MathML for equations |
 | `../common/dict/` | Spelling word lists, thesaurus, licences (shared with Ledger) |

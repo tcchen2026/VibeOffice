@@ -49,6 +49,7 @@
     vbar = new Scrollbar(L.$('#vscroll'), 'v', (pos, how) => scrollTo('v', pos, how));
     hbar = new Scrollbar(L.$('#hscroll'), 'h', (pos, how) => scrollTo('h', pos, how));
     G.setWorkbook(wb);
+    L.ui.pressOn(wrap);   // the toolbars that follow the selection (Chart, List) wait for the press: the sheet stays put under it
     wrap.addEventListener('pointerdown', onPointerDown);
     wrap.addEventListener('pointermove', onHover);
     wrap.addEventListener('dblclick', onDblClick);
@@ -272,7 +273,11 @@
     s.anchor = { r: s.r, c: s.c }; delete s.extent;
     G.changed();
   };
-  G.changed = function () { G.paint(); L.bus.emit('selection'); };
+  /* Tab, Tab, Enter: after moving along a row with Tab, Enter goes to the row below in the column where the tabbing
+     began, as in Excel, so a table typed row by row keeps its shape. The run ends with any other change of the
+     selection (an arrow key, a click, also one that comes back to the same cell) and with another sheet shown */
+  let tabRun = null;
+  G.changed = function () { tabRun = null; G.paint(); L.bus.emit('selection'); };
   G.isWholeCols = (rg) => rg.r1 === 0 && rg.r2 >= MAXR - 1;
   G.isWholeRows = (rg) => rg.c1 === 0 && rg.c2 >= MAXC - 1;
 
@@ -319,13 +324,21 @@
     if (opts.extend) G.extendTo(r, c, { keepWhole: true });
     else G.select(r, c);
   };
-  /** Enter / Tab inside a multi-cell selection cycles through it */
-  G.moveInSelection = function (dr, dc) {
+  /** Enter / Tab inside a multi-cell selection cycles through it; on a single cell they move it. key: 'Tab' or
+   *  'Enter', the key that asks */
+  G.moveInSelection = function (dr, dc, key) {
     const s = G.sel();
     const rg = s.ranges[s.active];
     const multi = s.ranges.length > 1 || rg.r1 !== rg.r2 || rg.c1 !== rg.c2;
     const sh = G.sheet();
-    if (!multi || (LY.mergeAt(sh, s.r, s.c) && s.ranges.length === 1 && (() => { const m = LY.mergeAt(sh, s.r, s.c); return m.r1 === rg.r1 && m.r2 === rg.r2 && m.c1 === rg.c1 && m.c2 === rg.c2; })())) { G.move(dr, dc); return; }
+    if (!multi || (LY.mergeAt(sh, s.r, s.c) && s.ranges.length === 1 && (() => { const m = LY.mergeAt(sh, s.r, s.c); return m.r1 === rg.r1 && m.r2 === rg.r2 && m.c1 === rg.c1 && m.c2 === rg.c2; })())) {
+      const run = tabRun && tabRun.sheet === sh ? tabRun : null, from = s.c;   // (another sheet shown since: no run)
+      G.move(dr, dc);   // (ends the run, as every move does: Tab starts it again)
+      if (key === 'Tab') tabRun = { c: run ? run.c : from, sheet: sh };
+      else if (key === 'Enter' && run && dr === 1 && !dc && G.sel().c !== run.c) G.select(G.sel().r, run.c);
+      return;
+    }
+    tabRun = null;
     let r = s.r, c = s.c;
     const m = LY.mergeAt(sh, r, c);
     for (let guard = 0; guard < 100000; guard++) {
@@ -448,8 +461,8 @@
     e.preventDefault();
     if (drag) L.ui.dragCancel();   // a drag whose release never came ends before this press changes anything
     L.ui.closeMenus();
+    const p = pt(e);   // where the press is, before anything it changes
     G.deselectObject();
-    const p = pt(e);
     if (e.pointerType === 'touch') { startTouch(e, p); return; }
     const z = zone(p);
     const ed = L.editor;
@@ -893,8 +906,8 @@
       case 'ArrowDown': if (alt) { e.preventDefault(); L.app.pickList(); return; } nav(1, 0); return;
       case 'ArrowLeft': nav(0, -1); return;
       case 'ArrowRight': nav(0, 1); return;
-      case 'Enter': e.preventDefault(); if (s.ranges.length === 1 && s.ranges[0].r1 === s.ranges[0].r2 && s.ranges[0].c1 === s.ranges[0].c2 && !L.app.opts.moveAfterEnter) return; { const d = L.app.opts.enterDir || 'down'; const m = { __proto__: null, down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d]; G.moveInSelection(shift ? -m[0] : m[0], shift ? -m[1] : m[1]); } return;
-      case 'Tab': e.preventDefault(); G.moveInSelection(0, shift ? -1 : 1); return;
+      case 'Enter': e.preventDefault(); if (s.ranges.length === 1 && s.ranges[0].r1 === s.ranges[0].r2 && s.ranges[0].c1 === s.ranges[0].c2 && !L.app.opts.moveAfterEnter) return; { const d = L.app.opts.enterDir || 'down'; const m = { __proto__: null, down: [1, 0], up: [-1, 0], right: [0, 1], left: [0, -1] }[d]; G.moveInSelection(shift ? -m[0] : m[0], shift ? -m[1] : m[1], 'Enter'); } return;
+      case 'Tab': e.preventDefault(); G.moveInSelection(0, shift ? -1 : 1, 'Tab'); return;
       case 'Home': {
         e.preventDefault();
         if (endMode) { endMode = false; L.bus.emit('mode'); const r = sh.maxR, c = sh.maxC; shift ? G.extendTo(r, c) : G.select(r, c); return; }

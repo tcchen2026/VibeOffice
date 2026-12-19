@@ -370,6 +370,9 @@
     if (keep && E.sel) E.pending = keep;
     if (L.autocorrect && text.length === 1) L.autocorrect.afterType(text);
   };
+  /** a paragraph leaves its list: one whose style numbers by itself is told not to here ("no list", as Word writes
+      it); any other has nothing to say, and nothing is written for it or for the paragraphs typed after it */
+  const unlist = (d, p) => { const sp = D.styleProps(d, p.pPr.style || 'Normal').pPr; if (sp.num && sp.num.id && sp.num.id !== '0') p.pPr.num = { id: '0', lvl: 0 }; else delete p.pPr.num; };
   E.enter = function (kind) {
     if (!E.sel) return;
     if (!kind && L.autocorrect && L.autocorrect.acceptTip && L.autocorrect.acceptTip()) return;
@@ -377,7 +380,9 @@
     if (L.autocorrect && E.collapsed() && E.sel.f.o > 0 && /\S/.test(D.ptext(E.sel.f.p, E.sel.f.o - 1, E.sel.f.o))) L.autocorrect.afterType('\n', true);
     const d = doc();
     if (kind === 'line') return E.insertItem(D.item('br', { type: 'line' }), 'Line Break');
-    if (kind === 'page') return E.insertItem(D.item('br', { type: 'page' }), 'Page Break');
+    /* a page break ends its paragraph, as in Word 2013 and later: what follows starts a paragraph of its own (in the
+       same style), so a heading applied on the new page leaves the text before the break alone */
+    if (kind === 'page') return E.edit('Page Break', () => O.splitPara(O.insertItem(E.deleteSelection(), D.item('br', { type: 'page' })), { keepStyle: true }));
     if (kind === 'column') return E.insertItem(D.item('br', { type: 'column' }), 'Column Break');
     const p = E.sel.f.p;
     /* Enter on an empty list item ends the list */
@@ -387,7 +392,7 @@
       E.edit(L.N('Numbering'), () => {
         D.touch(p);
         if (lvl > 0) p.pPr.num = { id: pp.num.id, lvl: lvl - 1 };
-        else { p.pPr.num = { id: '0', lvl: 0 }; delete p.pPr.ind; if (D.styleProps(d, p.pPr.style || 'Normal').pPr.num) p.pPr.style = undefined; }
+        else { delete p.pPr.ind; if (D.styleProps(d, p.pPr.style || 'Normal').pPr.num) p.pPr.style = undefined; unlist(d, p); }
         return D.pos(p, 0);
       });
       return;
@@ -418,7 +423,7 @@
         E.edit(L.N('Numbering'), () => {
           D.touch(p);
           const ind = pp.ind || {};
-          p.pPr.num = { id: '0', lvl: 0 };
+          unlist(d, p);
           p.pPr.ind = { l: ind.l || 0, fl: 0, r: ind.r || 0 };
           return D.pos(p, 0);
         });
@@ -691,6 +696,7 @@
     root.addEventListener('drop', onDrop);
     root.addEventListener('dragstart', onDragStart);
     root.addEventListener('dragover', (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) e.preventDefault(); });
+    L.ui.pressOn(LY.scroller || root);   // the toolbars that follow the selection (Picture, Header and Footer) wait for the press: the page stays put under it
     root.addEventListener('mousedown', onMouseDown);
     root.addEventListener('click', onClick);
     root.addEventListener('dblclick', onDblClick);

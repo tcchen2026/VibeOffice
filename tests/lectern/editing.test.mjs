@@ -384,3 +384,174 @@ test('F5 shows all slides in order when the entire show is hidden, including pre
   assert.deepEqual(result.mixed, [1, 1], 'the regular show still skips hidden slides on each pass');
   assert.deepEqual(result.range, [1, 2], 'both hidden slides play when the visible slide is outside the selected range');
 });
+
+test('Replace All records nothing for an absent term, reaches IntelliArt text and says when chart data holds the term', async () => {
+  const result = await run(async () => {
+    const M = L.model, p = M.newPresentation(), slide = p.slides[0];
+    L.app.loadPres(p, 'Replace', { saved: true });
+    L.diagram.insert('process');
+    // Undo replaces the model's objects: look the diagram and the chart up each time.
+    const diagram = () => p.slides[0].shapes.find(s => s.sa), series = () => p.slides[0].shapes.find(s => s.chart).chart.series[2].name;
+    diagram().sa.items[0].text = 'North region'; L.diagram.relayout(diagram());
+    slide.shapes.push({ id: 'chart', type: 'chart', name: 'Chart', x: 0, y: 0, w: 200, h: 120, rot: 0, chart: L.chart.sample() });
+    L.ed.render(); L.hist.clear();
+    L.ed.commit('Move', () => { diagram().x += 10; }); L.app.undo();
+    const replace = (what, to) => {
+      L.dlg.find(true);
+      const dlg = document.querySelector('.dlg'), click = label => [...dlg.querySelectorAll('button')].find(b => b.textContent === label).click();
+      dlg.querySelector('#fd-what').value = what; dlg.querySelector('#fd-with').value = to;
+      click('Replace All');
+      const box = [...document.querySelectorAll('.dlg')].at(-1), said = box.querySelector('.msg-text').innerText;
+      [...box.querySelectorAll('button')].find(b => b.textContent === 'OK').click(); click('Close');
+      return said;
+    };
+    const state = () => [L.hist.dirty, L.hist.undo.length, L.hist.redo.length];
+    const shown = () => { const g = diagram(); return L.txt.plain(g.kids.find(k => k.tx && k.sa.item === g.sa.items[0].id).tx); };
+    const absent = [replace('Absent', 'x'), state()];
+    const said = replace('North', 'South'), live = [diagram().sa.items[0].text, shown(), state()];
+    L.diagram.relayout(diagram());
+    const saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    return { absent, said, live, relaid: shown(), saved: saved.slides[0].shapes.find(s => s.sa).sa.items[0].text, series: series() };
+  });
+  assert.deepEqual(result.absent, ["The search item wasn't found.", [false, 0, 1]], 'the file stays clean and Redo stays');
+  assert.match(result.said, /made 1 replacement\.\s+Chart data isn't searched: 1 chart contains this text\./);
+  assert.deepEqual(result.live, ['South region', 'South region', [true, 1, 0]]);
+  assert.equal(result.relaid, 'South region', 'laying the diagram out again keeps the replacement');
+  assert.equal(result.saved, 'South region');
+  assert.equal(result.series, 'North', 'the chart is left alone, as the message says');
+});
+
+test('Find and Replace reach the speaker notes: Find Next marks the place in the notes pane, Replace All keeps the formatting around, fields are left alone', async () => {
+  const result = await run(async () => {
+    const M = L.model, T = L.txt, p = M.newPresentation();
+    p.slides = [M.newSlide(p, 'title'), M.newSlide(p, 'text')];
+    T.setPlain(p.slides[0].shapes[0].tx, 'Review');
+    p.slides[0].notes = 'The budget is first.\nA budget on two lines.';
+    /* the second slide's notes came from a file: a bold word, a field that shows the search text */
+    p.slides[1].notesTx = { ps: [{ lvl: 0, pp: {}, rs: [{ t: 'Say ' }, { t: 'budget', b: true }, { t: ' twice: budget.' }] }, { lvl: 0, pp: {}, rs: [{ t: 'budget', fld: 'slidenum' }, { t: ' is a field.' }] }] };
+    p.slides[1].notes = T.notesText(p.slides[1].notesTx);
+    L.app.loadPres(p, 'Notes', { saved: true }); L.hist.clear();
+    const dialog = (replace) => { L.dlg.find(replace); return document.querySelector('.dlg'); };
+    const click = (dlg, label) => [...dlg.querySelectorAll('button')].find(b => b.textContent === label).click();
+    const shown = () => { const m = L.panes.notes.shown && [...CSS.highlights.get('lectern-notes-mark')][0]; return m ? [L.ed.idx, String(m), m.startOffset] : [L.ed.idx, L.te.active() ? 'in the slide' : null]; };
+    let dlg = dialog(false);
+    dlg.querySelector('#fd-what').value = 'budget';
+    const walk = [];
+    for (let i = 0; i < 6; i++) { click(dlg, 'Find Next'); walk.push(shown()); }
+    click(dlg, 'Close');
+    await new Promise(r => setTimeout(r, 30));   // the dialog's closing gives the keyboard to what was found
+    const pane = document.querySelector('.notes-in');
+    const closed = [document.activeElement === pane, pane.value.slice(pane.selectionStart, pane.selectionEnd), !!L.panes.notes.shown, L.hist.undo.length, L.hist.dirty];
+    dlg = dialog(true);
+    dlg.querySelector('#fd-what').value = 'budget'; dlg.querySelector('#fd-with').value = 'plan';
+    click(dlg, 'Replace All');
+    const box = [...document.querySelectorAll('.dlg')].at(-1), said = box.querySelector('.msg-text').innerText;
+    click(box, 'OK'); click(dlg, 'Close');
+    const after = p.slides.map(s => s.notes), runs = p.slides[1].notesTx.ps.map(q => q.rs.map(r => [r.t, !!r.b, r.fld || null]));
+    const saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    const labels = L.hist.undo.map(x => x.label);
+    L.app.undo();
+    return { walk, closed, said, after, runs, saved: saved.slides.map(s => s.notes), labels, undone: L.pres.slides.map(s => s.notes) };
+  });
+  assert.deepEqual(result.walk, [[0, 'budget', 4], [0, 'budget', 23], [1, 'budget', 4], [1, 'budget', 18], [0, 'budget', 4], [0, 'budget', 23]],
+    'each place in the notes in turn, slide by slide, the field left out, and round again');
+  assert.deepEqual(result.closed, [true, 'budget', false, 0, false], 'closed, the found text is selected in the notes pane; finding changed nothing');
+  assert.match(result.said, /made 4 replacements\./);
+  assert.deepEqual(result.after, ['The plan is first.\nA plan on two lines.', 'Say plan twice: plan.\nbudget is a field.']);
+  assert.deepEqual(result.runs, [[['Say ', false, null], ['plan', true, null], [' twice: plan.', false, null]], [['budget', false, 'slidenum'], [' is a field.', false, null]]], 'the bold word stays bold, the field a field');
+  assert.deepEqual(result.saved, result.after, 'and the saved file has the new notes');
+  assert.deepEqual(result.labels, ['Replace All']);
+  assert.deepEqual(result.undone, ['The budget is first.\nA budget on two lines.', 'Say budget twice: budget.\nbudget is a field.'], 'one Undo brings every note back');
+});
+
+test('Spelling goes on from a slide\'s text to its speaker notes: the word is marked in the notes pane and changed in its own formatting', async () => {
+  const result = await run(async () => {
+    const M = L.model, T = L.txt, p = M.newPresentation();
+    T.setPlain(p.slides[0].shapes[0].tx, 'The planz for spring');
+    /* notes from a file: a bold word, and a field that shows a word no dictionary has */
+    p.slides[0].notesTx = { ps: [{ lvl: 0, pp: {}, rs: [{ t: 'Thank the ' }, { t: 'teamz', b: true }, { t: ' first.' }] }, { lvl: 0, pp: {}, rs: [{ t: 'Then the budjet, see www.example.com/planz ' }, { t: 'pagez', fld: 'slidenum' }] }] };
+    p.slides[0].notes = T.notesText(p.slides[0].notesTx);
+    L.app.loadPres(p, 'Spell', { saved: true }); L.hist.clear();
+    await L.dlg.spelling();
+    const dlg = document.querySelector('.dlg');
+    const click = (label) => [...dlg.querySelectorAll('button')].find(b => b.textContent === label).click();
+    const at = () => { const m = L.panes.notes.shown && [...CSS.highlights.get('lectern-notes-mark')][0]; return [dlg.querySelector('.sg-bad')?.textContent, dlg.querySelector('.sg-context')?.textContent, m ? String(m) : L.te.active() ? 'in the slide' : null]; };
+    const walk = [at()];
+    click('Change'); walk.push(at());         // planz on the slide, on to the notes
+    click('Change'); walk.push(at());         // teamz, in bold
+    click('Ignore Once');                     // budjet stays; the address and the field are passed over
+    const over = [...document.querySelectorAll('.dlg')].at(-1);
+    const said = over.querySelector('.msg-text').innerText;
+    [...over.querySelectorAll('button')].find(b => b.textContent === 'OK').click();
+    const runs = p.slides[0].notesTx.ps[0].rs.map(r => [r.t, !!r.b]);
+    const labels = L.hist.undo.map(x => x.label);
+    return { walk, said, text: T.plain(L.pres.slides[0].shapes[0].tx), notes: L.pres.slides[0].notes, runs, labels, marked: !!L.panes.notes.shown };
+  });
+  assert.deepEqual(result.walk, [['planz', 'The planz for spring', 'in the slide'], ['teamz', 'Thank the teamz first.', 'teamz'], ['budjet', 'Then the budjet, see www.', 'budjet']],
+    'the slide\'s word, then each word of its notes, marked in the notes pane and shown in its sentence');
+  assert.match(result.said, /spelling check is complete/);
+  assert.deepEqual([result.text, result.notes], ['The plans for spring', 'Thank the teams first.\nThen the budjet, see www.example.com/planz pagez']);
+  assert.deepEqual(result.runs, [['Thank the ', false], ['teams', true], [' first.', false]], 'the bold word stays bold');
+  assert.deepEqual([result.labels, result.marked], [['Spelling', 'Spelling'], false], 'a step for each change, and nothing left marked');
+});
+
+test('a chart and a table in a content placeholder are still in it after a save: a change of layout takes them along', async () => {
+  const result = await run(async () => {
+    const M = L.model, p = M.newPresentation();
+    p.slides = [M.newSlide(p, 'content'), M.newSlide(p, 'content')];
+    const put = (slide, make) => { const ph = slide.shapes.find(x => x.ph && x.ph.type === 'obj'), sh = make(ph); sh.ph = L.clone(ph.ph); slide.shapes.splice(slide.shapes.indexOf(ph), 1, sh); };
+    put(p.slides[0], ph => ({ id: L.uid('s'), type: 'chart', name: 'Chart 2', x: ph.x, y: ph.y, w: ph.w, h: ph.h, rot: 0, chart: L.chart.sample() }));
+    put(p.slides[1], ph => M.newTable(p, p.slides[1], 2, 3, ph.x, ph.y, ph.w));
+    const again = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    L.app.loadPres(again, 'Placeholders', { saved: true }); L.hist.clear();
+    const kinds = () => L.pres.slides.map(s => s.shapes.map(x => [x.type, x.ph ? x.ph.type + ':' + x.ph.idx : null, x.type === 'text' ? L.txt.isEmpty(x.tx) : null]));
+    const read = kinds(), tableH = L.pres.slides[1].shapes.find(x => x.tbl).h;
+    for (const s of L.pres.slides) M.applyLayout(L.pres, s, 'twoContent');
+    const left = M.layoutFrames('twoContent', M.design(L.pres, L.pres.slides[0])).find(f => f.idx === 1);
+    const box = x => [x.x, x.y, x.w, x.h].map(v => Math.round(v));
+    const chart = L.pres.slides[0].shapes.find(x => x.chart), table = L.pres.slides[1].shapes.find(x => x.tbl);
+    const pkg = await L.opc.open(new Uint8Array(await (await L.pptx.write(L.pres)).arrayBuffer()));
+    const phs = n => [...pkg.xml(`ppt/slides/slide${n}.xml`).getElementsByTagNameNS('*', 'ph')].map(e => [e.parentNode.parentNode.localName, e.getAttribute('type'), e.getAttribute('idx')]);
+    return { read, moved: kinds(), chart: box(chart), table: box(table), left: box(left), tableH: Math.round(tableH), saved: [phs(1), phs(2)] };
+  });
+  assert.deepEqual(result.read, [[['text', 'title:0', false], ['chart', 'obj:1', null]], [['text', 'title:0', false], ['table', 'obj:1', null]]].map(s => s.map(x => x[0] === 'text' ? ['text', x[1], true] : x)),
+    'read again, each is in its placeholder');
+  assert.deepEqual(result.moved.map(s => s.map(x => x.slice(0, 2))), [[['text', 'title:0'], ['chart', 'obj:1'], ['text', 'obj:2']], [['text', 'title:0'], ['table', 'obj:1'], ['text', 'obj:2']]],
+    'two content: the chart and the table take the first place, one empty placeholder comes beside each');
+  assert.deepEqual(result.chart, result.left, 'the chart fills the left placeholder');
+  assert.deepEqual(result.table, [result.left[0], result.left[1], result.left[2], result.tableH], 'the table takes its place and width, and keeps its height');
+  assert.deepEqual(result.saved, [[['nvSpPr', 'title', null], ['nvGraphicFramePr', null, '1'], ['nvSpPr', null, '2']], [['nvSpPr', 'title', null], ['nvGraphicFramePr', null, '1'], ['nvSpPr', null, '2']]],
+    'and the file says so, as PowerPoint writes it');
+});
+
+test('Insert Chart arrives with OK as one step; Cancel leaves the slide, its placeholder and the history alone', async () => {
+  const result = await run(async () => {
+    const M = L.model, p = M.newPresentation();
+    p.slides = [M.newSlide(p, 'text')];
+    L.app.loadPres(p, 'Chart', { saved: true });
+    const body = p.slides[0].shapes[1].id;
+    const state = () => [p.slides[0].shapes.map(s => s.type + ':' + (s.ph ? s.ph.type : '')), L.hist.dirty, L.hist.undo.length, L.ed.sel.length];
+    const press = label => [...document.querySelector('.dlg').querySelectorAll('button')].find(b => b.textContent === label || b.getAttribute('aria-label') === label).click();
+    const start = state();
+    L.app.insertChart(body); press('Cancel');
+    const cancelled = state();
+    L.app.insertChart(body); press('Close');
+    const closed = state();
+    L.app.insertChart(body);
+    // A kind the 2003 look has no drawing for moves the new chart to the model of charts from files.
+    const kind = document.querySelector('.dlg select'); kind.value = 'radar'; kind.dispatchEvent(new Event('change'));
+    const preview = document.querySelector('.chart-preview'), bars = preview.querySelectorAll('rect').length, web = preview.querySelectorAll('polygon').length;
+    press('OK');
+    const chart = p.slides[0].shapes.find(s => s.type === 'chart');
+    const inserted = [state(), chart.chart.kind, L.ed.sel[0] === chart.id, L.ed.elOf(chart.id).querySelectorAll('polygon').length > 0];
+    const saved = await L.pptx.read(new Uint8Array(await (await L.pptx.write(p)).arrayBuffer()));
+    L.app.undo();
+    return { start, cancelled, closed, preview: [bars < 12, web > 0], inserted, saved: saved.slides[0].shapes.map(s => s.chart ? s.chart.kind : s.type), undone: state() };
+  });
+  const empty = [['text:title', 'text:body'], false, 0, 0];
+  assert.deepEqual([result.start, result.cancelled, result.closed], [empty, empty, empty]);
+  assert.deepEqual(result.preview, [true, true], 'the preview draws the radar chart');
+  assert.deepEqual(result.inserted, [[['text:title', 'chart:body'], true, 1, 1], 'radar', true, true]);
+  assert.deepEqual(result.saved, ['text', 'radar']);
+  assert.deepEqual(result.undone.slice(0, 3), [['text:title', 'text:body'], false, 0], 'one Undo brings the placeholder back');
+});

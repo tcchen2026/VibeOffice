@@ -331,14 +331,18 @@
       again if the object opened it. Not when off (o.on), nor in narrow windows (the pane would cover the
       document), nor in the middle of a press: the pane opens on the release. A pane its object opens floats over
       the document's right edge, beside the scroll bar, so nothing on the page moves from under the pointer; it
-      takes its place beside the document as usual where it would cover the object, and once it shows a pane of
-      the app's own.
+      takes its place beside the document as usual once it shows a pane of the app's own, and where it would cover
+      the object, unless that moves the document (o.moves: a page or a slide in the middle of its area, which
+      shifts when the area gets narrower, so the next click would land beside its aim). There a selection opens
+      the pane only where it can float, a floating one goes when the next object selected lies under it, and one
+      that stands beside the document (the user's, or opened for an object by a command, RB.showFor) stays
+      when the object is no longer selected: no selection changes the size of the document's area.
       o = { task: the app's task pane, sets: the sets followed, { setId: true (its tools panel) | paneId (a pane of the app) |
             { when } (a tools panel, while when() rather than the set's own condition: Quire's tables, selected
             whole) }, on: () => bool, open: () => void and close: () => void (show and hide the task pane),
             pref: { get, set } (the app's "task pane open" setting, which a pane opened by its object leaves as it was),
             room: () => x (where the document's area ends on the right, left of its scroll bar, client px),
-            target: () => DOMRect | null (the selected object's box) } */
+            target: () => DOMRect | null (the selected object's box), moves: bool } */
   RB.follow = function (o) {
     const TP = o.task, sets = o.sets;
     if (!L.ribbonSpec || !TP) return;
@@ -367,9 +371,9 @@
       if ((o.on && !o.on()) || !TP.el || window.innerWidth < 820) return;
       if (id) {
         if (TP.current === id && !TP.el.hidden) return;
-        if (TP.el.hidden) { if (!o.open) return; before = { pane: before && before.pane, hidden: true }; open(); }
+        if (TP.el.hidden) { if (!o.open || (o.moves && !edge())) return; before = { pane: before && before.pane, hidden: true }; open(); }
         else if (!ours.has(TP.current)) before = { pane: TP.current, hidden: false };   // a pane chosen since the last refresh
-        else if (floating() && !edge()) dock();   // another object, under the floating pane
+        else if (floating() && !edge()) { if (o.moves) { close(); return; } dock(); }   // another object, under the floating pane
         TP.show(id);
         return;
       }
@@ -377,7 +381,20 @@
       /* back to the pane it showed (or the last one of the app's own), so a pane opened later isn't an object's */
       const back = before.pane && !ours.has(before.pane) ? before.pane : home;
       if (back && TP.registry[back]) TP.show(back);
-      if (before.hidden && o.close) close();
+      if (before.hidden && o.close && !(o.moves && !floating())) close();
+    };
+    /** the pane of an object the app shows at once (a diagram just inserted, its Text Pane button), opened as
+        following opens one: over the document where that covers nothing of the object, so the document stays where
+        it is. False when the pane isn't one of the objects', or where following is off (the app then shows it as any
+        other pane) */
+    RB.showFor = (id) => {
+      if (!TP.el || !ours.has(id) || !TP.registry[id] || (o.on && !o.on()) || window.innerWidth < 820) return false;
+      if (TP.el.hidden) { if (!o.open) return false; before = { pane: before && before.pane, hidden: true }; open(); }
+      else if (!ours.has(TP.current)) before = { pane: TP.current, hidden: false };
+      else if (floating() && !edge()) dock();   // another object, under the floating pane
+      TP.show(id);
+      shown = id;
+      return true;
     };
     const check = () => {
       /* (a button held: the press may become a drag; look again once it is let go) */

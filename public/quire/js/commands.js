@@ -632,8 +632,12 @@
     const c = L.chart.sample ? L.chart.sample('bar') : null;
     if (!c) return;
     const it = { t: 'chart', w: 360, h: 216, chart: c };
-    E.edit('Insert Chart', () => O.insertItem(E.deleteSelection(), it));
-    setTimeout(() => { const os = A.selectItemAt(E.sel.f.p, E.sel.f.o - 1); if (os) A.editChart(); }, 30);
+    /* the chart arrives with OK, as one step: Cancel and Esc leave the document and its history alone */
+    L.chart.edit(it, (chart) => {
+      it.chart = chart;
+      E.edit('Insert Chart', () => O.insertItem(E.deleteSelection(), it));
+      setTimeout(() => A.selectItemAt(E.sel.f.p, E.sel.f.o - 1), 30);
+    });
   };
   A.selectItemAt = function (p, o) {
     const f = LY.fragFor(p, o);
@@ -645,8 +649,11 @@
     const os = E.objSel;
     const it = L.drawing.selectedItem();
     if (!os || !it || it.t !== 'chart') return;
-    const shape = { chart: L.clone(it.chart), w: it.w, h: it.h };
-    L.chart.edit(shape, (res) => { if (!res) return; L.drawing.modifySelected(L.N('Chart'), (x) => { x.chart = res.chart || shape.chart; }); });
+    /* (a chart from a file that could not be read has no model: it is shown as a box and saved as it came) */
+    if (!it.chart) { L.ui.msg('This chart can\'t be edited here. It is saved as it came in the file.', { icon: 'info' }); return; }
+    /* a chart from a file travels as it came, with its workbook and style parts, until it is edited here: from then
+       on it is written from the model (docx-write.js) */
+    L.chart.edit({ chart: it.chart, w: it.w, h: it.h }, (chart) => L.drawing.modifySelected(L.N('Chart'), (x) => { x.chart = chart; if (x.src) x.dirtyChart = true; }));
   };
   A.ungroup = function () {
     const os = E.objSel;

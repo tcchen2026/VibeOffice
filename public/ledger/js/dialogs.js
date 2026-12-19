@@ -808,7 +808,8 @@
       calc.iterateCount = Math.max(1, Math.min(32767, parseInt(iterN.value, 10) || 100));
       calc.iterateDelta = num(iterD.value, 0.001);
       o.userName = uname.value; o.sheetsInNew = Math.round(nSheets.get()); o.defaultFont = dfont.value; o.defaultSize = +dsize.value;
-      if (book && (pwOpen.value || '') !== (book.password || '')) { book.password = pwOpen.value || undefined; book.dirty = true; }
+      /* (a change Undo doesn't take back: no state of the history is the saved one any more) */
+      if (book && (pwOpen.value || '') !== (book.password || '')) { book.password = pwOpen.value || undefined; book.savedRev = null; book.dirty = true; }
       A().applyOpts();
       if (look) look.apply();
       if (calc.mode !== 'manual') A().calculateNow();

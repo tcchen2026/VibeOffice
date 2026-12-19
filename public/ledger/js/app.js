@@ -77,8 +77,10 @@
   A.addBook = function (w, name, o) {
     o = o || {};
     w.fileName = name;
-    const b = { wb: w, name, type: o.type || 'xlsx', untitled: !!o.untitled, saved: !o.untitled, dirty: false };
-    w.undo.onChange = () => { b.dirty = true; updateTitle(); ui.refresh(); if (window.VO) VO.changed(b); };
+    /* savedRev: the state of the workbook (its history's rev, model.js) that was opened or last saved; null when no
+       state in the history is that one. Undo or Redo arriving there leaves nothing to save */
+    const b = { wb: w, name, type: o.type || 'xlsx', untitled: !!o.untitled, saved: !o.untitled, dirty: false, savedRev: w.undo.rev };
+    w.undo.onChange = () => { b.dirty = w.undo.rev !== b.savedRev; updateTitle(); ui.refresh(); if (window.VO) VO.changed(b); };
     /* replace a pristine untitled workbook (like Excel does with Book1) */
     const cur = book();
     if (cur && cur.untitled && !cur.dirty && !o.untitled && A.books.length === 1) { A.books[A.cur] = b; }
@@ -255,7 +257,7 @@
     A.activateSheet(0);
     G().select(0, 0);
     w.undo.clear();
-    b.dirty = false;
+    b.dirty = false; b.savedRev = w.undo.rev;
     updateTitle();
   };
 
@@ -280,7 +282,7 @@
     const b = book();
     if (L.editor.active && !L.editor.commit()) return false;
     const w = b.wb;
-    const before = window.VO ? VO.changeCount(b) : 0;
+    const before = window.VO ? VO.changeCount(b) : 0, point = w.undo.rev;   // the state that is written
     name = name || b.name.replace(/\.[^.]+$/, '') + '.' + ({ __proto__: null, xmlss: 'xml', html: 'htm', txt: 'txt' }[type] || type);
     ui.busy(true, L.t('Saving {0}...', name));
     try {
@@ -312,12 +314,14 @@
         L.opc.acknowledge(w, losses);
         /* the workbook's own file now: on the web any save of a workbook type; the desktop app's Save, or a Save As it bound */
         const own = !L.file.native() || how === 'save' || written.bound;
-        /* changes made while it was written stay unsaved */
-        const changed = !!window.VO && VO.changeCount(b) !== before;
-        if (own && type !== 'csv' && type !== 'txt' && type !== 'html') { b.name = name; b.type = type; b.untitled = false; b.dirty = changed; w.fileName = name; }
+        /* changes made while it was written stay unsaved: the state it was written from is the saved one (unless the
+           suite was told of a change, VO.changed, that left the history where it was) */
+        const outside = !!window.VO && VO.changeCount(b) !== before && w.undo.rev === point;
+        const clean = (yes) => { b.savedRev = yes && !outside ? point : null; b.dirty = w.undo.rev !== b.savedRev; };
+        if (own && type !== 'csv' && type !== 'txt' && type !== 'html') { b.name = name; b.type = type; b.untitled = false; clean(true); w.fileName = name; }
         /* the desktop app's Save of the text or web page file it opened: saved, but for the sheets a text file can't hold */
-        else if (how === 'save') b.dirty = changed || (type !== 'html' && w.sheets.length > 1);
-        else if (b.untitled && !L.file.native()) b.dirty = false;
+        else if (how === 'save') clean(type === 'html' || w.sheets.length < 2);
+        else if (b.untitled && !L.file.native()) clean(true);
         if (window.VO && type !== 'html') VO.saved(name, blob, b);
         updateTitle();
         A.status('');
@@ -619,10 +623,22 @@
     TB.drawing = ui.toolbar('drawing', 'Drawing', [ui.tbDrop('D&raw', 'draw', A.menus.draw), '|', asBtn,
       'drawLine', 'drawArrow', 'drawRect', 'drawOval', ui.tbButton('insertTextBox'), '|', 'insertClipArt', ui.tbButton('insertPicture'), '|', ui.tbButton('fillColorApply')]);
     const row1 = h('div', { class: 'tb-row' }, TB.standard), row2 = h('div', { class: 'tb-row' }, TB.formatting);
-    const row3 = h('div', { class: 'tb-row' }, TB.borders, TB.auditing, TB.reviewing, TB.list, TB.chart);
+    const row3 = h('div', { class: 'tb-row' }, TB.borders, TB.auditing, TB.reviewing);
     L.$('#drawrow').appendChild(TB.drawing);   /* docked above the status bar, as in Office 2003 */
     host.append(h('div', { class: 'tb-pair' }, row1, row2), row3);
     A.tbRows = [row1, row2, row3];
+    /* The toolbars that come and go with the selection float over the sheet, as Excel 2003's do (common/ui.js,
+       ui.floatToolbars): in a row above the sheet they moved it with each selection, and the next click missed.
+       Their layer hangs beside the grid's box, not in it: the grid takes every press inside it as one on a cell */
+    A.floats = ui.floatToolbars(L.$('#glayer'), {
+      host: L.$('#center'),
+      top: 24,
+      about: () => { const el = L.$('.gobj.sel'); return el ? el.getBoundingClientRect() : null; },
+      pos: (id) => (A.opts.floatPos || {})[id],
+      moved: (id, at) => { (A.opts.floatPos = A.opts.floatPos || {})[id] = at; A.saveOpts(); },
+      closed: (id) => A.toggleToolbar(id),
+    });
+    for (const id of FLOATING) A.floats.add(id, TB[id]);
     ui.toolbarPrefs(A.opts);
     A.updateToolbars();
   }
@@ -645,10 +661,19 @@
     if (k === 'list') return !!A.tableAt();
     return !!o && (k === 'chart' ? o.kind === 'chart' : k === 'picture' ? o.kind === 'image' : k === 'shape' ? o.kind === 'shape' : false);
   };
-  A.toggleToolbar = (id, force) => { const cur = A.toolbarVisible(id); A.opts.toolbars[id] = force != null ? force : !cur; A.updateToolbars(); A.saveOpts(); };
+  /* (a floating toolbar turned off while it shows for the selection stays away; turned on again with such an object
+     selected, it follows the selection again; turned on without one, it stays whatever is selected) */
+  const FLOATING = ['chart', 'list'];
+  A.toggleToolbar = (id, force) => {
+    const cur = A.toolbarVisible(id), ctx = FLOATING.includes(id) && (id === 'chart' ? A.inContext('chart') : A.inContext('list'));
+    A.opts.toolbars[id] = force != null ? force : !FLOATING.includes(id) ? !cur : cur ? (ctx ? false : 'auto') : ctx ? 'auto' : true;
+    A.updateToolbars(); A.saveOpts();
+  };
   A.updateToolbars = function () {
+    if (ui.holdLayout(A.updateToolbars)) return;   // not under a press on the sheet (common/ui.js)
     for (const id in TB) { const v = A.toolbarVisible(id); TB[id].hidden = !v; }
     for (const r of A.tbRows || []) r.hidden = Array.from(r.children).every((x) => x.hidden);
+    if (A.floats) A.floats.sync();
     if (TB.drawing) L.$('#drawrow').hidden = TB.drawing.hidden;
     ui.refresh();
   };
@@ -1548,7 +1573,7 @@
         /* a workbook a page made (desktop app): never saved */
         if (o && o.made && b) { b.untitled = true; b.saved = false; b.name = o.name.replace(/\.(xlsx|xlsm|xltx|xltm)$/i, ''); updateTitle(); }
         if (o?.draft && b) L.opc.recoverLosses(b.wb, o.lossState);
-        if (o && o.draft && b) { b.dirty = true; b.name = o.saved ? o.name : o.name.replace(/\.(xlsx|xlsm|xltx|xltm)$/i, ''); b.untitled = !o.saved; b.saved = !!o.saved; updateTitle(); A.status(L.t('Recovered the unsaved changes. Save the workbook to keep them.')); ui.refresh(); }
+        if (o && o.draft && b) { b.dirty = true; b.savedRev = null; b.name = o.saved ? o.name : o.name.replace(/\.(xlsx|xlsm|xltx|xltm)$/i, ''); b.untitled = !o.saved; b.saved = !!o.saved; updateTitle(); A.status(L.t('Recovered the unsaved changes. Save the workbook to keep them.')); ui.refresh(); }
         /* the draft is a workbook (snapshot); a file of text, XML Spreadsheet or a web page is saved as what it is */
         if (o && o.draft && o.saved && b) b.type = FILE_TYPES[(o.name.split('.').pop() || '').toLowerCase()] || b.type;
       },

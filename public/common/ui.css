@@ -250,7 +250,11 @@ body.notips .tooltip:not(.ac-tip) { display: none !important; }
 .vo-lite .statusbar > :not(.sb-right), .vo-lite .statusbar .sb-right > :not(.sb-zoom), .vo-lite .sb-zoom > :not(.zs-step) { display: none; }
 .vo-lite .statusbar .sb-right { padding: 0; gap: 0; }
 
-/* floating toolbars */
+/* floating toolbars: the ones that come and go with the selection, in a layer over the document's box (ui.floatToolbars) */
+.floatbars { position: absolute; z-index: 60; overflow: hidden; pointer-events: none; }
+.floatbars > .floatbar { pointer-events: auto; }
+[data-layout="ribbon"] .floatbars { display: none; }
+@media print { .floatbars { display: none !important; } }
 .floatbar { position: absolute; z-index: 60; background: linear-gradient(var(--tb-a), var(--tb-b)); border: 1px solid var(--tb-border); border-radius: 3px; box-shadow: 2px 2px 5px var(--shadow-c); display: flex; flex-direction: column; }
 .floatbar .fb-title { height: 17px; padding: 0 1px 0 6px; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(var(--tb-a), var(--tb-b)); border-bottom: 1px solid var(--pane-line); color: var(--pane-ink); font: bold 10px var(--ui-font); cursor: move; user-select: none; }
 .floatbar .fb-title button { width: 16px; height: 14px; border: 1px solid transparent; background: none; color: var(--pane-ink); padding: 0; font: bold 10px/1 var(--ui-font); }

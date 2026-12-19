@@ -108,6 +108,7 @@
 .notes-in, .np-notes { resize: none; border: 0; box-shadow: none; color: inherit; background: transparent; }
 .notes-in { display: block; width: 100%; height: 100%; padding: 6px 10px; font: 12px/1.35 Arial, "Arimo", sans-serif; outline: none; white-space: pre-wrap; }
 .notes-in::placeholder { color: var(--grid-line); }
+.notes-found { overflow: auto; overflow-wrap: break-word; cursor: text; }
 .tp-btn { min-width: 70px; }
 .tp-note { color: var(--muted); margin: 4px 0; }
 .lay-grid, .dsn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; }
@@ -147,7 +148,7 @@
 .sl .txi { position: relative; min-width: 1px; white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; tab-size: 72px; outline: none; cursor: text; }
 .sl .txi.nowrap { white-space: pre; }
 /* a word Spelling found, shown selected while the keyboard is in its dialog (textedit.js, TE.mark) */
-::highlight(lectern-mark) { background-color: Highlight; color: HighlightText; }
+::highlight(lectern-mark), ::highlight(lectern-notes-mark) { background-color: Highlight; color: HighlightText; }
 .sl p.pa { margin: 0; padding: 0; min-height: 1lh; }
 .sl p.pa[data-bu]::before { content: attr(data-bu); display: inline-block; min-width: var(--bu-w, .6em); text-indent: 0; color: var(--bu-c, inherit); font-size: var(--bu-s, inherit); font-family: var(--bu-f, inherit); font-weight: normal; font-style: normal; text-decoration: none; line-height: 0; }
 .sl p.pa.bu-img[data-bu]::before { background: var(--bu-img) left center / var(--bu-s, 1em) var(--bu-s, 1em) no-repeat; height: var(--bu-s, 1em); vertical-align: -0.1em; line-height: 1; }
@@ -317,6 +318,7 @@
 <script src="../common/charts.js"></script>
 <script src="../common/chart-read.js"></script>
 <script src="../common/chart-draw.js"></script>
+<script src="../common/chart-write.js"></script>
 <script src="../common/ui.js"></script>
 <script src="../common/cast.js"></script>
 <script src="../common/spell.js"></script>

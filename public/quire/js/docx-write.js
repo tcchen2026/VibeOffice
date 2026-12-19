@@ -1303,44 +1303,6 @@
     return blob;
   };
 
-  /* ---------- chart XML from the chart model (charts created in Quire) ---------- */
-  W.chartXML = function (c) {
-    const NS_C = NS.c, NS_A = NS.a;
-    const v = (x) => `<c:v>${X(x)}</c:v>`;
-    const cats = c.cats || [];
-    const strLit = (arr) => `<c:strLit><c:ptCount val="${X(arr.length)}"/>${arr.map((x, i) => `<c:pt idx="${X(i)}">${v(x)}</c:pt>`).join('')}</c:strLit>`;
-    const numLit = (arr) => `<c:numLit><c:formatCode>${X(c.numFmt || 'General')}</c:formatCode><c:ptCount val="${X(arr.length)}"/>${arr.map((x, i) => `<c:pt idx="${X(i)}">${v(+x || 0)}</c:pt>`).join('')}</c:numLit>`;
-    const sp = (col, isLine) => (isLine ? `<c:spPr><a:ln w="28575"><a:solidFill>${clr(col)}</a:solidFill></a:ln></c:spPr>` : `<c:spPr><a:solidFill>${clr(col)}</a:solidFill><a:ln w="6350"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></c:spPr>`);
-    const pal = (L.chart && L.chart.PALETTE) || ['#9999FF', '#993366', '#FFFFCC'];
-    const series = c.series || [];
-    const dl = c.labels ? `<c:dLbls><c:showLegendKey val="0"/><c:showVal val="${c.kind === 'pie' || c.kind === 'doughnut' ? 0 : 1}"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="${c.kind === 'pie' || c.kind === 'doughnut' ? 1 : 0}"/><c:showBubbleSize val="0"/></c:dLbls>` : '';
-    const sers = (kind) => series.map((s, i) => {
-      const col = s.color || pal[i % pal.length];
-      const head = `<c:idx val="${X(i)}"/><c:order val="${X(i)}"/><c:tx>${v(s.name || 'Series ' + (i + 1))}</c:tx>`;
-      if (kind === 'pie') { const dpts = cats.map((_, k) => `<c:dPt><c:idx val="${X(k)}"/><c:bubble3D val="0"/>${sp((c.pieColors && c.pieColors[k]) || pal[k % pal.length])}</c:dPt>`).join(''); return `<c:ser>${head}${dpts}${dl}<c:cat>${strLit(cats)}</c:cat><c:val>${numLit(s.vals)}</c:val></c:ser>`; }
-      if (kind === 'line') return `<c:ser>${head}${sp(col, true)}<c:marker><c:symbol val="${c.kind === 'lineMarkers' ? 'square' : 'none'}"/>${c.kind === 'lineMarkers' ? '<c:size val="6"/>' : ''}</c:marker>${dl}<c:cat>${strLit(cats)}</c:cat><c:val>${numLit(s.vals)}</c:val><c:smooth val="0"/></c:ser>`;
-      if (kind === 'scatter') return `<c:ser>${head}${sp(col, true)}<c:marker><c:symbol val="square"/><c:size val="6"/></c:marker>${dl}<c:xVal>${numLit(cats.map((x) => +x || 0))}</c:xVal><c:yVal>${numLit(s.vals)}</c:yVal><c:smooth val="0"/></c:ser>`;
-      if (kind === 'area') return `<c:ser>${head}${sp(col)}${dl}<c:cat>${strLit(cats)}</c:cat><c:val>${numLit(s.vals)}</c:val></c:ser>`;
-      return `<c:ser>${head}${sp(col)}<c:invertIfNegative val="0"/>${dl}<c:cat>${strLit(cats)}</c:cat><c:val>${numLit(s.vals)}</c:val></c:ser>`;
-    }).join('');
-    const AX1 = 50010001, AX2 = 50010002;
-    const axIds = `<c:axId val="${X(AX1)}"/><c:axId val="${X(AX2)}"/>`;
-    const grid = c.gridY !== false ? '<c:majorGridlines/>' : '';
-    const axTitle = (pos) => { const t = /[bt]/.test(pos) ? c.axTitleX : c.axTitleY; return t ? `<c:title><c:tx><c:rich><a:bodyPr${/[lr]/.test(pos) ? (c.axTitleYHoriz ? ' rot="0" vert="horz"' : ' rot="-5400000" vert="horz"') : ''}/><a:lstStyle/><a:p><a:pPr><a:defRPr b="1"/></a:pPr><a:r><a:rPr lang="en-US" b="1"/><a:t>${X(t)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>` : ''; };
-    const catAx = (pos) => `<c:catAx><c:axId val="${X(AX1)}"/><c:scaling><c:orientation val="${pos === 'l' ? 'maxMin' : 'minMax'}"/></c:scaling><c:delete val="0"/><c:axPos val="${X(pos)}"/>${axTitle(pos)}<c:numFmt formatCode="General" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${X(AX2)}"/><c:crosses val="autoZero"/><c:auto val="1"/><c:lblAlgn val="ctr"/><c:lblOffset val="100"/><c:noMultiLvlLbl val="0"/></c:catAx>`;
-    const valAx = (pos, id, cross, g) => `<c:valAx><c:axId val="${X(id)}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${X(pos)}"/>${g ? grid : ''}${axTitle(pos)}<c:numFmt formatCode="${c.kind === 'colPct' ? '0%' : 'General'}" sourceLinked="0"/><c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:crossAx val="${X(cross)}"/><c:crosses val="autoZero"/><c:crossBetween val="between"/></c:valAx>`;
-    let plot;
-    switch (c.kind) {
-      case 'bar': case 'barStacked': plot = `<c:barChart><c:barDir val="bar"/><c:grouping val="${c.kind === 'barStacked' ? 'stacked' : 'clustered'}"/><c:varyColors val="0"/>${sers('bar')}<c:gapWidth val="150"/>${c.kind === 'barStacked' ? '<c:overlap val="100"/>' : ''}${axIds}</c:barChart>${catAx('l')}${valAx('b', AX2, AX1, true)}`; break;
-      case 'line': case 'lineMarkers': plot = `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${sers('line')}<c:marker val="1"/>${axIds}</c:lineChart>${catAx('b')}${valAx('l', AX2, AX1, true)}`; break;
-      case 'area': case 'areaStacked': plot = `<c:areaChart><c:grouping val="${c.kind === 'areaStacked' ? 'stacked' : 'standard'}"/><c:varyColors val="0"/>${sers('area')}${axIds}</c:areaChart>${catAx('b')}${valAx('l', AX2, AX1, true)}`; break;
-      case 'pie': plot = `<c:pieChart><c:varyColors val="1"/>${sers('pie').split('</c:ser>')[0] + (series.length ? '</c:ser>' : '')}<c:firstSliceAng val="0"/></c:pieChart>`; break;
-      case 'doughnut': plot = `<c:doughnutChart><c:varyColors val="1"/>${sers('pie').split('</c:ser>')[0] + (series.length ? '</c:ser>' : '')}<c:firstSliceAng val="0"/><c:holeSize val="50"/></c:doughnutChart>`; break;
-      case 'scatter': plot = `<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>${sers('scatter')}${axIds}</c:scatterChart>${valAx('b', AX1, AX2, false)}${valAx('l', AX2, AX1, true)}`; break;
-      default: plot = `<c:barChart><c:barDir val="col"/><c:grouping val="${c.kind === 'colStacked' ? 'stacked' : c.kind === 'colPct' ? 'percentStacked' : 'clustered'}"/><c:varyColors val="0"/>${sers('bar')}<c:gapWidth val="150"/>${c.kind === 'colStacked' || c.kind === 'colPct' ? '<c:overlap val="100"/>' : ''}${axIds}</c:barChart>${catAx('b')}${valAx('l', AX2, AX1, true)}`;
-    }
-    const title = c.title ? `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${Math.round((c.fsz || 10) * 140)}" b="1"/></a:pPr><a:r><a:rPr lang="en-US" sz="${Math.round((c.fsz || 10) * 140)}" b="1"/><a:t>${X(c.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title><c:autoTitleDeleted val="0"/>` : '<c:autoTitleDeleted val="1"/>';
-    const legend = c.legend && c.legend !== 'none' ? `<c:legend><c:legendPos val="${X(c.legend)}"/><c:overlay val="0"/></c:legend>` : '';
-    return HEAD + `<c:chartSpace xmlns:c="${NS_C}" xmlns:a="${NS_A}" xmlns:r="${NS.r}"><c:date1904 val="0"/><c:lang val="en-US"/><c:roundedCorners val="0"/><c:chart>${title}<c:plotArea><c:layout/>${plot}</c:plotArea>${legend}<c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${Math.round((c.fsz || 10) * 100)}"/></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr></c:chartSpace>`;
-  };
+  /* ---------- chart XML from the chart model (common/chart-write.js): charts made or edited in Quire ---------- */
+  W.chartXML = (c) => L.chart.xml(c, { clr, fill: (f) => fillXML(f, { media: () => null }), line: lineXML });
 })();

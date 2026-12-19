@@ -468,6 +468,18 @@
     E().select([g.id]);
     return true;
   };
+  /** every item's text through fn (Replace All): the shapes are drawn from the items, so a change made to a shape's
+   *  own text would be gone the next time the diagram is laid out. True when a text changed; the caller makes the
+   *  undo point and draws the slide. d: the design of the diagram's slide */
+  DG.mapText = (g, fn, d) => {
+    let changed = false;
+    for (const o of SA.outline(g.sa.items)) {
+      const before = o.item.text || '', after = fn(before);
+      if (after !== before) { o.item.text = after; changed = true; }
+    }
+    if (changed) { officeEdited(g); DG.relayout(g, d); }
+    return changed;
+  };
   /* an edit on the slide goes back to the item: its first paragraph is the item, the rest its sub-items */
   let editing = null;
   let editingText = null;
@@ -508,9 +520,6 @@
 
   /* a diagram read from a file shows the shapes stored in it; the first time it is selected they are laid out
      here, so that each shape knows its item (clicks, on-slide typing, Delete) */
-  /* selecting a diagram opens the sidebar on its text pane, once each time it becomes selected (closing the pane
-     keeps it closed while the same diagram stays selected) */
-  let selected = null;
   /* a new design or colour scheme: shades and gradients are worked out from the design's colours */
   L.bus.on('slides-changed', (e) => {
     if (!e || !e.design) return;
@@ -518,11 +527,12 @@
     for (const s of L.pres.slides) for (const g of s.shapes) if (DG.isDiagram(g) && !g.sa.office) { DG.relayout(g, M.design(L.pres, s)); n++; }
     if (n) E().render();
   });
+  /* (selecting a diagram shows its text pane in the sidebar as the task pane follows any selected object, app.js
+     L.ribbonUI.follow: opened over the slide area where it covers nothing of the diagram. Opened here, docked, it
+     made the slide smaller under the pointer, and the next click on a node landed beside it) */
   L.bus.on('selection', () => {
     const g = DG.current();
     if (g && !g.sa.office && g.kids.some((k) => !k.sa)) { DG.relayout(g); E().renderShape(g.id); }
-    if (g && g.id !== selected) DG.showPane();
-    selected = g ? g.id : null;
   });
 
   /* ---------------------------------------------------------------- the text pane */
@@ -585,7 +595,7 @@
     renderPane(b);
     paneFocus = false;
   }
-  DG.showPane = (on) => { const TP = L.panes && L.panes.task; if (!TP) return; if (on === false) { if (TP.current === 'diagramText') L.app.toggleTask(false); return; } TP.show('diagramText'); };
+  DG.showPane = (on) => { const TP = L.panes && L.panes.task; if (!TP) return; if (on === false) { if (TP.current === 'diagramText') L.app.toggleTask(false); return; } if (!(L.ribbonUI && L.ribbonUI.showFor && L.ribbonUI.showFor('diagramText'))) TP.show('diagramText'); };
   if (L.panes && L.panes.task) L.panes.task.register({ id: 'diagramText', title: 'IntelliArt', render(b) { renderPane(b); }, refresh(b, reason) { if (reason === 'selection') { const g = DG.current(); if (g && g.id === paneG && b.contains(document.activeElement)) return; } renderPane(b); } });
 
   /* ---------------------------------------------------------------- galleries for the pane, the toolbar and the ribbon */

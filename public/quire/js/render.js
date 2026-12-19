@@ -238,7 +238,8 @@
    * Render a fragment [from,to) of paragraph p.
    * ctx: {doc, labels, story, first, last, cont (continuation), showMarks, showHidden, view, fieldCodes,
    *       tbl (table context {tblRPr,tblPPr}), prev, next (neighbour paragraphs for border/contextual grouping),
-   *       atTop (suppress space before), pageNum, numPages, sectPages, openCmts (Set), markup}
+   *       atTop (suppress space before), beforeAt (the offset whose part has the space before: 0 unless the
+   *       paragraph begins with a page break), pageNum, numPages, sectPages, openCmts (Set), markup}
    */
   R.para = function (p, from, to, ctx) {
     const d = ctx.doc;
@@ -278,7 +279,8 @@
     }
     if (ctx.inCell && ctx.firstInCell && sp.bAuto) before = 0;
     if (ctx.inCell && ctx.lastInCell && sp.aAuto) after = 0;
-    if (!first || ctx.atTop) before = 0;
+    /* (ctx.beforeAt: where the space before goes when the paragraph begins with a page break, layout.js) */
+    if (from !== (ctx.beforeAt || 0) || ctx.atTop) before = 0;
     /* Word (since 2000) doesn't add a paragraph's space before to the previous paragraph's space after:
        the larger of the two separates them — unless the document asks for Word 97's cumulative spacing */
     if (before && ctx.prev && !ctx.prevTbl && !ctx.frameEmpty && ctx.prev.t === 'p' && !R.cumulativeSpacing(d)) {

@@ -64,57 +64,92 @@
   };
 
   /* ------------------------------------------------------------ live values */
-  /** evaluate a chart reference ("Sheet1!$B$2:$B$5") → {vals: [...], texts: [...]} or null */
-  function evalRef(text, wb, sh) {
+  /** evaluate a chart reference ("Sheet1!$B$2:$B$5") → {vals: [...], texts: [...], levels, across, cells, first} or null.
+      A block of several rows and columns holds labels of several levels (label columns beside the data, or heading
+      rows above it). `like`, what the series' values reference gave, tells which way its points run: along the rows
+      when the values do (across), else down the columns; a single row or column goes its own way, unless the series
+      has one value and the cells lead to it (above it in its column, beside it in its row): they are then the levels
+      of its one point. Without `like` the longer side counts.
+      Hidden rows and columns are left out, as Excel's default "plot visible cells only": a point in one, and a level
+      of the labels in one.
+      texts joins a point's levels; levels has each level's texts, the one next to the data first.
+      The result's across: the reference is a row, or cells side by side; cells: how many cells it has; first: its
+      first area */
+  function evalRef(text, wb, sh, like) {
     if (!text) return null;
     let ast;
-    try { ast = F.parse(text.replace(/^\(|\)$/g, '')); } catch (e) { return null; }
+    /* (a union of ranges stands in parentheses, as Excel writes one: the parser reads it so) */
+    try { ast = F.parse(text); } catch (e) { return null; }
     let v;
     try { v = C.ev(ast, C.ctx(wb, sh, 0, 0, true)); } catch (e) { return null; }
     const areas = v instanceof C.RefList ? v.list : v instanceof C.Ref ? [v] : null;
     if (!areas) return null;
     const vals = [], texts = [];
+    let levels = [], cells = 0;
+    const shown = (s, r, c) => (L.csv ? L.csv.cellText(s, r, c) : String(C.cellValue(s, r, c) == null ? '' : C.cellValue(s, r, c)));
+    const one = like && like.cells === 1 ? like.first : null;   // the series' one value
     for (const a of areas) {
       if (!a.sheet || a.sheet.external) return null;
-      const byCol = a.r2 - a.r1 >= a.c2 - a.c1;
-      const n = byCol ? a.r2 - a.r1 + 1 : a.c2 - a.c1 + 1;
+      const line = areas.length === 1 && (a.r1 === a.r2 || a.c1 === a.c2);
+      const leads = line && !!one && one.sheet === a.sheet && (a.r1 === a.r2 ? one.r1 === a.r1 : one.c1 === a.c1);
+      const byCol = line ? (leads ? a.r1 === a.r2 : a.r1 !== a.r2) : like ? !like.across : a.r2 - a.r1 >= a.c2 - a.c1;
+      const n = byCol ? a.r2 - a.r1 + 1 : a.c2 - a.c1 + 1, deep = byCol ? a.c2 - a.c1 + 1 : a.r2 - a.r1 + 1;
       if (n > 4000) return null;
+      cells += (a.r2 - a.r1 + 1) * (a.c2 - a.c1 + 1);
+      const hiddenRow = (r) => { const row = a.sheet.rows[r]; return !!(row && row.hidden); };
+      const hiddenCol = (c) => { const col = a.sheet.cols[c]; return !!(col && col.hidden); };
+      const seen = [];   // the levels that show
+      for (let k = 0; k < deep; k++) if (!(byCol ? hiddenCol(a.c1 + k) : hiddenRow(a.r1 + k))) seen.push(k);
+      if (!seen.length) continue;
+      if (levels && levels.length && levels.length !== seen.length) levels = null;
       for (let i = 0; i < n; i++) {
         const r = byCol ? a.r1 + i : a.r1, c = byCol ? a.c1 : a.c1 + i;
-        /* hidden rows and columns are left out, as Excel's default "plot visible cells only" */
-        const row = a.sheet.rows[r], col = a.sheet.cols[c];
-        if ((row && row.hidden) || (col && col.hidden)) continue;
-        const val = C.cellValue(a.sheet, r, c);
-        vals.push(val);
-        /* multi-column category ranges join the levels */
-        if (!byCol || a.c1 === a.c2) texts.push(L.csv ? L.csv.cellText(a.sheet, r, c) : val == null ? '' : String(val));
-        else { const parts = []; for (let cc = a.c1; cc <= a.c2; cc++) parts.push(L.csv ? L.csv.cellText(a.sheet, r, cc) : String(C.cellValue(a.sheet, r, cc) || '')); texts.push(parts.filter(Boolean).join(' ')); }
+        if (byCol ? hiddenRow(r) : hiddenCol(c)) continue;
+        vals.push(C.cellValue(a.sheet, byCol ? r : a.r1 + seen[0], byCol ? a.c1 + seen[0] : c));
+        const parts = seen.map((k) => shown(a.sheet, byCol ? r : a.r1 + k, byCol ? a.c1 + k : c));
+        texts.push(parts.length === 1 ? parts[0] : parts.filter(Boolean).join(' '));
+        if (levels) parts.forEach((_, k) => (levels[k] || (levels[k] = [])).push(parts[parts.length - 1 - k]));
       }
     }
-    return { vals, texts };
+    const first = areas[0], next = areas[1];
+    return { vals, texts, levels, cells, first, across: next ? first.r1 === next.r1 && first.c1 !== next.c1 : first.r1 === first.r2 && first.c2 > first.c1 };
   }
   XC.evalRef = evalRef;
   /** the model to draw: cached values replaced by the cells' current values */
   XC.resolve = function (chart, wb, sh) {
     const m = Object.assign({}, chart);
     const v2 = chart.v === 2;
-    let cats = null, catNums = null;
+    let cats = null, catNums = null, catTexts = null, catLevels = null;
     m.series = (chart.series || []).map((s, i) => {
       const o = Object.assign({}, s);
       const v = evalRef(s.valRef, wb, sh);
       /* (blank cells stay blank in a chart read from a file: its "show empty cells as" decides) */
       if (v) o.vals = v.vals.map((x) => (typeof x === 'number' ? x : typeof x === 'boolean' ? +x : x == null || x === '' ? null : 0)).map((x) => (x == null && !v2 ? 0 : x));
       const nm = evalRef(s.nameRef, wb, sh);
-      if (nm && nm.texts.length) o.name = nm.texts.join(' ');
-      if (v2 && s.xs && s.catRef) { const c = evalRef(s.catRef, wb, sh); if (c) o.xs = c.vals.every((x) => typeof x === 'number') ? c.vals.slice() : c.vals.map((_, k) => k + 1); }
+      if (nm && nm.texts.length) o.name = nm.texts.filter(Boolean).join(' ');
+      /* the categories of a series in a row run along the rows too */
+      const way = v || undefined;
+      if (v2 && s.xs && s.catRef) { const c = evalRef(s.catRef, wb, sh, way); if (c) o.xs = c.vals.every((x) => typeof x === 'number') ? c.vals.slice() : c.vals.map((_, k) => k + 1); }
       if (!cats && s.catRef) {
-        const c = evalRef(s.catRef, wb, sh);
-        if (c) { cats = chart.kind === 'scatter' && !v2 ? c.vals.map((x) => (typeof x === 'number' ? x : 0)) : c.texts; if (v2 && c.vals.every((x) => typeof x === 'number')) catNums = c.vals.slice(); }
+        const c = evalRef(s.catRef, wb, sh, way);
+        if (c) {
+          /* XY: X values that are text count 1, 2, 3…, as in Excel */
+          const named = c.vals.some((x) => typeof x === 'string' && x !== '');
+          cats = chart.kind === 'scatter' && !v2 ? c.vals.map((x, k) => (named ? k + 1 : typeof x === 'number' ? x : 0)) : c.texts;
+          if (v2 && c.vals.every((x) => typeof x === 'number')) catNums = c.vals.slice();
+          if (named) catTexts = c.texts;
+          if (c.levels && c.levels.length > 1) catLevels = c.levels;
+        }
       }
       if (!o.color) o.color = (chart.imported ? null : PAL2003[i % 8]) || L.chart.PALETTE[i % L.chart.PALETTE.length];
       return o;
     });
-    if (cats) { m.cats = cats; if (v2) m.catNums = catNums || undefined; }
+    /* for the writer: the X values' texts when they are text, and labels of several levels */
+    m.catTexts = catTexts || undefined; m.catLevels = catLevels || undefined;
+    if (cats && cats.length) { m.cats = cats; if (v2) m.catNums = catNums || undefined; }
+    /* no labels, or all of them in hidden rows or columns: the points are numbered, as in Excel (catsHidden: the
+       file's cache of the labels stays empty) */
+    else if (cats) { m.cats = Array.from({ length: Math.max(0, ...m.series.map((s) => s.vals.length)) }, (_, i) => String(i + 1)); m.catsHidden = true; }
     else if (!chart.series.some((s) => s.catRef)) { const n = Math.max(0, ...m.series.map((s) => s.vals.length)); if (!chart.cats || chart.cats.length !== n) m.cats = Array.from({ length: n }, (_, i) => String(i + 1)); }
     return m;
   };
@@ -162,7 +197,7 @@
       if (t == null) return t;
       if (memo.has(t)) return memo.get(t);
       let out = t;
-      try { const ast = F.parse(t.replace(/^\(|\)$/g, '')); const r = fn(ast); if (r && r.changed) out = (/^\(/.test(t) ? '(' : '') + F.toText(r.ast) + (/^\(/.test(t) ? ')' : ''); } catch (e) { out = t; }
+      try { const r = fn(F.parse(t)); if (r && r.changed) out = F.toText(r.ast); } catch (e) { out = t; }
       memo.set(t, out);
       return out;
     };
@@ -209,11 +244,15 @@
       else if (/^line|scatter/.test(k)) marker = `<c:marker><c:symbol val="square"/><c:size val="5"/><c:spPr><a:solidFill><a:srgbClr val="${esc(col)}"/></a:solidFill></c:spPr></c:marker>`;
       let dpts = '';
       if (isPie) dpts = (m.cats || []).map((_, j) => `<c:dPt><c:idx val="${esc(j)}"/><c:bubble3D val="0"/><c:spPr><a:solidFill><a:srgbClr val="${esc(hex((chart.pieColors && chart.pieColors[j]) || PAL2003[j % PAL2003.length]))}"/></a:solidFill><a:ln w="12700"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></c:spPr></c:dPt>`).join('');
-      const cats = m.cats || [];
+      const cats = m.catsHidden ? [] : m.cats || [];
       const catEl = isScatter ? 'c:xVal' : 'c:cat';
       const valEl = isScatter ? 'c:yVal' : 'c:val';
-      const catNum = isScatter || cats.every((x) => typeof x === 'number');
-      const catXml = s.catRef ? `<${catEl}>${catNum ? `<c:numRef><c:f>${esc(s.catRef)}</c:f>${cacheXml('num', cats.map(Number))}</c:numRef>` : `<c:strRef><c:f>${esc(s.catRef)}</c:f>${cacheXml('str', cats)}</c:strRef>`}</${catEl}>` : '';
+      const catNum = !m.catTexts && (isScatter || cats.every((x) => typeof x === 'number'));
+      /* labels of several levels as Excel writes them: a level for each label column or heading row, the one next to the
+         data first, empty cells left out */
+      const lvls = m.catLevels ? `<c:multiLvlStrRef><c:f>${esc(s.catRef)}</c:f><c:multiLvlStrCache><c:ptCount val="${esc(m.catLevels[0].length)}"/>` +
+        m.catLevels.map((lv) => '<c:lvl>' + lv.map((t, j) => (t === '' ? '' : `<c:pt idx="${esc(j)}"><c:v>${esc(t)}</c:v></c:pt>`)).join('') + '</c:lvl>').join('') + '</c:multiLvlStrCache></c:multiLvlStrRef>' : '';
+      const catXml = s.catRef ? `<${catEl}>${lvls || (catNum ? `<c:numRef><c:f>${esc(s.catRef)}</c:f>${cacheXml('num', cats.map(Number))}</c:numRef>` : `<c:strRef><c:f>${esc(s.catRef)}</c:f>${cacheXml('str', m.catTexts || cats)}</c:strRef>`)}</${catEl}>` : '';
       const valXml = `<${valEl}>${s.valRef ? `<c:numRef><c:f>${esc(s.valRef)}</c:f>${cacheXml('num', s.vals)}</c:numRef>` : `<c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="${esc(s.vals.length)}"/>${s.vals.map((v, j) => `<c:pt idx="${esc(j)}"><c:v>${v}</c:v></c:pt>`).join('')}</c:numLit>`}</${valEl}>`;
       const labels = chart.labels ? '<c:dLbls><c:showLegendKey val="0"/><c:showVal val="' + (isPie ? 0 : 1) + '"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="' + (isPie ? 1 : 0) + '"/><c:showBubbleSize val="0"/></c:dLbls>' : '';
       ser += `<c:ser><c:idx val="${esc(i)}"/><c:order val="${esc(i)}"/>${name}${sp}${isLine ? marker : ''}${dpts}${labels}${catXml}${valXml}${isLine && !isScatter ? '<c:smooth val="0"/>' : isScatter ? '<c:smooth val="0"/>' : ''}</c:ser>`;
@@ -252,27 +291,92 @@
   };
 
   /* ------------------------------------------------------------ building a chart from a range */
-  /** series from a data range: header row / column detection like the Chart Wizard */
-  XC.fromRange = function (sh, rg, byRows) {
-    const wb = sh.wb;
-    const q = (r1, c1, r2, c2) => F.quoteSheet(sh.name) + '!' + F.absRangeName({ r1, c1, r2, c2 });
-    const isNum = (r, c) => typeof C.cellValue(sh, r, c) === 'number';
-    const blank = (r, c) => { const v = C.cellValue(sh, r, c); return v == null || v === ''; };
-    /* the top-left cell blank or the first row / column text → labels */
-    let hasHeadRow = false, hasHeadCol = false;
-    if (rg.r2 > rg.r1) { let txt = 0; for (let c = rg.c1; c <= rg.c2; c++) if (!isNum(rg.r1, c) && !blank(rg.r1, c)) txt++; hasHeadRow = txt > 0 && (blank(rg.r1, rg.c1) || txt >= (rg.c2 - rg.c1 + 1) / 2); }
-    if (rg.c2 > rg.c1) { let txt = 0; for (let r = rg.r1 + (hasHeadRow ? 1 : 0); r <= rg.r2; r++) if (!isNum(r, rg.c1) && !blank(r, rg.c1)) txt++; hasHeadCol = txt > 0 || (hasHeadRow && blank(rg.r1, rg.c1)); }
-    const r0 = rg.r1 + (hasHeadRow ? 1 : 0), c0 = rg.c1 + (hasHeadCol ? 1 : 0);
-    if (byRows == null) byRows = rg.c2 - c0 > rg.r2 - r0; /* Excel: series in the longer direction's perpendicular */
+  /** the rows and columns of the table that the areas of a multiple selection make up (a label column and the value
+      columns picked with Ctrl): every row of it crosses every column of it in exactly one area; null when they don't */
+  function tableOf(areas) {
+    const seq = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    if (areas.length === 1) return { rows: seq(areas[0].r1, areas[0].r2), cols: seq(areas[0].c1, areas[0].c2) };
+    const line = (k1, k2) => { const s = new Set(); for (const a of areas) for (let i = a[k1]; i <= a[k2]; i++) s.add(i); return [...s].sort((x, y) => x - y); };
+    let cells = 0;
+    for (let i = 0; i < areas.length; i++) {
+      const a = areas[i];
+      cells += (a.r2 - a.r1 + 1) * (a.c2 - a.c1 + 1);
+      for (let j = 0; j < i; j++) { const b = areas[j]; if (a.r1 <= b.r2 && b.r1 <= a.r2 && a.c1 <= b.c2 && b.c1 <= a.c2) return null; }
+    }
+    const rows = line('r1', 'r2'), cols = line('c1', 'c2');
+    return cells === rows.length * cols.length ? { rows, cols } : null;
+  }
+  /** Series from a data range, read as Excel reads the Chart Wizard's range (measured on Excel 2016's SetSourceData,
+   *  2026-12-18; the cases are tests/ledger/chart-range.test.js). `rg` is a range or the areas of a multiple selection
+   *  (one table together, else only the first counts); `byRows` null lets the data decide; `kind` is the chart type.
+   *  - The top-left cell empty: as many label columns as the first row has empty cells at its start, as many heading
+   *    rows as the first column has (counted inside the area that cell is in).
+   *  - Otherwise the last row tells the label columns, all those up to its last cell of text or a date, and the last
+   *    column the heading rows in the same way; one row and one column always stay data.
+   *  - Series go by columns when the data has more rows than columns, else by rows; but dates go on the category axis:
+   *    by columns when the first label column holds dates, by rows when the first heading row does (not after an
+   *    empty top-left cell).
+   *  - Several label columns or heading rows make categories of several levels and names of several cells. They are a
+   *    block of the sheet, from the selection's first column (row) on: where a multiple selection left a gap among
+   *    them, Excel takes the columns in the gap, not the selected ones. The series' cells are the selected ones
+   *    outside the blocks.
+   *  - XY (Scatter) without labels takes its X values from the first column (the first row, by rows).
+   *  Returns { series, byRows, heads, labels } */
+  XC.fromRange = function (sh, rg, byRows, kind) {
+    const areas = Array.isArray(rg) ? rg : [rg];
+    const { rows, cols } = tableOf(areas) || tableOf(areas.slice(0, 1));
+    const R = rows.length, N = cols.length;
+    const cell = (i, j) => sh.get(rows[i], cols[j]);
+    const val = (i, j) => C.cellValue(sh, rows[i], cols[j]);
+    /* a formula's "" is text to Excel, not an empty cell */
+    const made = (i, j) => { const x = cell(i, j); return !!x && x.f != null; };
+    const empty = (i, j) => { const v = val(i, j); return v == null || (v === '' && !made(i, j)); };
+    const isDate = (i, j) => typeof val(i, j) === 'number' && L.numfmt.isDate(L.layout.styleOf(sh, rows[i], cols[j], cell(i, j)).nf || 'General');
+    const label = (i, j) => (typeof val(i, j) === 'string' ? !empty(i, j) : isDate(i, j));
+    let heads = 0, labels = 0, dated = null;
+    if (empty(0, 0)) {
+      const first = areas.find((a) => a.r1 <= rows[0] && rows[0] <= a.r2 && a.c1 <= cols[0] && cols[0] <= a.c2) || areas[0];
+      const wide = Math.min(N - 1, first.c2 - cols[0] + 1), tall = Math.min(R - 1, first.r2 - rows[0] + 1);
+      while (labels < wide && empty(0, labels)) labels++;
+      while (heads < tall && empty(heads, 0)) heads++;
+    } else {
+      for (let j = N - 1; j >= 0 && !labels; j--) if (label(R - 1, j)) labels = Math.min(j + 1, N - 1);
+      for (let i = R - 1; i >= 0 && !heads; i--) if (label(i, N - 1)) heads = Math.min(i + 1, R - 1);
+      dated = labels && isDate(R - 1, 0) ? 'cols' : heads && isDate(0, N - 1) ? 'rows' : null;
+    }
+    if (byRows == null) byRows = dated ? dated === 'rows' : !(R - heads > N - labels);
+    const text = (r, c) => (L.csv ? L.csv.cellText(sh, r, c) : String(C.cellValue(sh, r, c) == null ? '' : C.cellValue(sh, r, c)));
+    /* references name runs of rows and columns: one range, or a union when a multiple selection left gaps */
+    const runs = (list) => { const out = []; for (const x of list) { const last = out[out.length - 1]; if (last && last[1] + 1 === x) last[1] = x; else out.push([x, x]); } return out; };
+    const q = (rr, cr) => {
+      const parts = [];
+      for (const [r1, r2] of rr) for (const [c1, c2] of cr) parts.push(F.quoteSheet(sh.name) + '!' + F.absRangeName({ r1, c1, r2, c2 }));
+      return parts.length > 1 ? '(' + parts.join(',') + ')' : parts[0];
+    };
+    const one = (x) => [[x, x]];
+    /* the blocks of heading rows and label columns, and the selected rows and columns outside them */
+    const headEnd = rows[0] + heads - 1, labelEnd = cols[0] + labels - 1;
+    const headRuns = [[rows[0], headEnd]], labelRuns = [[cols[0], labelEnd]];
+    const rowRuns = runs(rows.filter((r) => r > headEnd)), colRuns = runs(cols.filter((c) => c > labelEnd));
+    const scatter = kind === 'scatter';
     const series = [];
     if (!byRows) {
-      for (let c = c0; c <= rg.c2; c++) series.push({ nameRef: hasHeadRow ? q(rg.r1, c, rg.r1, c) : null, name: hasHeadRow ? String(C.cellValue(sh, rg.r1, c) == null ? '' : C.cellValue(sh, rg.r1, c)) : 'Series' + (c - c0 + 1), catRef: hasHeadCol ? q(r0, rg.c1, rg.r2, rg.c1) : null, valRef: q(r0, c, rg.r2, c), vals: [] });
+      const xs = scatter && !labels && N > 1 ? 1 : 0;
+      const catRef = labels ? q(rowRuns, labelRuns) : xs ? q(rowRuns, one(cols[0])) : null;
+      for (let j = labels + xs; j < N; j++) {
+        const name = []; for (let r = rows[0]; r <= headEnd; r++) if (text(r, cols[j])) name.push(text(r, cols[j]));
+        series.push({ nameRef: heads ? q(headRuns, one(cols[j])) : null, name: heads ? name.join(' ') : 'Series' + (series.length + 1), catRef, valRef: q(rowRuns, one(cols[j])), vals: [] });
+      }
     } else {
-      for (let r = r0; r <= rg.r2; r++) series.push({ nameRef: hasHeadCol ? q(r, rg.c1, r, rg.c1) : null, name: hasHeadCol ? String(C.cellValue(sh, r, rg.c1) == null ? '' : C.cellValue(sh, r, rg.c1)) : 'Series' + (r - r0 + 1), catRef: hasHeadRow ? q(rg.r1, c0, rg.r1, rg.c2) : null, valRef: q(r, c0, r, rg.c2), vals: [] });
+      const xs = scatter && !heads && R > 1 ? 1 : 0;
+      const catRef = heads ? q(headRuns, colRuns) : xs ? q(one(rows[0]), colRuns) : null;
+      for (let i = heads + xs; i < R; i++) {
+        const name = []; for (let c = cols[0]; c <= labelEnd; c++) if (text(rows[i], c)) name.push(text(rows[i], c));
+        series.push({ nameRef: labels ? q(one(rows[i]), labelRuns) : null, name: labels ? name.join(' ') : 'Series' + (series.length + 1), catRef, valRef: q(one(rows[i]), colRuns), vals: [] });
+      }
     }
     series.forEach((s, i) => { s.color = PAL2003[i % 8]; });
-    void wb;
-    return { series, byRows };
+    return { series, byRows, heads, labels };
   };
 
   /* ------------------------------------------------------------ Chart Wizard */
@@ -334,12 +438,15 @@
     const ui = L.ui, h = L.h, G = L.grid;
     const sh = G.sheet(), wb = G.wb;
     const editing = opts.edit || null;
-    let rg = O_clip(sh, G.range());
-    const single = rg.r1 === rg.r2 && rg.c1 === rg.c2;
-    if (single) rg = L.ops.currentRegion(sh, rg.r1, rg.c1);
+    /* the selection: every area of a multiple one (a label column and the value columns picked with Ctrl); one cell
+       stands for the list around it */
+    let areas = (G.ranges().length > 1 ? G.ranges() : [G.range()]).map((x) => O_clip(sh, x));
+    if (areas.length > 1 && !tableOf(areas)) areas = areas.slice(0, 1);   // no table together: the first one, as the series are read
+    if (areas.length === 1 && areas[0].r1 === areas[0].r2 && areas[0].c1 === areas[0].c2) areas = [L.ops.currentRegion(sh, areas[0].r1, areas[0].c1)];
+    const rg = { r1: Math.min(...areas.map((a) => a.r1)), c1: Math.min(...areas.map((a) => a.c1)), r2: Math.max(...areas.map((a) => a.r2)), c2: Math.max(...areas.map((a) => a.c2)) };
     const st = {
       kind: editing ? editing.chart.kind : 'col', step: 1,
-      range: editing ? null : F.quoteSheet(sh.name) + '!' + F.absRangeName(rg), byRows: null,
+      range: editing ? null : areas.map((a) => F.quoteSheet(sh.name) + '!' + F.absRangeName(a)).join(','), byRows: null,
       title: editing ? editing.chart.title || '' : '', axX: editing ? editing.chart.axTitleX || '' : '', axY: editing ? editing.chart.axTitleY || '' : '',
       gridY: editing ? editing.chart.gridY !== false : true, legend: editing ? editing.chart.legend || 'none' : 'r', labels: editing ? !!editing.chart.labels : false,
       where: opts.sheet ? 'sheet' : 'object', sheetName: wb.nextSheetName('Chart'),
@@ -353,19 +460,23 @@
       let series = st.series;
       if (!editing || st.rangeChanged) {
         const p = parseRange(st.range);
-        if (p) { const fr = XC.fromRange(p.sheet, p.rg, st.byRows); series = fr.series; if (st.byRows == null) st.byRows = fr.byRows; }
+        if (p) { const fr = XC.fromRange(p.sheet, p.areas, st.byRows, st.kind); series = fr.series; if (st.byRows == null) st.byRows = fr.byRows; }
         else series = [];
       }
       return { kind: st.kind, title: st.title, axTitleX: st.axX, axTitleY: st.axY, gridY: st.gridY, legend: st.legend, labels: st.labels, series: series || [], cats: [], fsz: 10 };
     };
+    /* the range typed or selected: one range, or several on one sheet with commas between them */
     function parseRange(t) {
       if (!t) return null;
       try {
-        const ast = F.parse(String(t).replace(/^=/, ''));
+        /* several ranges come with commas between them, as Excel shows them; a union is written in parentheses */
+        const text = String(t).trim().replace(/^=/, '');
+        let ast;
+        try { ast = F.parse(text); } catch (e) { ast = F.parse('(' + text + ')'); }
         const v = C.ev(ast, C.ctx(wb, sh, 0, 0));
-        const a = v instanceof C.RefList ? v.list[0] : v;
-        if (!(a instanceof C.Ref)) return null;
-        return { sheet: a.sheet, rg: { r1: a.r1, c1: a.c1, r2: Math.min(a.r2, a.sheet.maxR), c2: Math.min(a.c2, a.sheet.maxC) } };
+        const list = v instanceof C.RefList ? v.list : [v];
+        if (!list.length || !list.every((a) => a instanceof C.Ref && a.sheet === list[0].sheet)) return null;
+        return { sheet: list[0].sheet, areas: list.map((a) => O_clip(a.sheet, a)) };
       } catch (e) { return null; }
     }
     function drawPreview() {

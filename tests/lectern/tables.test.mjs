@@ -6,7 +6,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ensureServer, openPage } from '../../tools/ooxml/cdp.mjs';
 let page, stop;
-before(async () => { stop = await ensureServer(); page = await openPage('lectern', { persistence: false, automated: true }); });
+before(async () => {
+  stop = await ensureServer(); page = await openPage('lectern', { persistence: false, automated: true });
+  // the tab behaves as the one in front: a tab another test file opens in the middle of the drag below would take
+  // the page's focus, which cancels a drag (as tests/lib/input.mjs does for the UI tests)
+  await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+});
 after(async () => { try { await page?.close(); } finally { stop?.(); } });
 async function run(fn, arg) {
   const result = await page.evaluate(`(${fn.toString()})(${JSON.stringify(arg)})`);

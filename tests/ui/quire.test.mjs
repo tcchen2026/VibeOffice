@@ -118,6 +118,58 @@ test('Find and Replace: Replace goes one match at a time and keeps the keyboard;
   assert.equal((await body(u))[2], 'Third Y paragraph.', 'typing replaces the match found next');
 }));
 
+test('Find and Replace: after Replace All and its message the dialog has the keyboard again, not the page', () => inQuire(PARAS(FIND), async (u) => {
+  await u.key('h', { ctrl: true }); await pause(300);
+  await u.type('beta'); await u.key('Tab'); await u.type('X');
+  await u.key('a', { alt: true }); await pause(300);
+  assert.match(await u.evaluate(`document.querySelector('.msg-text').textContent`), /made 3 replacements/);
+  await u.key('Enter');
+  assert.notEqual(await u.focused(), 'pages', 'the message gives the keyboard back to the dialog');
+  await u.type('q');   // the start of another search: for the dialog, not for the text
+  assert.deepEqual(await body(u), ['Alpha X gamma.', 'Second X paragraph.', 'Third X paragraph.']);
+  await u.esc();
+  assert.equal(await u.evaluate(`document.querySelectorAll('.dlg').length`), 0, 'Esc closes the dialog');
+}));
+
+test('Insert, Page Numbers: Enter in its open drop-down list picks from the list, Enter on the closed drop-down is OK', () => inQuire(PARAS(['One line.']), async (u) => {
+  const numbered = () => u.evaluate(`Object.values(L.D.doc.hf).filter((s) => s.blocks.some((b) => b.runs.some((it) => it.t === 'fb' && /PAGE/.test(it.instr)))).map((s) => s.kind)`);
+  await u.evaluate(`void L.ui.exec('pageNumbers')`); await pause(300);
+  assert.equal(await u.evaluate('document.activeElement.id'), 'pn-pos', 'the dialog opens on its Position drop-down');
+  await u.key('ArrowDown', { alt: true }); await pause(300);
+  await u.key('ArrowDown'); await pause(150);
+  await u.key('Enter'); await pause(300);
+  assert.deepEqual(await u.evaluate(`[document.activeElement.value, document.querySelectorAll('.dlg').length]`), ['top', 1], 'Enter picked "Top of page" and left the dialog open');
+  await u.key('Enter'); await pause(300);
+  assert.equal(await u.evaluate(`document.querySelectorAll('.dlg').length`), 0, 'Enter on the closed drop-down pressed OK');
+  assert.deepEqual(await numbered(), ['hdr'], 'the page number is in the header');
+  assert.equal(await u.focused(), 'pages', 'and the keyboard is back in the page');
+}));
+
+test('Print, Options...: the dialog that opens has the keyboard, so Enter is its OK and not the button that opened it again', () => inQuire(PARAS(['One line.']), async (u) => {
+  const titles = () => u.evaluate(`[...document.querySelectorAll('.dlg .dlg-ttl')].map((t) => t.textContent)`);
+  await u.key('p', { ctrl: true }); await pause(400);
+  await u.click(await u.evaluate(`(() => { const b = [...document.querySelectorAll('.dlg button')].find((x) => x.textContent === 'Options...'); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`)); await pause(300);
+  assert.deepEqual(await titles(), ['Print', 'Options'], 'setup: Options is open over Print, on its Print tab, where no box takes text');
+  assert.equal(await u.evaluate(`[...document.querySelectorAll('.dlg')].pop().contains(document.activeElement)`), true, 'the keyboard is in the Options dialog');
+  await u.key('Enter'); await pause(300);
+  assert.deepEqual(await titles(), ['Print'], 'Enter closed it');
+  await u.esc();
+}));
+
+test('The Header and Footer toolbar floats over the page area: the page stays where it is, and the toolbar\'s close button leaves the header', () => inQuire(PARAS(['One line.', 'Another line.']), async (u) => {
+  await u.evaluate(`(() => { delete L.app.opts.floatPos; L.app.opts.toolbars.headerFooter = 'auto'; L.app.saveOpts(); })()`);   // as a new user has it
+  const page = () => u.evaluate(`(() => { const r = document.querySelector('#pages .pg').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; })()`);
+  const bar = () => u.evaluate(`(() => { const e = [...document.querySelectorAll('.floatbar')].find((x) => !x.hidden); if (!e) return null; const c = e.querySelector('.fb-title button').getBoundingClientRect(), a = document.querySelector('#scroller').getBoundingClientRect(), r = e.getBoundingClientRect();
+    return { name: e.querySelector('.fb-title span').textContent, inside: r.left >= a.left && r.right <= a.right && r.top >= a.top, close: { x: c.left + c.width / 2, y: c.top + c.height / 2 } }; })()`);
+  const before = await page();
+  assert.equal(await bar(), null, 'setup: no toolbar floats in the body text');
+  await u.evaluate(`void L.ui.exec('headerFooter')`); await pause(700);
+  const shown = await bar();
+  assert.deepEqual([shown && shown.name, shown && shown.inside, await u.evaluate('!!L.layout.hfEdit'), await page()], ['Header and Footer', true, true, before], 'in the header, its toolbar floats over the page area, and the page is where it was');
+  await u.click(shown.close); await pause(700);
+  assert.deepEqual([await bar(), await u.evaluate('!!L.layout.hfEdit'), await u.evaluate('L.app.opts.toolbars.headerFooter')], [null, false, 'auto'], 'its close button leaves the header, and the toolbar comes with the next one');
+}));
+
 test('R2 Find after a floating shape was selected: the found word is the selection, typing replaces it, the shape stays', () => inQuire(PARAS(FIND) + SHAPE(2), async (u) => {
   const text = await body(u);
   await u.click(await u.el('#pages .flt'));
@@ -384,6 +436,27 @@ test('Q14b Esc while a shape is being moved cancels the move', () => inQuire(PAR
   assert.ok(near(await u.el('#pages .flt > *'), b0), 'the shape is where it was');
   assert.equal(await undoSteps(u), undo0, 'nothing to undo');
 }));
+test('a click in the text while a picture is selected puts the caret where it was made, a double-click selects the word there: the Picture toolbar waits for the press', () => inQuire(PARAS(PIC.concat(['Fourth paragraph with more words.', 'Fifth paragraph with more words.'])) + PICTURE(1, 5), async (u) => {
+  const bars = () => u.evaluate(`[...document.querySelectorAll('.toolbar')].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.id).join(' ')`);
+  const caret = () => u.evaluate(`(() => { const s = L.ed.sel, B = L.D.doc.main.blocks; return [B.indexOf(s.a.p), s.a.o, B.indexOf(s.f.p), s.f.o]; })()`);
+  const picture = () => u.el('#pages img');
+  await u.click(await picture()); await pause(500);
+  assert.match(await bars(), /tb-picture/, 'the Picture toolbar comes with the picture');
+  await u.click(await atB(u, 2, 6));
+  assert.deepEqual(await caret(), [2, 6, 2, 6], 'the caret is where the click was made');
+  await pause(600);
+  assert.doesNotMatch(await bars(), /tb-picture/, 'the toolbar has gone, after the click');
+  assert.deepEqual(await caret(), [2, 6, 2, 6]);
+  await u.click(await picture()); await pause(500);
+  const p = await atB(u, 3, 7);
+  await u.press(p); await u.move({ x: p.x + 1, y: p.y }); await u.release({ x: p.x + 1, y: p.y });
+  assert.deepEqual(await caret(), [3, 7, 3, 7], 'the page does not move under the press: no text is selected');
+  await pause(600);
+  await u.click(await picture()); await pause(500);
+  await u.dblclick(await atB(u, 3, 9)); await pause(600);
+  assert.equal(await selected(u), 'paragraph', 'the double-click selects the word it was made on');
+}));
+
 test('Q14c Esc while a picture is being resized cancels the resize', () => inQuire(PARAS(PIC) + PICTURE(1, 5), async (u) => {
   await u.click(await u.el('#pages .img'));
   const p0 = await u.el('#pages .img'), h = await u.el('.obj-handles .oh-se'), to = { x: h.x + 40, y: h.y + 30 };

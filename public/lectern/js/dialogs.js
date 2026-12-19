@@ -383,7 +383,7 @@
     if (!shapes.length) return;
     const s0 = shapes[0];
     const isPic = s0.type === 'image', isLine = s0.type === 'line', isWA = s0.type === 'wordart', isTable = s0.type === 'table';
-    const title = isPic ? 'Format Picture' : isLine ? 'Format AutoShape' : isWA ? 'Format LettersArt' : s0.ph ? 'Format Placeholder' : s0.type === 'text' ? 'Format Text Box' : isTable ? 'Format Table' : 'Format AutoShape';
+    const title = isPic ? 'Format Picture' : isLine ? 'Format AutoShape' : isWA ? 'Format LettersArt' : s0.ph && s0.type === 'text' ? 'Format Placeholder' : s0.type === 'text' ? 'Format Text Box' : isTable ? 'Format Table' : 'Format AutoShape';
     const ch = {}; /* changes */
     const srcFill = isWA ? s0.wa.fill : s0.fill;
     const srcLine = isWA ? s0.wa.line : s0.line;
@@ -600,7 +600,10 @@
   };
 
   /* ---------- Find / Replace ---------- */
-  const findState = { what: '', with: '', mc: false, ww: false, pos: null };
+  /* pos: where the last find ended ({slide, sid, cell, p, o}; sid NOTES and o for a place in the speaker notes);
+     hit: what it found in the notes ({slide, a, b}), shown marked in the notes pane */
+  const findState = { what: '', with: '', mc: false, ww: false, pos: null, hit: null };
+  const NOTES = 'notes';
   function searchPattern(fs) {
     const flags = fs.mc ? 'g' : 'gi';
     const esc = fs.what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -617,6 +620,19 @@
     return Array.from(L.txt.paraText(p).matchAll(re)).filter(m =>
       !fields.some(([a, b]) => m.index < b && m.index + m[0].length > a));
   }
+  /** where the pattern is found in a slide's speaker notes: [start, end) in the notes' text, fields left out. The
+      notes are paragraphs joined by line feeds, as the notes pane shows them */
+  function notesMatches(sl, re) {
+    const out = [];
+    let base = 0;
+    (sl.isMaster ? '' : sl.notes || '').split('\n').forEach((line, pi) => {
+      const p = sl.notesTx && sl.notesTx.ps[pi];
+      const found = p && L.txt.paraText(p).length === line.length ? paragraphMatches(p, re) : Array.from(L.txt.displayNotes(line).matchAll(re));
+      if (line) for (const m of found) out.push([base + m.index, base + m.index + m[0].length]);
+      base += line.length + 1;
+    });
+    return out;
+  }
   function replaceMatch(tx, pi, start, end, text) {
     const p = tx.ps[pi];
     let offset = 0;
@@ -626,12 +642,24 @@
     L.txt.deleteRange(tx, { p0: pi, o0: start, p1: pi, o1: end });
     return L.txt.insertAt(tx, { p: pi, o: start }, text, props);
   }
+  /** [a, b) of a slide's notes text replaced: in notes that carry formatting, in the first replaced character's, as in
+      a slide's text */
+  function replaceInNotes(sl, a, b, text) {
+    const tx = sl.notesTx, before = sl.notes || '';
+    if (tx && L.txt.notesText(tx) === before) {
+      const lines = before.slice(0, a).split('\n'), pi = lines.length - 1, o = lines[pi].length;
+      replaceMatch(tx, pi, o, o + b - a, text);
+      sl.notes = L.txt.notesText(tx);
+    } else L.txt.editNotes(sl, before.slice(0, a) + text + before.slice(b));
+  }
   function findNext(fs) {
     const slides = L.pres.slides;
     if (!slides.length || !fs.what) return false;
     const re = searchPattern(fs);
     const startSlide = E().idx;
     let after = fs.pos;
+    fs.hit = null;
+    L.panes.notes.mark(null);
     if (L.te.active()) { const s = L.te.getSel(); const t = L.te.target(); if (s && t) after = { slide: E().idx, sid: t.sh.id, cell: L.te.state.cell, p: Math.max(s.p0, s.p1), o: Math.max(s.o1, s.o0) }; }
     for (let k = 0; k <= slides.length; k++) {
       const si = (startSlide + k) % slides.length;
@@ -656,6 +684,18 @@
         }
         passed = true;
       }
+      /* then the slide's speaker notes, as PowerPoint goes: found there, the text is marked in the notes pane */
+      if (!passed && after.sid === NOTES) passed = 'here';
+      if (passed) for (const [a, b] of notesMatches(sl, re)) {
+        if (passed === 'here' && a < after.o) continue;
+        fs.pos = { slide: si, sid: NOTES, o: b };
+        fs.hit = { slide: si, a, b };
+        if (L.te.active()) L.te.end();
+        if (L.app.view !== 'normal') L.app.setView('normal');
+        if (E().idx !== si) E().goto(si);
+        L.panes.notes.mark([a, b]);
+        return true;
+      }
       after = null;
     }
     return false;
@@ -664,7 +704,9 @@
   /* a word: letters, with an apostrophe or a hyphen inside (as Quire's) */
   const WORD = /[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*/gu;
   /** Tools ▸ Spelling (F7): the slides' text from the current slide on, round to it again; text boxes, shapes and
-   *  table cells (not the notes, a LettersArt's text or fields). Each finding is selected in its text, as Find does */
+   *  table cells, then the slide's speaker notes, as PowerPoint goes (not a LettersArt's text or fields). Each finding
+   *  is selected in its text, as Find does; one in the notes is marked in the notes pane ({ si, notes: true, a, b }:
+   *  its place in the notes' text) */
   D.spelling = async function () {
     const SP = L.spell, LEX = L.lex;
     const list = LEX.listFor(L.pres.lang || 'en-US') || (L.pres.lang ? null : 'en_US');
@@ -683,6 +725,8 @@
         if (sh.tx) targets.push({ sh, tx: sh.tx, cell: null });
         if (sh.tbl) sh.tbl.rows.forEach((r, ri) => r.cells.forEach((c, ci) => { if (c.tx && !c.hm && !c.vm) targets.push({ sh, tx: c.tx, cell: [ri, ci] }); }));
       });
+      /* (an Internet address or a path is no word to check) */
+      const address = (text, a, b) => /^(https?|www|mailto)$/i.test(text.slice(a, b)) || /[@\/\\]/.test(text.slice(Math.max(0, a - 1), b + 1));
       for (const t of targets) t.tx.ps.forEach((p, pi) => {
         /* fields (a date, a slide number) are not words to check */
         const skip = []; let at = 0;
@@ -692,10 +736,13 @@
         let m;
         while ((m = WORD.exec(text))) {
           const a = m.index, b = a + m[0].length;
-          if (/^(https?|www|mailto)$/i.test(m[0]) || /[@\/\\]/.test(text.slice(Math.max(0, a - 1), b + 1)) || skip.some(([x, y]) => a < y && b > x)) continue;
+          if (address(text, a, b) || skip.some(([x, y]) => a < y && b > x)) continue;
           if (!SP.okWord(m[0], list)) issues.push({ si, sid: t.sh.id, cell: t.cell, pi, a, b, word: m[0] });
         }
       });
+      const notes = slides[si].notes || '';
+      WORD.lastIndex = 0;
+      for (const [a, b] of notesMatches(slides[si], WORD)) if (!address(notes, a, b) && !SP.okWord(notes.slice(a, b), list)) issues.push({ si, notes: true, a, b, word: notes.slice(a, b) });
     }
     if (!issues.length) { ui.msg('The spelling check is complete.', { icon: 'info', title: 'Spelling' }); return; }
     let idx = -1, cur = null;
@@ -703,11 +750,24 @@
     const select = (x) => {
       if (L.app.view !== 'normal') L.app.setView('normal');
       if (E().idx !== x.si) E().goto(x.si);
+      if (x.notes) { if (L.te.active()) L.te.end(); L.panes.notes.mark([x.a, x.b]); return; }
+      L.panes.notes.mark(null);
       L.te.begin(x.sid, { cell: x.cell || undefined, sel: { p0: x.pi, o0: x.a, p1: x.pi, o1: x.b } });
       L.te.mark({ p0: x.pi, o0: x.a, p1: x.pi, o1: x.b });
     };
-    /* the word replaced in its own run's formatting, one undo step; the later findings in the paragraph move with it */
+    /* the word replaced in its own run's formatting, one undo step; the later findings in the paragraph (in the
+       notes) move with it */
     const apply = (to) => {
+      const d = to.length - (cur.b - cur.a);
+      if (cur.notes) {
+        select(cur);
+        L.hist.push(L.N('Spelling'));
+        replaceInNotes(slides[cur.si], cur.a, cur.b, to);
+        L.panes.notes.render();
+        if (window.VO) VO.changed(L.pres);   // (no slide changed: nothing else says so)
+        for (const x of issues.slice(idx + 1)) if (x.notes && x.si === cur.si && x.a >= cur.b) { x.a += d; x.b += d; }
+        return;
+      }
       const t = textOf(cur);
       if (!t) return;
       select(cur);
@@ -715,8 +775,22 @@
       replaceMatch(t.tx, cur.pi, cur.a, cur.b, to);
       L.te.rerender({ p0: cur.pi, o0: cur.a + to.length, p1: cur.pi, o1: cur.a + to.length });
       E().touched();
-      const d = to.length - (cur.b - cur.a);
-      for (const x of issues.slice(idx + 1)) if (x.si === cur.si && x.sid === cur.sid && String(x.cell) === String(cur.cell) && x.pi === cur.pi && x.a >= cur.b) { x.a += d; x.b += d; }
+      for (const x of issues.slice(idx + 1)) if (!x.notes && x.si === cur.si && x.sid === cur.sid && String(x.cell) === String(cur.cell) && x.pi === cur.pi && x.a >= cur.b) { x.a += d; x.b += d; }
+    };
+    /** the text a finding is in, and its place there now (the text may have changed since the check began): the
+        paragraph of a slide's text, or the line of its notes; null when the word is gone */
+    const placeOf = (x) => {
+      if (x.notes) {
+        const all = slides[x.si].notes || '';
+        if (all.slice(x.a, x.b) !== x.word) { const i = all.indexOf(x.word); if (i < 0) return null; x.a = i; x.b = i + x.word.length; }
+        const from = all.lastIndexOf('\n', x.a - 1) + 1, to = all.indexOf('\n', x.b);
+        return { text: L.txt.displayNotes(all.slice(from, to < 0 ? all.length : to)), a: x.a - from, b: x.b - from };
+      }
+      const t = textOf(x);
+      if (!t) return null;
+      const text = L.txt.paraText(t.p);
+      if (text.slice(x.a, x.b) !== x.word) { const i = text.indexOf(x.word); if (i < 0) return null; x.a = i; x.b = i + x.word.length; }
+      return { text, a: x.a, b: x.b };
     };
     const langName = list === 'en_GB' ? 'English (U.K.)' : 'English (U.S.)';
     ui.spellingDialog({
@@ -724,17 +798,16 @@
       end: 'The spelling check is complete.',
       next: () => {
         for (;;) {
-          if (++idx >= issues.length) { if (L.te.active()) L.te.end(); return null; }
+          if (++idx >= issues.length) { if (L.te.active()) L.te.end(); L.panes.notes.mark(null); return null; }
           cur = issues[idx];
-          const t = textOf(cur);
-          if (!t) continue;
-          const text = L.txt.paraText(t.p);
-          if (text.slice(cur.a, cur.b) !== cur.word) { const i = text.indexOf(cur.word); if (i < 0) continue; cur.a = i; cur.b = i + cur.word.length; }
+          const at = placeOf(cur);
+          if (!at) continue;
           if (SP.okWord(cur.word, list)) continue;
           if (changes.has(cur.word)) { apply(changes.get(cur.word)); continue; }
           select(cur);
-          const s0 = Math.max(0, text.lastIndexOf('.', cur.a - 2) + 1), e0 = Math.min(text.length, (text.indexOf('.', cur.b) + 1) || text.length);
-          return { kind: 'spelling', before: text.slice(s0, cur.a).replace(/^\s+/, ''), word: cur.word, after: text.slice(cur.b, e0), suggestions: SP.suggest(cur.word, list, 8) };
+          const text = at.text;
+          const s0 = Math.max(0, text.lastIndexOf('.', at.a - 2) + 1), e0 = Math.min(text.length, (text.indexOf('.', at.b) + 1) || text.length);
+          return { kind: 'spelling', before: text.slice(s0, at.a).replace(/^\s+/, ''), word: cur.word, after: text.slice(at.b, e0), suggestions: SP.suggest(cur.word, list, 8) };
         }
       },
       ignoreOnce: () => {},
@@ -743,26 +816,71 @@
       change: (to) => { if (!to) return false; apply(to); },
       changeAll: (to) => { if (!to) return false; changes.set(cur.word, to); apply(to); },
       options: () => D.options(),
-      rect: () => L.te.rangeRect({ p0: cur.pi, o0: cur.a, p1: cur.pi, o1: cur.b }),
-      onClose: () => L.te.mark(null),
+      rect: () => (cur.notes ? L.panes.notes.markRect() : L.te.rangeRect({ p0: cur.pi, o0: cur.a, p1: cur.pi, o1: cur.b })),
+      onClose: () => { L.te.mark(null); L.panes.notes.mark(null); },
     });
   };
   D.find = function (replace) {
-    const what = h('input', { type: 'text', id: 'fd-what', value: (L.te.active() && L.te.selectedText()) || findState.what, style: 'width:260px' });
+    /* from the notes pane the search goes on from its caret, and its selected words are what to find */
+    const notes = L.panes.notes.ed, inNotes = !!notes && document.activeElement === notes;
+    const picked = inNotes ? notes.value.slice(notes.selectionStart, notes.selectionEnd).split('\n')[0] : L.te.active() && L.te.selectedText();
+    /* (what is selected there is the place Replace looks at first, as a selection in a slide's text is) */
+    findState.hit = inNotes && notes.selectionEnd > notes.selectionStart ? { slide: E().idx, a: notes.selectionStart, b: notes.selectionEnd } : null;
+    if (inNotes) findState.pos = { slide: E().idx, sid: NOTES, o: notes.selectionEnd };
+    const what = h('input', { type: 'text', id: 'fd-what', value: picked || findState.what, style: 'width:260px' });
     const repl = h('input', { type: 'text', id: 'fd-with', value: findState.with, style: 'width:260px' });
     const mc = ui.check('Matc&h case', findState.mc), ww = ui.check('Find &whole words only', findState.ww);
     const read = () => { findState.what = what.value; findState.with = repl.value; findState.mc = mc.input.checked; findState.ww = ww.input.checked; };
     const body = h('div', { class: 'col' }, ui.field('Fi&nd what:', what, { cls: 'wide' }), replace ? ui.field('Re&place with:', repl, { cls: 'wide' }) : null, mc, ww);
     const notFound = () => ui.msg(L.t('{0} has finished searching the presentation. The search item wasn\'t found.', L.APP), { icon: 'info' });
-    const btns = [{ label: '&Find Next', primary: true, onClick: () => { read(); if (!findNext(findState)) notFound(); return false; } }];
+    /* What is found shows in the slide's text, which takes the keyboard to show it selected. The keyboard goes back to
+       the dialog, where Enter finds the next one, and the found text is marked instead (left in the text, a second
+       Enter replaced the found word with a new line, and typing a new search went into the slide) */
+    let dlg = null;
+    const backTo = (el) => {
+      if (L.te.active()) L.te.mark(L.te.currentSel());
+      if (el && dlg && dlg.el.contains(el) && document.activeElement !== el) el.focus();
+    };
+    /* (the message that nothing more was found comes after that: closed, it gives the keyboard back to what had it) */
+    const keep = (fn) => () => { const el = document.activeElement, found = fn(); backTo(el); if (!found) notFound(); return false; };
+    const btns = [{ label: '&Find Next', primary: true, onClick: keep(() => { read(); L.te.mark(null); return findNext(findState); }) }];
     if (replace) {
-      btns.push({ label: '&Replace', onClick: () => { read(); doReplaceOne(); return false; } });
-      btns.push({ label: 'Replace &All', onClick: () => { read(); const n = replaceAll(); ui.msg(n > 1 ? L.t('{0} has finished searching the presentation and made {1} replacements.', L.APP, n) : n ? L.t('{0} has finished searching the presentation and made 1 replacement.', L.APP) : 'The search item wasn\'t found.', { icon: 'info' }); return false; } });
+      btns.push({ label: '&Replace', onClick: keep(() => { read(); L.te.mark(null); return doReplaceOne(); }) });
+      btns.push({ label: 'Replace &All', onClick: () => {
+        read();
+        const el = document.activeElement;
+        L.te.mark(null);
+        const n = replaceAll(), charts = findState.what ? chartsWith() : 0;
+        backTo(el);
+        const done = n > 1 ? L.t('{0} has finished searching the presentation and made {1} replacements.', L.APP, n) : n ? L.t('{0} has finished searching the presentation and made 1 replacement.', L.APP) : L.t('The search item wasn\'t found.');
+        const left = charts > 1 ? L.t('Chart data isn\'t searched: {0} charts contain this text. To change one, select it and choose Edit Chart Data.', charts)
+          : charts ? L.t('Chart data isn\'t searched: 1 chart contains this text. To change it, select the chart and choose Edit Chart Data.') : '';
+        ui.msg(left ? done + '\n\n' + left : done, { icon: 'info' });
+        return false;
+      } });
     } else btns.push({ label: 'Re&place...', onClick: (close) => { read(); close(null); setTimeout(() => D.find(true), 0); return false; } });
     btns.push({ label: 'Close' });
-    ui.dialog({ title: replace ? 'Replace' : 'Find', body, width: 440, buttons: btns });
+    let shown = null;
+    dlg = ui.dialog({ title: replace ? 'Replace' : 'Find', body, width: 440, buttons: btns, onClose: () => { shown = L.te.active() ? { id: L.te.state.id, cell: L.te.state.cell, sel: L.te.currentSel() } : null; } });
+    if (findState.hit && !/\n/.test(notes.value.slice(findState.hit.a, findState.hit.b))) L.panes.notes.mark([findState.hit.a, findState.hit.b]);
+    /* closed: the found text is the selection again, so that typing replaces it, as it does in PowerPoint (also when
+       the dialog was opened from the notes pane, which ends a slide's text edit as it gets the keyboard back) */
+    dlg.done.then(() => {
+      const hit = findState.hit;
+      L.te.mark(null); L.panes.notes.mark(null);
+      if (shown && !L.te.active() && E().shape(shown.id)) L.te.begin(shown.id, { cell: shown.cell || undefined, sel: shown.sel });
+      if (L.te.active()) L.te.focus();
+      else if (hit && hit.slide === E().idx && L.app.view === 'normal') L.panes.notes.select(hit.a, hit.b);
+    });
     function doReplaceOne() {
-      if (L.te.active()) {
+      const hit = findState.hit, noted = hit && hit.slide === E().idx && !L.te.active() ? L.pres.slides[hit.slide] : null;
+      if (noted && findState.what && notesMatches(noted, searchPattern(findState)).some(([a, b]) => a === hit.a && b === hit.b)) {
+        L.hist.push(L.N('Replace'));
+        replaceInNotes(noted, hit.a, hit.b, findState.with);
+        findState.pos = { slide: hit.slide, sid: NOTES, o: hit.a + findState.with.length };
+        L.panes.notes.render();
+        if (window.VO) VO.changed(L.pres);
+      } else if (L.te.active()) {
         const sel = L.txt.norm(L.te.currentSel()), tx = L.te.target().tx;
         if (findState.what && sel.p0 === sel.p1 && paragraphMatches(tx.ps[sel.p0], searchPattern(findState)).some(m =>
           m.index === sel.o0 && m.index + m[0].length === sel.o1)) {
@@ -772,24 +890,54 @@
           E().touched();
         }
       }
-      if (!findNext(findState)) notFound();
+      return findNext(findState);
     }
     function replaceAll() {
       if (!findState.what) return 0;
       if (L.te.active()) L.te.end();
+      const re = searchPattern(findState), DG = L.diagram;
+      /* the search runs twice: counting first, so that a term that is absent records no step (an undo point clears
+         Redo and marks the presentation as changed), then replacing */
+      const pass = (apply) => {
+        let n = 0;
+        const plain = (s) => s.replace(re, () => { n++; return findState.with; });
+        const fix = tx => {
+          for (let pi = tx.ps.length - 1; pi >= 0; pi--) {
+            const found = paragraphMatches(tx.ps[pi], re);
+            n += found.length;
+            if (apply) for (const m of found.reverse()) replaceMatch(tx, pi, m.index, m.index + m[0].length, findState.with);
+          }
+        };
+        for (const s of L.pres.slides) M.walk(s.shapes, (sh, parent) => {
+          if (DG.isDiagram(parent)) return;   // drawn from its diagram's items, which are searched instead
+          if (DG.isDiagram(sh)) { DG.mapText(sh, (t) => { const to = plain(t); return apply ? to : t; }, M.design(L.pres, s)); return; }
+          if (sh.tx) fix(sh.tx);
+          if (sh.tbl) sh.tbl.rows.forEach((r) => r.cells.forEach((c) => fix(c.tx)));
+          if (sh.wa) { const to = plain(sh.wa.text); if (apply) sh.wa.text = to; }
+        });
+        /* the speaker notes: each place on its own, from the last one, so the places before it stay where they were */
+        for (const s of L.pres.slides) {
+          const found = notesMatches(s, re);
+          n += found.length;
+          if (apply) for (const [a, b] of found.reverse()) replaceInNotes(s, a, b, findState.with);
+        }
+        return n;
+      };
+      if (!pass(false)) return 0;
+      L.hist.push('Replace All');
+      const n = pass(true);
+      findState.pos = findState.hit = null;
+      E().render(); L.bus.emit('slides-changed'); L.panes.notes.render();
+      return n;
+    }
+    /** charts whose title, series or categories hold the search text: Replace All leaves their data alone */
+    function chartsWith() {
       const re = searchPattern(findState);
       let n = 0;
-      L.hist.push('Replace All');
-      const fix = tx => {
-        for (let pi = tx.ps.length - 1; pi >= 0; pi--) {
-          for (const m of paragraphMatches(tx.ps[pi], re).reverse()) {
-            replaceMatch(tx, pi, m.index, m.index + m[0].length, findState.with); n++;
-          }
-        }
-      };
-      for (const s of L.pres.slides) M.walk(s.shapes, (sh) => { if (sh.tx) fix(sh.tx); if (sh.tbl) sh.tbl.rows.forEach((r) => r.cells.forEach((c) => fix(c.tx))); if (sh.wa) sh.wa.text = sh.wa.text.replace(re, () => { n++; return findState.with; }); });
-      if (!n) L.hist.undo.pop();
-      E().render(); L.bus.emit('slides-changed');
+      for (const s of L.pres.slides) M.walk(s.shapes, (sh) => {
+        const c = sh.type === 'chart' && sh.chart;
+        if (c && [c.title, ...(c.cats || []), ...(c.series || []).map((x) => x.name)].some((t) => typeof t === 'string' && t.search(re) >= 0)) n++;
+      });
       return n;
     }
   };

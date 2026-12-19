@@ -255,3 +255,19 @@ test('Cross-workbook warnings identify sheet-owned PivotTables and slicers', () 
   assert.deepEqual(O.sheetTransferWarnings([other], false), []);
   const message = O.sheetTransferWarnings([sh], false).join(' '); assert.match(message, /PivotTables/); assert.match(message, /Slicers/);
 });
+
+test('the undo history numbers each state: Undo and Redo come back to the same numbers, an edit makes a new one', () => {
+  const { wb, sh } = book(), u = wb.undo, start = u.rev;
+  const edit = v => { u.begin('Edit'); u.note(sh, 0, 0); sh.cell(0, 0).v = v; u.end(); return u.rev; };
+  const one = edit(1), two = edit(2);
+  assert.equal(new Set([start, one, two]).size, 3);
+  u.undo(); assert.equal(u.rev, one);
+  u.undo(); assert.equal(u.rev, start);
+  u.redo(); assert.equal(u.rev, one);
+  const three = edit(3);
+  assert.ok(![start, one, two].includes(three), 'an edit after Undo is a state of its own');
+  u.undo(); assert.equal(u.rev, one);
+  u.redo(); assert.equal(u.rev, three);
+  u.begin('Nothing'); u.end();
+  assert.equal(u.rev, three, 'a transaction that changed nothing is no new state');
+});

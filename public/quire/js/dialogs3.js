@@ -300,7 +300,7 @@
     const nm = 'Document' + (++A().untitled);
     A().fileName = nm;
     A().fileType = 'docx';
-    doc().dirty = true;
+    L.D.markChanged();
     A().updateTitle();
   };
 
@@ -569,7 +569,8 @@
     uaddr.value = L.store.get('userAddress', '');
     const insColor = ui.select([['author', 'By author'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green']], o.insColor || 'author', (v) => { o.insColor = v; }, { id: 'op-ic' });
     const balloons = ui.select([['always', 'Always'], ['never', 'Never'], ['comments', 'Only for comments/formatting']], LY.opts.balloons === false ? 'never' : 'comments', (v) => { LY.opts.balloons = v !== 'never'; rerender = true; }, { id: 'op-bal' });
-    const compat = ui.select([['11', 'Microsoft Word 2003'], ['12', 'Microsoft Word 2007'], ['14', 'Microsoft Word 2010'], ['15', 'Microsoft Word 2013 and later']], String(d.settings.compat || 11), (v) => { d.settings.compat = +v; d.dirty = true; rerender = true; }, { id: 'op-compat' });
+    const compat = ui.select([['11', 'Microsoft Word 2003'], ['12', 'Microsoft Word 2007'], ['14', 'Microsoft Word 2010'], ['15', 'Microsoft Word 2013 and later']], String(d.settings.compat || 11), null, { id: 'op-compat' });
+    const compat0 = compat.value;   // (a mode the list doesn't have shows as its first entry: OK leaves that mode alone)
     const autoRec = G.num(o.autoSaveMin || 10, { min: 1, max: 120, id: 'op-asr' });
     const look = ui.lookField();
     const tabs = ui.tabs([
@@ -588,7 +589,7 @@
     ui.dialog({ title: 'Options', width: 560, body: tabs, buttons: [{ label: 'OK', primary: true, onClick: () => {
       const newPw = pwInp.value;
       if (newPw !== (d.openPassword || '')) {
-        if (!newPw) { d.openPassword = null; A().status(L.N('The password to open was removed; the next save is not encrypted.')); }
+        if (!newPw) { d.openPassword = null; L.D.markChanged(); A().status(L.N('The password to open was removed; the next save is not encrypted.')); }
         else {
           /* Word asks for the password a second time before using it */
           const again = h('input', { type: 'password', id: 'op-pw2', style: 'width:100%' });
@@ -597,12 +598,14 @@
             if (val == null) return;
             if (val !== newPw) { ui.msg('The password confirmation does not match.', { icon: 'warn' }); return; }
             d.openPassword = newPw;
-            A().dirty && A().dirty();
+            L.D.markChanged();
             A().status('The document will be encrypted with this password when you save it.');
           });
           setTimeout(() => again.focus(), 0);
         }
       }
+      /* the layout mode is the document's, not an option of the program: a change the next save writes */
+      if (compat.value !== compat0) { d.settings.compat = +compat.value; L.D.markChanged(); rerender = true; }
       o.userName = uname.value.trim() || 'Quire User';
       o.userInitials = uinit.value.trim();
       o.autoSaveMin = autoRec.get();

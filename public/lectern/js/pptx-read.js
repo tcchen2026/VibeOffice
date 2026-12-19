@@ -952,13 +952,15 @@
       if (ln === 'graphicFrame') {
         const gd = path(el, 'graphic', 'graphicData');
         const uri = at(gd, 'uri') || '';
-        if (/table/.test(uri)) return tableFrom(desc(gd, 'tbl'), base, ctx);
+        /* a table or a chart in a content placeholder stays in it, as a picture does: a change of layout takes it to the
+           placeholder's new place (it was read as a loose object, and the layout put an empty placeholder under it) */
+        if (/table/.test(uri)) { const t = tableFrom(desc(gd, 'tbl'), base, ctx); if (t && ph) t.ph = ph; return t; }
         if (/chart/.test(uri)) {
           const c = kids(gd).find((x) => x.localName === 'chart');
           const r = c ? ctx.rels[rid(c)] : null;
           const model = r ? await chartFrom(r.part, ctx) : null;
           /* a chart whose part is missing is kept as an empty frame rather than shown with made-up data */
-          return Object.assign(base, { type: 'chart', chart: model || { v: 2, kind: 'col', empty: true, title: '', legend: 'none', cats: [], series: [], groups: [] } });
+          return Object.assign(base, { type: 'chart', chart: model || { v: 2, kind: 'col', empty: true, title: '', legend: 'none', cats: [], series: [], groups: [] } }, ph ? { ph } : {});
         }
         if (/diagram/.test(uri)) {
           const g = await smartArtFrom(gd, base, ctx);

@@ -220,7 +220,8 @@
     const DGM = () => L.diagram;
     A.toolbarsEl.diagram = ui.toolbar('diagram', 'Diagram', [ui.tbSplit('diagramAddShape', (r) => ui.openMenu(['diagramAddAfter', 'diagramAddBefore', 'diagramAddAbove', 'diagramAddBelow'], r)), 'diagramPromote', 'diagramDemote', 'diagramMoveUp', 'diagramMoveDown', '|',
       ui.tbDrop('&Layout', 'layout', (r) => DGM().layoutMenu(r), 'Change Layout'), ui.tbDrop('', 'colorPic', (r) => DGM().colorsMenu(r), 'Change Colors'), ui.tbDrop('', 'themes', (r) => DGM().styleMenu(r), 'IntelliArt Styles'), '|', 'diagramTextPane', 'diagramReset', 'diagramToShapes']);
-    const row3 = h('div', { class: 'tb-row' }, A.toolbarsEl.picture, A.toolbarsEl.tables, A.toolbarsEl.wordart, A.toolbarsEl.diagram, A.toolbarsEl.master, A.toolbarsEl.sorter);
+    /* (the toolbars that come with the selection, FLOATING, float over the slide area: A.floatToolbars) */
+    const row3 = h('div', { class: 'tb-row' }, A.toolbarsEl.master, A.toolbarsEl.sorter);
     host.append(h('div', { class: 'tb-pair' }, row1, row2), row3);
     A.tbRows = [row1, row2, row3];
     ui.toolbarPrefs(A.opts);
@@ -256,11 +257,36 @@
     if (k === 'shape') { const p = E.primary && E.primary(); return !!(p && !p.wa && ['shape', 'line', 'group', 'text'].includes(p.type) && !(L.diagram && L.diagram.of(p))); }
     return ctxToolbar(k === 'table' ? 'tables' : k);
   };
-  A.toggleToolbar = (id) => { const v = A.opts.toolbars[id]; A.opts.toolbars[id] = v === true ? (['picture', 'tables', 'wordart', 'diagram'].includes(id) ? false : false) : true; A.saveOpts(); A.updateToolbars(); };
+  /* The toolbars that come and go with the selection float over the slide area, as PowerPoint 2003's do (common/ui.js,
+     ui.floatToolbars): in a row above the slide they moved it with each selection, and the next click missed. Turned
+     off while it shows for the selection (its close button, View ▸ Toolbars), one stays away; turned on again with
+     such an object selected, it follows the selection again; turned on without one, it stays whatever is selected */
+  const FLOATING = ['picture', 'tables', 'wordart', 'diagram'];
+  A.toggleToolbar = (id) => {
+    const v = A.opts.toolbars[id], ctx = FLOATING.includes(id) && ctxToolbar(id);
+    A.opts.toolbars[id] = !FLOATING.includes(id) ? v !== true : A.tbShown(id) ? (ctx ? false : 'auto') : ctx ? 'auto' : true;
+    A.saveOpts(); A.updateToolbars();
+  };
+  /* the box of what is selected on the slide, in client px, or null (a table as it is drawn: its rows grow with their
+     text, past the frame a file gave it, until it is edited) */
+  const selBox = () => {
+    const r = E.sel.map(E.elOf).filter(Boolean).flatMap((el) => [el, el.querySelector('table.tbl')]).filter(Boolean).map((el) => el.getBoundingClientRect());
+    return r.length ? { left: Math.min(...r.map((x) => x.left)), top: Math.min(...r.map((x) => x.top)), right: Math.max(...r.map((x) => x.right)), bottom: Math.max(...r.map((x) => x.bottom)) } : null;
+  };
+  A.floatToolbars = function () {
+    A.floats = ui.floatToolbars(E.scroller, {
+      about: selBox,
+      pos: (id) => (A.opts.floatPos || {})[id],
+      moved: (id, at) => { (A.opts.floatPos = A.opts.floatPos || {})[id] = at; A.saveOpts(); },
+      closed: (id) => A.toggleToolbar(id),
+    });
+    for (const id of FLOATING) A.floats.add(id, A.toolbarsEl[id]);
+  };
   A.updateToolbars = function () {
     if (!A.toolbarsEl) return;
     if (E.holdLayout && E.holdLayout(A.updateToolbars)) return;   /* not under a press on the slide (editor.js) */
     for (const id of ['standard', 'formatting', 'drawing', 'outlining', 'picture', 'tables', 'wordart', 'diagram']) A.toolbarsEl[id].hidden = !A.tbShown(id) || (A.view === 'preview');
+    if (A.floats) A.floats.sync();
     A.toolbarsEl.outlining.hidden = !(A.opts.toolbars.outlining === true || (L.panes.left.tab === 'outline' && A.view === 'normal' && A.opts.toolbars.outlining !== false && false));
     A.toolbarsEl.master.hidden = A.view !== 'master';
     A.toolbarsEl.sorter.hidden = A.view !== 'sorter';
@@ -711,6 +737,14 @@ addEventListener('resize',fit);fit();show(0);`;
     return E.slide() && !E.slide().isMaster ? [E.slide()] : [];
   };
   const selIdx = () => A.selectedSlides().map((s) => L.pres.slides.indexOf(s));
+  /** Ctrl+Enter: on to the slide's next text placeholder (not the date, footer or number), and after the last one to
+      a new slide, as in PowerPoint: a deck is typed as title, Ctrl+Enter, text, Ctrl+Enter, the next title */
+  A.nextPlaceholder = function (id) {
+    const phs = (E.slide() ? E.slide().shapes : []).filter((s) => s.ph && s.type === 'text' && !['dt', 'ftr', 'sldNum'].includes(s.ph.type));
+    const i = phs.findIndex((s) => s.id === id);
+    if (TE.active()) TE.end();
+    if (i + 1 < phs.length) TE.begin(phs[i + 1].id, { selectAll: true }); else A.insertSlide('text');
+  };
   A.insertSlide = function (layout, at) {
     if (TE.active()) TE.end();
     const pres = L.pres;
@@ -722,6 +756,9 @@ addEventListener('resize',fit);fit();show(0);`;
     M.insertSlides(pres, i, [s]);
     A.slideSel = new Set([i]);
     E.goto(i, { force: true });
+    /* from the notes box (Ctrl+M while typing notes), the keyboard goes to the new slide: what is typed next is its
+       title, not its notes */
+    if (document.activeElement && document.activeElement.matches('.notes-in')) E.focusCanvas();
     L.bus.emit('slides-changed');
     return s;
   };
@@ -1046,7 +1083,7 @@ addEventListener('resize',fit);fit();show(0);`;
       if (depth === 0) { cur = M.newSlide(L.pres, 'text', did); T.setPlain(cur.shapes[0].tx, m[2].trim()); cur.shapes[1].tx.ps = []; M.insertSlides(L.pres, i++, [cur]); }
       else if (cur) cur.shapes[1].tx.ps.push(T.para(m[2].trim(), null, null, Math.min(8, depth - 1)));
     }
-    for (const s of L.pres.slides) { const b = s.shapes.find((x) => x.ph && x.ph.type === 'body'); if (b && !b.tx.ps.length) b.tx.ps = [T.para('')]; }
+    for (const s of L.pres.slides) { const b = s.shapes.find((x) => x.ph && x.ph.type === 'body' && x.tx); if (b && !b.tx.ps.length) b.tx.ps = [T.para('')]; }
     E.render(); L.bus.emit('slides-changed');
   };
   A.slidesFromOutline = async function () {
@@ -1604,13 +1641,15 @@ addEventListener('resize',fit);fit();show(0);`;
     if (!slide) return;
     const ph = phId ? E.shape(phId) : null;
     const box = ph || { x: L.pres.W * 0.2, y: L.pres.H * 0.22, w: L.pres.W * 0.6, h: L.pres.H * 0.6 };
-    L.hist.push('Insert Chart');
     const sh = { id: L.uid('s'), type: 'chart', name: 'Chart ' + (slide.shapes.length + 1), x: box.x, y: box.y, w: box.w, h: box.h, rot: 0, chart: L.chart.sample() };
     sh.chart.series.forEach((s, i) => { s.color = L.chart.PALETTE[i]; });
-    if (ph) { sh.ph = L.clone(ph.ph); slide.shapes.splice(slide.shapes.indexOf(ph), 1, sh); } else slide.shapes.push(sh);
-    E.sel = [sh.id];
-    E.render(); E.touched();
-    L.chart.edit(sh, (c) => E.commit(L.N('Chart'), () => { sh.chart = c; }));
+    /* the chart arrives with OK, as one step: Cancel and Esc leave the slide, its placeholder and the history alone */
+    L.chart.edit(sh, (c) => E.commit('Insert Chart', () => {
+      sh.chart = c;
+      const at = ph ? slide.shapes.indexOf(ph) : -1;
+      if (at >= 0) { sh.ph = L.clone(ph.ph); slide.shapes.splice(at, 1, sh); } else slide.shapes.push(sh);
+      E.sel = [sh.id];
+    }));
   };
   ui.cmd('editChart', { label: 'Edit Chart Data...', icon: 'chart', enabled: () => { const s = E.primary(); return !!s && s.type === 'chart'; }, run: () => { const s = E.primary(); L.chart.edit(s, (c) => E.commit(L.N('Chart'), () => { s.chart = c; })); } });
   A.insertWordArtDialog = function () {
@@ -1948,6 +1987,9 @@ addEventListener('resize',fit);fit();show(0);`;
     const cmd = SHORTCUTS[k];
     /* text editing */
     if (TE.active()) {
+      /* Ctrl+Enter in a placeholder's text goes on to the next placeholder (it did nothing while typing, only on a
+         selected placeholder) */
+      if (k === 'Ctrl+Enter' && !TE.state.cell && E.shape(TE.state.id) && E.shape(TE.state.id).ph) { e.preventDefault(); A.nextPlaceholder(TE.state.id); return; }
       if (TE.onKey(e)) return;
       if (cmd && TEXT_SAFE.has(cmd)) { e.preventDefault(); ui.exec(cmd); return; }
       if (k === 'Ctrl+A') return;
@@ -1955,7 +1997,7 @@ addEventListener('resize',fit);fit();show(0);`;
     }
     const otherEditable = inNotes || (tgt && tgt.isContentEditable);
     if (otherEditable) {
-      if (cmd && ['save', 'open', 'new', 'print', 'undo', 'redo', 'showFromStart', 'showFromCurrent', 'help', 'newSlide', 'taskPane', 'saveAs'].includes(cmd) && !(L.panes.left.tab === 'outline' && (cmd === 'undo' || cmd === 'redo'))) { e.preventDefault(); ui.exec(cmd); }
+      if (cmd && ['save', 'open', 'new', 'print', 'undo', 'redo', 'find', 'replace', 'showFromStart', 'showFromCurrent', 'help', 'newSlide', 'taskPane', 'saveAs'].includes(cmd) && !(L.panes.left.tab === 'outline' && (cmd === 'undo' || cmd === 'redo'))) { e.preventDefault(); ui.exec(cmd); }
       return;
     }
     if (k === 'Ctrl+C' || k === 'Ctrl+X' || k === 'Ctrl+V' || k === 'Ctrl+Insert' || k === 'Shift+Delete' || k === 'Shift+Insert') {
@@ -2027,17 +2069,13 @@ addEventListener('resize',fit);fit();show(0);`;
       else if (s.tx || s.type === 'shape' || s.type === 'table') TE.begin(s.id, { selectAll: k === 'F2', atEnd: k === 'Enter' });
       return;
     }
-    if (k === 'Ctrl+Enter') {
-      e.preventDefault();
-      const phs = (E.slide() ? E.slide().shapes : []).filter((s) => s.ph && s.type === 'text');
-      const i = phs.findIndex((s) => s.id === E.sel[0]);
-      if (i + 1 < phs.length) TE.begin(phs[i + 1].id, { selectAll: true }); else A.insertSlide('text');
-      return;
-    }
-    /* typing on a selected text object replaces its text */
-    if (sel.length === 1 && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const s = sel[0];
-      if (s.tx || s.type === 'shape') {
+    if (k === 'Ctrl+Enter') { e.preventDefault(); A.nextPlaceholder(E.sel[0]); return; }
+    /* typing on a selected text object replaces its text; with nothing selected it starts the slide's first empty
+       text placeholder (the title of a new slide), as in PowerPoint */
+    if (sel.length <= 1 && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const onSlide = A.view === 'normal' && e.key.trim() && E.slide() && (tgt === document.body || E.scroller.contains(tgt));
+      const s = sel[0] || (onSlide ? E.slide().shapes.find((x) => x.ph && x.type === 'text' && x.tx && T.isEmpty(x.tx)) : null);
+      if (s && (s.tx || s.type === 'shape')) {
         e.preventDefault();
         TE.begin(s.id, { selectAll: true });
         if (TE.active()) { L.hist.push(L.N('Typing')); TE.insertText(e.key); }
@@ -2343,8 +2381,9 @@ addEventListener('resize',fit);fit();show(0);`;
     const taskPref = { get: () => A.opts.taskOpen, set: (v) => { A.opts.taskOpen = v; A.saveOpts(); } };
     L.ribbonUI.follow({ task: L.panes.task, sets: { smartart: 'diagramText', picture: true, table: true, wordart: true }, on: () => A.opts.paneFollows !== false, open: () => A.toggleTask(true), close: () => A.toggleTask(false), pref: taskPref,
       room: () => { const s = E.scroller; return s ? s.getBoundingClientRect().left + s.clientLeft + s.clientWidth : 0; },
-      target: () => { const r = E.sel.map(E.elOf).filter(Boolean).map((el) => el.getBoundingClientRect()); return r.length ? { right: Math.max(...r.map((x) => x.right)) } : null; } });
+      target: selBox, moves: true });   /* (the slide is fitted into its area: a pane that docks moves and resizes it) */
     E.mount(L.$('#editorwrap'));
+    A.floatToolbars();
     A.altView = h('div', { id: 'altview', style: 'flex:1;min-width:0;position:relative', hidden: true });
     L.$('#main').insertBefore(A.altView, L.$('#taskpane'));
     L.panes.sorter.mount(A.altView);

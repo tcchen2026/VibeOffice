@@ -305,9 +305,26 @@
     };
     const row1 = h('div', { class: 'tb-row' }, A.toolbarsEl.standard);
     const row2 = h('div', { class: 'tb-row' }, A.toolbarsEl.formatting);
-    const row3 = h('div', { class: 'tb-row' }, A.toolbarsEl.tables, A.toolbarsEl.reviewing, A.toolbarsEl.outlining, A.toolbarsEl.headerFooter, A.toolbarsEl.picture, A.toolbarsEl.mailMerge, A.toolbarsEl.wordart);
+    const row3 = h('div', { class: 'tb-row' }, A.toolbarsEl.tables, A.toolbarsEl.reviewing, A.toolbarsEl.outlining, A.toolbarsEl.mailMerge);
     host.append(h('div', { class: 'tb-pair' }, row1, row2), row3);
     A.tbRows = [row1, row2, row3];
+    /* The toolbars that come and go with the selection float over the page area, as Word 2003's do (common/ui.js,
+       ui.floatToolbars): in a row above the page they moved it with each selection, and the next click missed.
+       Closing the Header and Footer toolbar leaves the header, as in Word */
+    A.floats = ui.floatToolbars(L.$('#scroller'), {
+      /* (in Full Screen, under its Close Full Screen button) */
+      top: () => { const b = L.$('.closefs'); return b ? b.getBoundingClientRect().bottom - L.$('#scroller').getBoundingClientRect().top + 4 : 4; },
+      /* (what a toolbar comes for: the selected object, else the header or footer that is being edited) */
+      about: () => {
+        const hf = LY.hfEdit && LY.pages[LY.hfEdit.page];
+        const el = E.objSel && E.objSel.el && E.objSel.el.isConnected ? E.objSel.el : hf && hf[LY.hfEdit.kind];
+        return el && el.isConnected ? el.getBoundingClientRect() : null;
+      },
+      pos: (id) => (A.opts.floatPos || {})[id],
+      moved: (id, at) => { (A.opts.floatPos = A.opts.floatPos || {})[id] = at; A.saveOpts(); },
+      closed: (id) => (id === 'headerFooter' && LY.hfEdit ? A.closeHeaderFooter() : A.toggleToolbar(id)),
+    });
+    for (const id of FLOATING) A.floats.add(id, A.toolbarsEl[id]);
     ui.toolbarPrefs(A.opts);
     /* drawing toolbar */
     const asBtn = ui.tbDrop('A&utoShapes', null, (r) => A.openAutoShapes(r), 'AutoShapes');
@@ -617,12 +634,22 @@
     if (k === 'shape') return !!(it && (it.t === 'shape' || it.t === 'group' || it.t === 'text' || it.tb || it.wordart));
     return ctxToolbar(k);
   };
-  A.toggleToolbar = (id) => { const v = A.opts.toolbars[id]; A.opts.toolbars[id] = A.tbShown(id) ? (v === 'auto' || v === true ? false : false) : true; if (A.opts.toolbars[id] === false && ['reviewing', 'picture', 'outlining', 'headerFooter', 'wordart'].includes(id) && v === true) A.opts.toolbars[id] = 'auto'; A.saveOpts(); A.updateToolbars(); };
+  /* (a floating toolbar turned off while it shows for the selection stays away; turned on again with such an object
+     selected, it follows the selection again; turned on without one, it stays whatever is selected) */
+  const FLOATING = ['picture', 'headerFooter', 'wordart'];
+  A.toggleToolbar = (id) => {
+    const v = A.opts.toolbars[id], shown = A.tbShown(id);
+    if (FLOATING.includes(id)) { const ctx = ctxToolbar(id); A.opts.toolbars[id] = shown ? (ctx ? false : 'auto') : ctx ? 'auto' : true; }
+    else { A.opts.toolbars[id] = !shown; if (shown && ['reviewing', 'outlining'].includes(id) && v === true) A.opts.toolbars[id] = 'auto'; }
+    A.saveOpts(); A.updateToolbars();
+  };
   A.updateToolbars = function () {
     if (!A.toolbarsEl) return;
+    if (ui.holdLayout(A.updateToolbars)) return;   // not under a press on the page (common/ui.js)
     for (const id of Object.keys(A.toolbarsEl)) if (id !== 'drawing') A.toolbarsEl[id].hidden = !A.tbShown(id) || A.view === 'preview';
     if (A.view === 'reading') for (const id of Object.keys(A.toolbarsEl)) if (id !== 'drawing') A.toolbarsEl[id].hidden = id !== 'standard';
     A.tbRows.forEach((r) => { r.hidden = Array.from(r.children).every((c) => c.hidden); });
+    if (A.floats) A.floats.sync();
     L.$('#drawrow').hidden = !A.tbShown('drawing') || A.view === 'preview' || A.view === 'reading' || A.view === 'outline';
     ui.refresh();
   };
@@ -887,10 +914,16 @@
   /** writes the document as `type`: a download (web), or in the desktop app (`how`) its own file ('save') or what the
    *  Save dialog picked ('chosen'); without `how` there, an export that asks where. A document type saved where it
    *  becomes the document's file renames the document and clears its changes */
+  /** d was written as it was at `point`: its saved state, also when another window is in front by now */
+  function savedAt(d, point, changed) {
+    if (d === D.doc) { D.markSaved(point, changed); return; }
+    const w = A.docs.find((x) => x && x.doc === d);
+    d.dirty = w && w.hist ? D.markSaved(point, changed, w.hist) : changed;
+  }
   A.exportAs = async function (type, name, how) {
     name = name || A.fileName;
     const d = doc();
-    const before = window.VO ? VO.changeCount(d) : 0;
+    const before = window.VO ? VO.changeCount(d) : 0, point = D.savePoint();   // the state that is written: changes made while it is written stay unsaved
     ui.busy(true, 'Saving...');
     try {
       if (L.fields && L.fields.beforeSave) L.fields.beforeSave();
@@ -938,7 +971,7 @@
       if (r === 'saved') L.opc.acknowledge(d, losses);
       /* the document's own file now: on the web any save of a document type; the desktop app's Save, or a Save As it bound */
       const own = !L.file.native() || how === 'save' || w.bound;
-      if (r === 'saved' && own && DOC_TYPES.includes(type)) { A.fileName = name; A.fileType = type; A.saved = true; A.updateTitle(); d.dirty = !!window.VO && VO.changeCount(d) !== before; A.status(L.t('Saved {0}', `${name}.${ext}`)); ui.refresh(); if (window.VO) VO.saved(`${name}.${ext}`, blob, d); }
+      if (r === 'saved' && own && DOC_TYPES.includes(type)) { A.fileName = name; A.fileType = type; A.saved = true; A.updateTitle(); savedAt(d, point, !!window.VO && VO.changeCount(d) !== before); A.status(L.t('Saved {0}', `${name}.${ext}`)); ui.refresh(); if (window.VO) VO.saved(`${name}.${ext}`, blob, d); }
       return r;
     } catch (e) {
       ui.busy(false);
@@ -1505,7 +1538,8 @@
     const taskPref = { get: () => A.opts.taskOpen, set: (v) => { A.opts.taskOpen = v; A.saveOpts(); } };
     if (L.panes) L.ribbonUI.follow({ task: L.panes.task, sets: { picture: true, drawing: true, table: { when: () => L.tables.wholeSelected() }, headerFooter: true }, on: () => A.opts.paneFollows !== false, open: () => A.toggleTask(true), close: () => A.toggleTask(false), pref: taskPref,
       room: () => { const s = LY.scroller; return s.getBoundingClientRect().left + s.clientLeft + s.clientWidth; },
-      target: () => { const t = !E.objSel && E.cellSel && E.cellSel.tbl, el = E.objSel ? E.objSel.el : t && LY.root.querySelector(`table.tbl[data-tid="${t.id}"]`); return el ? el.getBoundingClientRect() : null; } });
+      target: () => { const t = !E.objSel && E.cellSel && E.cellSel.tbl, el = E.objSel ? E.objSel.el : t && LY.root.querySelector(`table.tbl[data-tid="${t.id}"]`); return el ? el.getBoundingClientRect() : null; },
+      moves: true });   /* (the page stands in the middle of its area: a pane that docks shifts it) */
     setupDrop();
     setupSplitters();
     wire();
@@ -1539,7 +1573,7 @@
         if (o && o.made && doc()) { A.saved = false; A.fileName = o.name.replace(/\.(docx|docm|dotx|dotm)$/i, ''); A.updateTitle(); }
         if (o?.draft && doc()) L.opc.recoverLosses(doc(), o.lossState);
         /* an unsaved version: the changes are not saved yet, and a never-saved document still needs Save As */
-        if (o && o.draft && doc()) { doc().dirty = true; A.saved = !!o.saved; A.fileName = o.name.replace(/\.(docx|docm|dotx|dotm|md|markdown|zip)$/i, ''); A.updateTitle(); A.status('Recovered the unsaved changes. Save the document to keep them.'); ui.refresh(); }
+        if (o && o.draft && doc()) { D.markChanged(); A.saved = !!o.saved; A.fileName = o.name.replace(/\.(docx|docm|dotx|dotm|md|markdown|zip)$/i, ''); A.updateTitle(); A.status('Recovered the unsaved changes. Save the document to keep them.'); ui.refresh(); }
       },
       /* a Markdown document's unsaved version is Markdown too, so recovering it loses nothing */
       async snapshot(d) {

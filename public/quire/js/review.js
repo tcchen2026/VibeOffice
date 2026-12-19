@@ -13,7 +13,7 @@
   RV.toggleTracking = function () {
     const d = doc();
     d.settings.track = !d.settings.track;
-    d.dirty = true;
+    L.D.markChanged();
     app().status(d.settings.track ? 'Track Changes is on.' : 'Track Changes is off.');
     if (d.settings.track && app().opts.toolbars.reviewing === 'auto') app().updateToolbars();
     app().updateStatus();

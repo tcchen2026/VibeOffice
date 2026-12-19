@@ -890,7 +890,12 @@
    *   D.touchKey(obj, key)  any property of any object (deep), e.g. (doc,'styles'), (sect,'cols')
    * Commands run inside D.tx(label, fn). Typing merges into one step.
    */
-  const H = (D.hist = { undo: [], redo: [], cur: null, depth: 0, limit: 300, seq: 0, savedSeq: 0 });
+  /* rev: the number of the state the document is in. A transaction leads from one state to a new one; Undo and Redo
+     go back and forth between them. saved: the state that was opened or last saved, or null when no state in the
+     history is that one, so the modified flag (doc.dirty) is a comparison and clears when Undo or Redo arrive there.
+     outside: how many changes were made that the history does not hold (a setting, a password) */
+  let revisions = 0;
+  const H = (D.hist = { undo: [], redo: [], cur: null, depth: 0, limit: 300, rev: 0, saved: 0, outside: 0 });
   D.doc = null;
   D.touch = function (p) {
     const t = H.cur;
@@ -966,18 +971,21 @@
     for (const p of t.paras) p._v = (p._v || 0) + 1;
     for (const tb of t.tbls) tb._v = (tb._v || 0) + 1;
     if (t.struct) D.doc._idxDirty = true;
-    /* merge consecutive typing into one undo step */
+    /* merge consecutive typing into one undo step (typing on from the saved state starts a step of its own, so that
+       Undo comes back exactly there) */
     const last = H.undo[H.undo.length - 1];
-    if (t.merge && last && last.merge === t.merge && !H.breakMerge && t.time - last.time < 4000 && !t.struct && !last.full && !t.full && !t.global && !last.global && t.objs.size === 1 && last.objs.has(t.objs.keys().next().value)) {
+    forcedCheck();
+    if (t.merge && last && last.merge === t.merge && !H.breakMerge && H.rev !== H.saved && t.time - last.time < 4000 && !t.struct && !last.full && !t.full && !t.global && !last.global && t.objs.size === 1 && last.objs.has(t.objs.keys().next().value)) {
       last.time = t.time;
       last.selAfter = t.selAfter;
+      last.to = H.rev = ++revisions;
     } else {
+      t.from = H.rev; t.to = H.rev = ++revisions;
       H.undo.push(t);
       if (H.undo.length > H.limit) H.undo.shift();
     }
     H.breakMerge = false;
     H.redo.length = 0;
-    H.seq++;
     D.doc.dirty = true;
     L.bus.emit('doc-changed', { tx: t, paras: t.paras, struct: t.struct, global: t.global || !!t.full });
     return res;
@@ -1018,7 +1026,7 @@
     undoEntry(t);
     t._snap = snap;
     H.redo.push(t);
-    finishHistory(t, t.selBefore);
+    finishHistory(t, t.selBefore, t.from);
     return true;
   };
   D.redo = function () {
@@ -1026,22 +1034,44 @@
     if (!t) return false;
     redoEntry(t, t._snap);
     H.undo.push(t);
-    finishHistory(t, t.selAfter);
+    finishHistory(t, t.selAfter, t.to);
     return true;
   };
-  function finishHistory(t, sel) {
+  /* (a change made outside the history, a setting or a password, marks the document by hand: D.markChanged. Should
+     one set doc.dirty itself, the flag is up while the state is the saved one: no state is the saved one any more) */
+  function forcedCheck() { if (D.doc.dirty && H.rev === H.saved) { H.saved = null; H.outside++; } }
+  function finishHistory(t, sel, rev) {
     for (const [o, e] of t.objs) { if (e.k === 'p') o._v = (o._v || 0) + 1; if (e.k === 'tbl') o._v = (o._v || 0) + 1; }
     D.doc._idxDirty = true;
     D.stylesChanged();
-    H.seq++;
-    D.doc.dirty = true;
+    forcedCheck();
+    H.rev = rev;
+    D.doc.dirty = H.rev !== H.saved;
     L.bus.emit('doc-changed', { history: true, full: true });
     L.bus.emit('history', { sel });
   }
-  D.resetHistory = () => { H.undo.length = 0; H.redo.length = 0; H.cur = null; H.seq = 0; };
+  /** a document just opened or made: the state it is in is the saved one */
+  D.resetHistory = () => { H.undo.length = 0; H.redo.length = 0; H.cur = null; H.rev = H.saved = ++revisions; };
   /** each open window keeps its own undo history */
-  D.histState = () => ({ undo: H.undo.slice(), redo: H.redo.slice(), seq: H.seq, savedSeq: H.savedSeq });
-  D.setHistState = (st) => { H.undo.length = 0; H.redo.length = 0; H.cur = null; H.depth = 0; if (!st) { H.seq = 0; return; } H.undo.push(...st.undo); H.redo.push(...st.redo); H.seq = st.seq || 0; H.savedSeq = st.savedSeq || 0; };
+  D.histState = () => ({ undo: H.undo.slice(), redo: H.redo.slice(), rev: H.rev, saved: H.saved, outside: H.outside });
+  D.setHistState = (st) => { H.undo.length = 0; H.redo.length = 0; H.cur = null; H.depth = 0; if (!st) { H.rev = H.saved = ++revisions; return; } H.undo.push(...st.undo); H.redo.push(...st.redo); H.rev = st.rev; H.saved = st.saved; H.outside = st.outside || 0; };
+  /** the state about to be saved: typing after it starts an undo step of its own, so Undo comes back exactly here */
+  D.savePoint = () => { H.breakMerge = true; return { rev: H.rev, outside: H.outside }; };
+  /** The file holds the document as it was at `point` (D.savePoint; as it is now, by default): that state is the
+   *  saved one, unless a change outside the history came while the file was written (changed: the suite was told of
+   *  a change, VO.changed, that left the state where it was). hist: a window's stored history (D.histState) when its
+   *  document is not the one in front. Returns whether the document still has changes */
+  D.markSaved = (point, changed, hist) => {
+    const h = hist || H;
+    point = point || { rev: h.rev, outside: h.outside };
+    h.saved = point.outside !== h.outside || (changed && h.rev === point.rev) ? null : point.rev;
+    const dirty = h.rev !== h.saved;
+    if (!hist) D.doc.dirty = dirty;
+    return dirty;
+  };
+  /** a change that Undo does not take back (a setting, a password, a recovered unsaved version): the document has
+   *  changes whatever state the history is in */
+  D.markChanged = () => { H.outside++; H.saved = null; D.doc.dirty = true; };
   D.undoList = () => H.undo.map((t) => t.label).reverse();
   D.redoList = () => H.redo.map((t) => t.label).reverse();
 

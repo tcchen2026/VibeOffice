@@ -240,7 +240,7 @@ text nodes in body, cells, groups, comments and text boxes) and 52 with headers 
 200 decks (1,148 nodes) clean but for what is so by design (a caret in a field snaps to its end; a missing picture's
 label; a cell covered by a merge, now skipped). Check 2: Quire, 63 clicks in 120 files and the generated document,
 all right. Found:
-- [ ] T1 Lectern: the slide moves when a selection brings a toolbar (Diagram: 93 px left, 34 px down and narrower,
+- [x] T1 Lectern: the slide moves when a selection brings a toolbar (Diagram: 93 px left, 34 px down and narrower,
       a pane opening too; Tables and Borders: 23 px right, 26 px down). A click on a diagram's node selects the
       diagram, the slide moves, and the next click at the same place lands on the background and deselects: the
       sample deck's funnel ("40 markets") never gets a caret; a table cell's caret lands away from the click. The
@@ -248,6 +248,21 @@ all right. Found:
       To do (the user, 2026-10-13): the contextual toolbars (Picture, Tables and Borders, LettersArt, Diagram) float
       over the slide area, as PowerPoint 2003's do, instead of docking a row that resizes it; and whatever opens beside
       the slide with a diagram selected stops changing the slide area's size.
+      Done (Lead, 2026-12-19): they float (`ui.floatToolbars` in `common/ui.js`: a title to drag by, a close button,
+      the place kept in the app's options), and so do the toolbars that follow the selection in the other two apps
+      (Quire: Picture, LettersArt, Header and Footer; Ledger: Chart, List). What opened beside the slide was the
+      IntelliArt pane: the diagram opened it itself, docked, ahead of the task pane's own following, which opens a
+      pane over the slide area where it covers nothing of the object; it goes that way now (`RB.showFor`). The slide
+      stays where it is (302, 121 before and after in the test window), and the test is no `todo` any more.
+      The following itself still docked the pane where it would cover the object, which a default table or
+      diagram on a 16:9 slide does in a 1280 px window (measured: the slide went from 302, 121 and 871 wide to
+      229, 153 and 756 wide on the click; 131 px left at 1600 px). Decided by Lead from the To do above, for the
+      user to confirm: in Lectern and Quire no selection changes the size of the document's area any more
+      (`moves` in `RB.follow`). Where the pane would cover the object it does not come by itself (the floating
+      toolbar has the commands; Text Pane opens the diagram's), and a pane beside the slide stays when the object
+      is no longer selected. A new diagram still brings its pane beside the slide where it would cover it: the
+      slide changes once, with the insert. Ledger docks as before (cells do not move when their area narrows).
+      To undo this: take `moves: true` out of the two `follow` calls.
 - [x] T2 Ledger: a text box's text shows the move cursor; a click selects the box, a second click does nothing, a
       double-click starts editing with the caret at the end, not at the word (Excel puts the caret at the click).
       `textmap.test.mjs` "a click on a text box's word" (todo).

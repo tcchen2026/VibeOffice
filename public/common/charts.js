@@ -387,12 +387,20 @@
     else sr.fill = solidC;
   };
 
+  /** a chart made here, moved to the model of charts from files, whose renderer draws the kinds this one lacks */
+  const toV2 = (c) => { c.v = 2; if (!c.font) c.font = 'Arial'; c.series.forEach((sr, i) => { sr.idx = i; }); };
+  /** The datasheet and chart options. onDone(chart) is called with OK; nothing has changed before that */
   CH.edit = function (shape, onDone) {
     const c = L.clone(shape.chart || CH.sample());
     const ui = L.ui;
     const sheet = h('div', { class: 'datasheet' });
     const preview = h('div', { class: 'chart-preview' });
-    const kind = ui.select(CH.kinds().map(([k, n]) => [k, n]), c.kind, (v) => { const prev = c.kind; c.kind = v; CH.syncV2(c, prev); draw(); });
+    const kind = ui.select(CH.kinds().map(([k, n]) => [k, n]), c.kind, (v) => {
+      const prev = c.kind;
+      c.kind = v;
+      if (c.v !== 2 && !CH.KINDS.some(([k]) => k === v)) toV2(c);
+      CH.syncV2(c, prev); draw();
+    });
     const title = h('input', { type: 'text', id: 'chart-title', value: c.title || '', oninput: (e) => { c.title = e.target.value; draw(); } });
     const legend = ui.select([['r', 'Right'], ['b', 'Bottom'], ['t', 'Top'], ['l', 'Left'], ['none', 'None']], c.legend || 'r', (v) => { c.legend = v; draw(); });
     const grid = ui.check('Major gridlines', c.gridY !== false, (v) => { c.gridY = v; draw(); });

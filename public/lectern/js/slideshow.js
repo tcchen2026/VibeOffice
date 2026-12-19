@@ -411,12 +411,38 @@
         setTimeout(() => note.remove(), 3000);
       }).catch((e) => console.warn('HDMI:', e));
     }
-    if (!st.preview && root.requestFullscreen) root.requestFullscreen().catch(() => { /* fullscreen is optional */ });
+    if (!st.preview && root.requestFullscreen) {
+      document.addEventListener('fullscreenchange', onFullscreen);
+      root.requestFullscreen().catch(() => { /* fullscreen is optional */ });
+    }
     try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { st.wake = l; }).catch(() => {}); } catch (e) { /* ignore */ }
     root.focus();
     showSlide(startIdx, { transition: true });
     idleCursor();
   };
+
+  /* Esc in full screen. A browser takes the key to leave full screen and the page never sees it, so the first Esc
+     only brought the show into the window and it took a second one to end it. Where the browser can leave Esc to the
+     page (Chromium's keyboard lock), the show's own key handler gets it as it does in a window; elsewhere leaving
+     full screen stands for the key: it closes a dialog or a menu, puts the pen away, or ends the show. With the lock
+     in place the key did not bring the show out of full screen (F11, the browser's own button did): it goes on in
+     the window, as it always has */
+  function onFullscreen() {
+    if (!S.active || !st || st.ending) return;
+    if (document.fullscreenElement === root) {
+      const show = st;
+      st.full = true; st.locked = false;
+      try { navigator.keyboard?.lock?.(['Escape'])?.then(() => { show.locked = true; }, () => {}); } catch (e) { /* the lock is optional */ }
+      return;
+    }
+    if (!st.full) return;
+    st.full = false;
+    if (st.locked) { st.locked = false; return; }
+    if (L.ui.dialogOpen()) L.ui.dialogKey({ key: 'Escape', preventDefault() {} });
+    else if (L.ui.menuOpen()) L.ui.closeMenus();
+    else if (st.pen) setPen(null);
+    else S.end();
+  }
 
   function layout() {
     if (!root) return;
@@ -744,7 +770,10 @@
   }
 
   S.end = async function () {
-    if (!S.active) return;
+    if (!S.active || st.ending) return;
+    st.ending = true;   // leaving full screen below is the show's own doing, and a second Esc meanwhile ends nothing twice
+    document.removeEventListener('fullscreenchange', onFullscreen);
+    try { navigator.keyboard?.unlock?.(); } catch (e) { /* the lock is optional */ }
     cancelAnimationFrame(raf);
     if (st.running && st.running.cancel) st.running.cancel();
     if (st.inTransition && st.inTransition.finish) { const tr0 = st.inTransition; st.inTransition = false; void tr0; }

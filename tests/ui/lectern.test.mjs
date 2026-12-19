@@ -760,3 +760,231 @@ test('Slide show: the pen let go in another tab draws nothing after it', () => l
   await u.esc(); await u.esc();
   u.clean();
 }));
+
+test('Review: Ctrl+M in the speaker notes gives the keyboard to the new slide, whose title takes the typing', () => lectern(async u => {
+  await u.click(await u.el('.notes-in'));
+  await u.type('first');
+  await u.key('m', { ctrl: true });
+  await u.type('Next');
+  assert.deepEqual(await u.evaluate(`L.pres.slides.map(s => [s.notes || '', L.txt.plain(s.shapes[0].tx)])`), [['first', ''], ['', 'Next']]);
+  u.clean();
+}));
+
+test('A deck typed from the keyboard: Ctrl+Enter goes from the title to the text, and from the last placeholder to a new slide', () => lectern(async u => {
+  await u.evaluate(`(async () => { L.app.loadPres(L.model.newPresentation(), 'Typed', { saved: true }); await new Promise((r) => setTimeout(r, 300)); L.ed.focusCanvas(); })()`);
+  const deck = () => u.evaluate(`L.pres.slides.map((s) => s.shapes.filter((x) => x.ph && x.tx).map((x) => x.ph.type + ': ' + x.tx.ps.map((p) => L.txt.paraText(p)).join(' / ')))`);
+  await u.type('Harbor review');
+  await u.key('Enter', { ctrl: true });
+  await u.type('Spring 2027');
+  assert.deepEqual(await deck(), [['ctrTitle: Harbor review', 'subTitle: Spring 2027']], 'Ctrl+Enter in the title goes on to the subtitle');
+  await u.key('Enter', { ctrl: true }); await pause(200);
+  await u.type('Goals');
+  await u.key('Enter', { ctrl: true });
+  await u.type('Grow'); await u.key('Enter'); await u.type('Ten stores');
+  assert.deepEqual(await deck(), [['ctrTitle: Harbor review', 'subTitle: Spring 2027'], ['title: Goals', 'body: Grow / Ten stores']], 'in the last placeholder it makes the next slide, whose title and text are typed the same way');
+  assert.deepEqual(await u.evaluate('L.hist.undo.map((x) => x.label).filter((l) => l !== "Typing")'), ['New Slide'], 'the slide is the only step besides the typing');
+  u.clean();
+}));
+
+test('Insert, Table: after OK the first cell has the keyboard, and what is typed goes into it', () => lectern(async u => {
+  await setup(u, '');
+  await u.menu('Insert', 'Table'); await pause(300);
+  await u.key('Enter'); await pause(400);
+  await u.type('Store'); await u.key('Tab'); await u.type('Sales');
+  assert.deepEqual(await u.evaluate(`L.pres.slides[0].shapes.find((s) => s.tbl).tbl.rows[0].cells.map((c) => L.txt.plain(c.tx))`), ['Store', 'Sales', '']);
+  u.clean();
+}));
+
+test('Review: Esc ends a full-screen show at once, and puts the pen away first', () => lectern(async u => {
+  const show = () => u.evaluate(`[L.show.active, !!document.fullscreenElement, !!document.querySelector('.show.pen')]`);
+  await u.key('F5'); await pause(600);
+  assert.deepEqual(await show(), [true, true, false], 'setup: F5 starts the show in full screen');
+  await u.esc(); await pause(400);
+  assert.deepEqual(await show(), [false, false, false], 'one Esc ends the show and leaves full screen');
+  await u.key('F5'); await pause(600);
+  await u.key('p', { ctrl: true });
+  assert.equal((await show())[2], true, 'setup: the pen is out');
+  await u.esc(); await pause(400);
+  const [active, , pen] = await show();
+  assert.deepEqual([active, pen], [true, false], 'the first Esc puts the pen away and the show goes on');
+  await u.esc(); await pause(400);
+  assert.deepEqual(await show(), [false, false, false]);
+  /* out of full screen another way (F11, the browser's button), the show goes on in the window; in a browser that
+     keeps Esc for itself, leaving full screen is what Esc does there, and stands for the key */
+  await u.key('F5'); await pause(600);
+  await u.evaluate('document.exitFullscreen()'); await pause(400);
+  assert.deepEqual(await show(), [true, false, false], 'the show goes on in the window');
+  await u.esc(); await pause(400);
+  await u.evaluate(`navigator.keyboard.lock = () => Promise.reject(new Error('this browser keeps Esc'))`);
+  await u.key('F5'); await pause(600);
+  assert.deepEqual(await show(), [true, true, false], 'setup: in full screen again, without the key');
+  await u.evaluate('document.exitFullscreen()'); await pause(400);
+  assert.deepEqual(await show(), [false, false, false], 'leaving full screen ended the show');
+  u.clean();
+}));
+
+test('The Tables and Borders toolbar floats over the slide area: it comes without moving the slide, goes where it is dragged and stays there, and its close button turns it off', () => lectern(async u => {
+  await setup(u, "table('t', 60, 200)");
+  await u.evaluate(`(() => { delete L.app.opts.floatPos; L.app.opts.toolbars.tables = 'auto'; L.app.saveOpts(); })()`);   // as a new user has it
+  const slide = () => u.evaluate(`(() => { const r = document.querySelector('.sl-edit').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width)]; })()`);
+  const bar = () => u.evaluate(`(() => { const e = [...document.querySelectorAll('.floatbar')].find((x) => !x.hidden); if (!e) return null; const r = e.getBoundingClientRect(), t = e.querySelector('.fb-title').getBoundingClientRect(), a = document.querySelector('.ed-scroll').getBoundingClientRect();
+    return { name: e.querySelector('.fb-title span').textContent, x: Math.round(r.left), y: Math.round(r.top), inside: r.left >= a.left && r.right <= a.right && r.top >= a.top, title: { x: t.left + 40, y: t.top + t.height / 2 }, close: (() => { const c = e.querySelector('.fb-title button').getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2 }; })() }; })()`);
+  const before = await slide();
+  assert.equal(await bar(), null, 'setup: no toolbar floats while nothing is selected');
+  await u.click(await cell(u, 't', 0, 0)); await pause(700);
+  const first = await bar();
+  assert.deepEqual([first && first.name, first && first.inside, await slide()], ['Tables and Borders', true, before], 'in a cell, the toolbar floats over the slide area, and the slide is where it was');
+  assert.equal((await state(u)).editing, 't', 'the keyboard is in the cell');
+  await u.drag(first.title, { x: first.title.x - 200, y: first.title.y + 120 }, 6); await pause(200);
+  const moved = await bar();
+  assert.deepEqual([moved.x - first.x, moved.y - first.y, (await state(u)).editing], [-200, 120, 't'], 'dragged by its title it goes along, and the text keeps the keyboard');
+  await u.esc(); await u.esc(); await pause(700);
+  assert.equal(await bar(), null, 'it goes with the selection');
+  await u.click(await cell(u, 't', 1, 1)); await pause(700);
+  const again = await bar();
+  assert.deepEqual([again.x, again.y], [moved.x, moved.y], 'and comes back where it was left');
+  await u.click(again.close); await pause(700);
+  assert.deepEqual([await bar(), await u.evaluate('L.app.opts.toolbars.tables'), (await state(u)).editing], [null, false, 't'], 'its close button turns it off: it stays away');
+  await u.evaluate(`void L.ui.exec('tb_tables')`); await pause(700);
+  assert.deepEqual([(await bar()).name, await u.evaluate('L.app.opts.toolbars.tables')], ['Tables and Borders', 'auto'], 'View, Toolbars with a table selected: it follows the selection again');
+  /* a toolbar the user never placed, and a table lying where it would stand: it comes beside the table, not over it
+     (the table as it is drawn: its rows are taller here than the frame it has, as in a file whose rows grew with their text) */
+  await u.esc(); await u.esc();
+  await u.evaluate(`(() => { delete L.app.opts.floatPos; L.app.saveOpts(); const t = L.ed.shape('t'); t.x = 140; t.y = 0; t.tbl.rows.forEach((r) => { r.h = 70; }); L.ed.render(); })()`); await pause(700);
+  await u.click(await cell(u, 't', 0, 0)); await pause(700);
+  const [tbl, over] = await u.evaluate(`(() => { const r = (e) => { const x = e.getBoundingClientRect(); return [x.left, x.top, x.right, x.bottom]; }; return [r(L.ed.elOf('t').querySelector('table')), r([...document.querySelectorAll('.floatbar')].find((x) => !x.hidden))]; })()`);
+  assert.ok(over[0] >= tbl[2] || over[2] <= tbl[0] || over[1] >= tbl[3] || over[3] <= tbl[1], `the toolbar (${over.map(Math.round)}) stands clear of the table it came for (${tbl.map(Math.round)})`);
+  /* left by the user over the table's second row, it does not stop a drag down into the cell under it */
+  const from = await cell(u, 't', 0, 1), to = await cell(u, 't', 1, 1);
+  await u.esc(); await u.esc();
+  await u.evaluate(`(() => { const a = document.querySelector('.floatbars').getBoundingClientRect(), b = L.ed.elOf('t').querySelector('td[data-r="1"][data-c="1"]').getBoundingClientRect();
+    L.app.opts.floatPos = { tables: { x: b.left - a.left - 20, y: b.top - a.top - 6 } }; L.app.saveOpts(); })()`);
+  await u.click(from); await pause(700);
+  assert.deepEqual(await u.evaluate(`[${JSON.stringify(from)}, ${JSON.stringify(to)}].map((p) => !!document.elementFromPoint(p.x, p.y).closest('.floatbar'))`), [false, true], 'setup: the toolbar lies over the second cell, from its top edge on');
+  await u.drag(from, to, 6); await pause(200);
+  assert.deepEqual(await u.evaluate('L.ed.cellSel'), { r0: 0, c0: 1, r1: 1, c1: 1 }, 'the cell under it is selected with the one above');
+  /* a second toolbar that comes stands clear of the one that shows */
+  await u.esc(); await u.esc(); await pause(500);
+  await u.evaluate(`(() => { delete L.app.opts.floatPos; L.app.saveOpts(); })()`);
+  await u.click(from); await pause(700);
+  const here = await bar();
+  await u.evaluate(`(() => { L.app.opts.toolbars.picture = true; L.app.updateToolbars(); })()`); await pause(400);
+  const [p1, p2] = await u.evaluate(`[...document.querySelectorAll('.floatbar')].filter((x) => !x.hidden).map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; })`);
+  assert.ok(p1 && p2 && (p1[3] <= p2[1] || p2[3] <= p1[1] || p1[2] <= p2[0] || p2[2] <= p1[0]), `Picture, turned on while Tables and Borders shows, stands clear of it (${p1}; ${p2})`);
+  await u.evaluate(`(() => { L.app.opts.toolbars.picture = 'auto'; L.app.updateToolbars(); })()`);
+  /* one that comes in the ribbon look, which shows none of them, has its place when the look goes back */
+  await u.esc(); await u.esc(); await pause(500);
+  await u.evaluate(`VO.look.set('paper2016')`); await pause(600);
+  await u.click(await cell(u, 't', 0, 1)); await pause(700);
+  await u.evaluate(`VO.look.set('classic')`); await pause(800);
+  const back = await bar();
+  assert.deepEqual([back && back.name, back && back.x, back && back.y], ['Tables and Borders', here.x, here.y], 'back in the Classic look it stands where it stood for this table before');
+  await u.evaluate(`(() => { delete L.app.opts.floatPos; L.app.saveOpts(); })()`);
+  u.clean();
+}));
+
+test('No selection moves the slide: a table across the slide brings no task pane beside it, and a pane that came beside the slide with a new diagram stays when the diagram is no longer selected', () => lectern(async u => {
+  await setup(u, "table('t', 48, 200)");
+  await u.evaluate(`(() => { const t = L.ed.shape('t'); t.w = 864; t.tbl.cols = [288, 288, 288]; L.app.opts.paneFollows = true; L.app.saveOpts(); if (!L.panes.task.el.hidden) L.app.toggleTask(false); L.ed.render(); })()`); await pause(500);
+  const view = () => u.evaluate(`(() => { const r = document.querySelector('.sl-edit').getBoundingClientRect(), p = L.panes.task.el; return [Math.round(r.left), Math.round(r.top), Math.round(r.width), p.hidden ? 'closed' : p.classList.contains('over') ? 'over the slide area' : 'beside it']; })()`);
+  const before = await view();
+  assert.equal(before[3], 'closed', 'setup: the task pane is closed');
+  await u.click(await cell(u, 't', 0, 0)); await pause(700);
+  assert.deepEqual([await view(), (await state(u)).editing], [before, 't'], 'a click into the table: no pane comes (it would lie over the table, or move the slide), and the slide is where it was');
+  await u.click(await cell(u, 't', 1, 1)); await pause(300);
+  assert.deepEqual(await u.evaluate('L.te.state.cell'), [1, 1], 'so the next click lands in the cell it was made on');
+  await u.esc(); await u.esc(); await pause(500);
+  /* a new diagram comes with its text pane, beside the slide where it would cover the diagram: that is the command's
+     doing, and from then on no selection takes the pane away or brings it back */
+  await u.evaluate(`void L.diagram.insert()`); await pause(900);
+  const withPane = await view();
+  assert.equal(withPane[3], 'beside it', 'setup: the IntelliArt pane came beside the slide');
+  await u.esc(); await u.esc(); await pause(700);
+  assert.deepEqual(await view(), withPane, 'nothing selected: the pane stays, and the slide with it');
+  await u.click(await u.evaluate(`(() => { const b = L.ed.elOf('t').querySelector('td').getBoundingClientRect(); return { x: b.left + 20, y: b.top + b.height / 2 }; })()`)); await pause(700);   // (left of the diagram, which lies over the table's middle)
+  assert.deepEqual([await view(), await u.evaluate('L.ed.sel.join()')], [withPane, 't'], 'nor does the table, selected, move it');
+  await u.evaluate(`(() => { if (!L.panes.task.el.hidden) L.app.toggleTask(false); })()`);
+  u.clean();
+}));
+
+test('Review: in Find, Enter finds the next one and the keyboard stays in the dialog; closed, the found text is selected', () => lectern(async u => {
+  await setup(u, "box('a', 60, 90, 'Alpha and Bob'), box('b', 60, 200, 'Bob again, Bob')");
+  const found = () => u.evaluate(`(() => { const s = L.te.active() ? L.te.currentSel() : null; return [L.te.state ? L.te.state.id : null, s && s.o0, s && s.o1, document.activeElement.id]; })()`);
+  const texts = async () => [await text(u, 'a'), await text(u, 'b')];
+  await u.key('f', { ctrl: true });
+  await u.type('Bob');
+  const hits = [];
+  for (let i = 0; i < 4; i++) { await u.key('Enter'); hits.push(await found()); }
+  assert.deepEqual(hits, [['a', 10, 13, 'fd-what'], ['b', 0, 3, 'fd-what'], ['b', 11, 14, 'fd-what'], ['a', 10, 13, 'fd-what']], 'each Enter shows the next one, round the slides');
+  assert.deepEqual(await texts(), ['Alpha and Bob', 'Bob again, Bob'], 'the text on the slides is as it was');
+  await u.type('by');
+  assert.deepEqual([await u.evaluate(`document.querySelector('#fd-what').value`), ...await texts()], ['Bobby', 'Alpha and Bob', 'Bob again, Bob'], 'typing is for the dialog');
+  await u.esc();
+  assert.deepEqual([await u.evaluate('L.ui.dialogOpen()'), await u.evaluate('L.te.selectedText()')], [false, 'Bob']);
+  await u.type('Rob');
+  assert.deepEqual(await texts(), ['Alpha and Rob', 'Bob again, Bob'], 'with the dialog closed, typing replaces what was found');
+  u.clean();
+}));
+
+test('Find reaches the speaker notes: Ctrl+F in the notes pane opens it, Enter marks each place there, and closed, typing replaces what was found', () => lectern(async u => {
+  await setup(u, "box('a', 60, 90, 'Alpha and Bob')");
+  await u.evaluate(`(() => { L.pres.slides[0].notes = 'Thank Bob.\\nAsk Bob about the budget.'; L.panes.notes.render(); L.hist.clear(); })()`);
+  /* the text being edited on the slide, where the notes pane marks what was found, and who has the keyboard */
+  const where = () => u.evaluate(`(() => { const m = L.panes.notes.shown && [...CSS.highlights.get('lectern-notes-mark')][0], f = document.activeElement;
+    return [L.te.active() ? L.te.state.id : null, m ? m.startOffset : null, f.id || f.className]; })()`);
+  await u.click(await u.el('.notes-in'));
+  await u.key('Home', { ctrl: true });
+  await u.key('f', { ctrl: true });
+  assert.equal(await u.evaluate('L.ui.dialogOpen()'), true, 'Ctrl+F in the notes pane opens Find');
+  await u.type('Bob');
+  const hits = [];
+  for (let i = 0; i < 4; i++) { await u.key('Enter'); hits.push(await where()); }
+  assert.deepEqual(hits, [[null, 6, 'fd-what'], [null, 15, 'fd-what'], ['a', null, 'fd-what'], [null, 6, 'fd-what']], 'on from the caret in the notes, then the slide, and round again');
+  await u.esc();
+  assert.deepEqual(await u.evaluate(`(() => { const e = document.activeElement; return [e.className, e.value.slice(e.selectionStart, e.selectionEnd), !!L.panes.notes.shown]; })()`), ['notes-in', 'Bob', false], 'closed, the notes pane has the keyboard and the found text selected');
+  await u.type('Ann');
+  assert.equal(await u.evaluate('L.pres.slides[0].notes'), 'Thank Ann.\nAsk Bob about the budget.', 'typing replaces it');
+  u.clean();
+}));
+
+test('Find from the notes pane closed on a place in a slide leaves that text selected; Replace starts with the place found in the notes, and its last message gives the keyboard back to the dialog', () => lectern(async u => {
+  await setup(u, "box('a', 60, 90, 'Alpha and Bob')");
+  await u.evaluate(`(() => { L.pres.slides[0].notes = 'Thank Bob.\\nAsk Bob about it.'; L.panes.notes.render(); L.hist.clear(); })()`);
+  const notes = () => u.evaluate('L.pres.slides[0].notes');
+  await u.click(await u.el('.notes-in'));
+  await u.key('Home', { ctrl: true });
+  await u.key('f', { ctrl: true });
+  await u.type('Bob');
+  for (let i = 0; i < 3; i++) await u.key('Enter');
+  assert.equal((await state(u)).editing, 'a', 'setup: the third one is on the slide');
+  await u.esc();
+  assert.deepEqual(await u.evaluate(`[L.te.active() && L.te.state.id, L.te.selectedText(), L.ed.elOf('a').contains(document.activeElement)]`), ['a', 'Bob', true], 'closed, the text on the slide has the keyboard with what was found selected');
+  await u.type('Rob');
+  assert.equal(await text(u, 'a'), 'Alpha and Rob', 'typing replaces it');
+  await u.esc(); await u.esc();
+  /* Find, then its Replace button: the place found in the notes is the first one replaced */
+  await u.click(await u.el('.notes-in'));
+  await u.key('Home', { ctrl: true });
+  await u.key('f', { ctrl: true });
+  await u.type('Bob');
+  await u.key('Enter');
+  await u.key('p', { alt: true }); await pause(200);
+  assert.equal(await u.evaluate(`document.querySelector('.dlg-ttl').textContent`), 'Replace');
+  await u.key('Tab'); await u.type('Ann');
+  await u.key('r', { alt: true });
+  assert.equal(await notes(), 'Thank Ann.\nAsk Bob about it.', 'Replace takes the place Find had found');
+  await u.key('r', { alt: true });
+  assert.deepEqual([await notes(), await u.evaluate(`document.querySelectorAll('.dlg').length`)], ['Thank Ann.\nAsk Ann about it.', 2], 'the last one replaced, the message says nothing more was found');
+  await u.key('Enter');
+  /* the same in a slide's text, which had the keyboard while its word was replaced */
+  await u.key('n', { alt: true }); await u.type('Rob');
+  await u.key('r', { alt: true });
+  await u.key('r', { alt: true });
+  assert.deepEqual([await text(u, 'a'), await u.evaluate(`document.querySelectorAll('.dlg').length`)], ['Alpha and Ann', 2], 'the word on the slide replaced, and the message again');
+  await u.key('Enter');
+  assert.deepEqual(await u.evaluate(`[document.querySelectorAll('.dlg').length, !!document.activeElement.closest('.dlg')]`), [1, true], 'the message closed, the keyboard is in the Replace dialog again');
+  await u.type('q');
+  assert.deepEqual([await text(u, 'a'), await notes()], ['Alpha and Ann', 'Thank Ann.\nAsk Ann about it.'], 'typing is for the dialog');
+  await u.esc();
+  u.clean();
+}));

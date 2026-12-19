@@ -511,7 +511,7 @@
           d.settings.protect = { on: true, kind: ed.input.checked ? kind.value : 'none', formatting: fmt.input.checked, hash: pw ? await hash(pw) : null };
           if (d.settings.protect.kind === 'tracked') d.settings.track = true;
         }
-        d.dirty = true;
+        L.D.markChanged();
         E.readOnly = false;
         TP.render();
         A().updateStatus();
