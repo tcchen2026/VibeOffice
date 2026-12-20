@@ -196,14 +196,17 @@
     if (!tile) {
       let end = rg.r1 + h - 1;
       for (let r = rg.r1; r <= end && r < sh.rows.length; r++) if (sh.rows[r]?.filtered) end++;
-      const table = sh.wb.tableAt(sh, rg.r1, rg.c1), filter = table?.ref || sh.autoFilter?.ref;
-      const pastSelection = rg.r2 > rg.r1 && end > rg.r2;
-      const last = filter && filter.r2 - (table?.totals ? 1 : 0);
-      const inFilter = filter && rg.r1 <= last && M.rangeContains(filter, rg.r1, rg.c1);
-      // The last hidden row can be above the anchor. Do not overwrite a
-      // totals row just because the remaining visible records are contiguous.
-      if ((pastSelection || (inFilter && end > last) || end >= M.MAXR) &&
-          (end > rg.r1 + h - 1 || (inFilter && hasFilteredRows(sh, filter)))) {
+      const pastLimit = (rg.r2 > rg.r1 && end > rg.r2) || end >= M.MAXR;
+      // A filter excludes entire rows. A paste beside its columns must stop
+      // at the same last data row, even if the last hidden row is above it.
+      const overflows = (ref, totals) => {
+        if (!ref || rg.r1 < ref.r1) return false;
+        const last = ref.r2 - (totals ? 1 : 0);
+        return rg.r1 <= last && (pastLimit || end > last) && hasFilteredRows(sh, ref);
+      };
+      // An unfiltered table elsewhere on the same rows sets no boundary.
+      if ((pastLimit && end > rg.r1 + h - 1) || overflows(sh.autoFilter?.ref) ||
+          sh.wb.tables.some(t => t.sheet === sh && (t.filter?.cols?.length || M.rangeContains(t.ref, rg.r1, rg.c1)) && overflows(t.ref, t.totals))) {
         L.ui.msg('There are not enough visible rows to paste these cells. Change the filter or select a larger range.', { icon: 'warn' });
         return null;
       }

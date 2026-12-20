@@ -203,6 +203,38 @@ test('Filtered destinations: a paste starting below the last hidden row stops be
   } finally { L.ui = ui; }
 });
 
+test('Filtered rows also bound a paste beside the filter and protect the totals formula', () => {
+  const { wb, sh, other, select, copy } = book();
+  [10, 20, 30, 40].forEach((value, i) => { sh.cell(i + 1, 1).v = value; other.cell(i, 0).v = value + 1; });
+  sh.cell(5, 1).f = 'SUM(B2:B5)';
+  Object.assign(sh.rows[2], { filtered: true, hidden: true });
+  const values = () => [1, 2, 3, 4].map(r => sh.val(r, 1)).concat(sh.get(5, 1).f);
+  const before = values(), messages = [], ui = L.ui;
+  L.ui = { msg: text => messages.push(text) };
+  try {
+    sh.autoFilter = { ref: range('A1:A5'), cols: [] };
+    wb.tables.push({ sheet: sh, ref: range('E1:F4'), filter: { cols: [] } });
+    select(sh, range('B2')); CL.pasteText('11\n22\n33\n44');
+    assert.deepEqual(values(), before);
+    select(sh, range('B2')); CL.pasteText('11\n22\n33');
+    assert.deepEqual(values(), [11, 20, 22, 33, 'SUM(B2:B5)']);
+    wb.undo.undo();
+    assert.deepEqual(values(), before);
+
+    // A table to the right. Even below the last excluded row the totals row is off limits.
+    sh.autoFilter = null;
+    wb.tables.push({ sheet: sh, ref: range('C1:D6'), totals: true, filter: { cols: [{ col: 0, values: ['Open'] }] } });
+    copy(other, range('A1:A3')); select(sh, range('B4')); CL.pasteInternal();
+    assert.deepEqual(values(), before);
+    assert.equal(messages.length, 2);
+    assert.equal(wb.undo.stack.length, 0);
+    assert.equal(wb.undo.redoStack.length, 1);
+    delete sh.rows[2].filtered; // Manually hidden rows still count.
+    select(sh, range('B2')); CL.pasteText('11\n22\n33\n44');
+    assert.deepEqual(values(), [11, 22, 33, 44, 'SUM(B2:B5)']);
+  } finally { L.ui = ui; }
+});
+
 test('CSV and text same-format settings retain delimiter, text qualifier and BOM, including UTF-16', async () => {
   for (const [name, enc, bom] of [['stock.csv', 'utf8', ''], ['stock.txt', 'utf16le', '\ufeff']]) {
     const text = "Item;Place\r\nBolts;'North;West'\r\n";

@@ -8097,7 +8097,7 @@
  },
  "Cannot change part of a merged cell.": {
   "where": [
-   "ledger/js/clipboard.js:227"
+   "ledger/js/clipboard.js:230"
   ]
  },
  "Cannot detect a table around the active cell.\n\nSelect the range you want to AutoFormat.": {
@@ -19461,7 +19461,7 @@
  },
  "Move": {
   "where": [
-   "ledger/js/clipboard.js:490",
+   "ledger/js/clipboard.js:493",
    "quire/js/editor.js:977"
   ]
  },
@@ -21730,7 +21730,7 @@
  "Paste Special": {
   "where": [
    "lectern/js/app.js:1880",
-   "ledger/js/clipboard.js:258",
+   "ledger/js/clipboard.js:261",
    "ledger/js/dialogs.js:596",
    "ledger/js/panes.js:130"
   ]
@@ -30967,7 +30967,7 @@
  },
  "There are not enough visible rows to paste these cells. Change the filter or select a larger range.": {
   "where": [
-   "ledger/js/clipboard.js:207"
+   "ledger/js/clipboard.js:210"
   ]
  },
  "There are too many comment authors": {
@@ -33724,8 +33724,8 @@
  },
  "You cannot change part of an array.": {
   "where": [
-   "ledger/js/clipboard.js:217",
-   "ledger/js/clipboard.js:489",
+   "ledger/js/clipboard.js:220",
+   "ledger/js/clipboard.js:492",
    "ledger/js/editor.js:283",
    "ledger/js/ops.js:170"
   ]

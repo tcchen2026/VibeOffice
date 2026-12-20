@@ -52,8 +52,10 @@ Go To and Go To Special, Edit Links. Copying to and from other programs carries 
 HTML tables. Copy, Clear (including the Delete key), Paste and Paste Special skip rows excluded
 by a filter. Manually hidden rows still count. Paste fills the visible rows in order, adjusting
 relative references to the actual destination cells. If a filter leaves too few rows for the
-copied block, Ledger warns before writing. To move cells across filtered rows, clear the filter
-first or use Copy.
+copied block, Ledger warns before writing. This also applies to a paste beside
+the filtered columns. A filter hides whole rows, so pasting from a single cell
+there stops at the same last data row and leaves the totals below intact.
+To move cells across filtered rows, clear the filter first or use Copy.
 Ctrl+D and Ctrl+R fill the entire selected range, including empty destinations beyond the used
 cells, and copy formatting and translated relative formulas. A single destination cell copies
 from above or from the left; whole-row/column selections bound only the selected whole dimension.
