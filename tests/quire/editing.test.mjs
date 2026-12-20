@@ -421,6 +421,41 @@ test('Insert Chart arrives with OK as one step, and the datasheet changes a char
   assert.deepEqual(result.rewritten, [true, 'Third', 55, 'col']);
 });
 
+test('Scatter and bubble series retain independent X values through the datasheet and DOCX save', async () => {
+  const result = await run(async () => {
+    const { D, app } = L;
+    const reopen = async d => (await L.docx.read(new Uint8Array(await (await L.docx.write(d)).arrayBuffer()))).doc;
+    const read = d => d.main.blocks[0].runs.find(it => it.t === 'chart').chart;
+    const edit = (selector, value) => {
+      app.selectItemAt(D.doc.main.blocks[0], 0);
+      app.editChart();
+      const el = document.querySelector(selector);
+      el.value = value; el.dispatchEvent(new Event('input'));
+      [...document.querySelectorAll('.dlg button')].find(b => b.textContent === 'OK').click();
+    };
+    const out = [];
+    for (const kind of ['scatter', 'bubble']) {
+      const d = D.newDoc();
+      const chart = { kind, cats: ['1', '2'], series: [
+        { name: 'A', xs: [1, 2], vals: [60, 70], sizes: [3, 5] },
+        { name: 'B', xs: [30, 40], vals: [80, 90], sizes: [7, 9] },
+        { name: 'C', xs: [1, 2], vals: [45, 55], sizes: [4, 6] },
+      ] };
+      d.main.blocks = [D.para([{ t: 'chart', w: 360, h: 216, chart }])];
+      app.loadDoc(await reopen(d), 'Points', { saved: true });
+      edit('#chart-title', 'Results');
+      const saved = read(await reopen(D.doc));
+      edit('.datasheet tr:first-child input', '12');
+      const updated = read(await reopen(D.doc));
+      out.push([saved.title, saved.series.map(s => s.xs), saved.series.map(s => s.vals), updated.series.map(s => s.xs),
+        updated.series.map(s => s.sizes || null)]);
+    }
+    return out;
+  });
+  const data = ['Results', [[1, 2], [30, 40], [1, 2]], [[60, 70], [80, 90], [45, 55]], [[12, 2], [30, 40], [12, 2]]];
+  assert.deepEqual(result, [[...data, [null, null, null]], [...data, [[3, 5], [7, 9], [4, 6]]]]);
+});
+
 test('Undo and Redo back at the saved document leave nothing to save, also when typing went on while it was written', async () => {
   const result = await run(async () => {
     const { D, ed: E } = L, d = D.newDoc();

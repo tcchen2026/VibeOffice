@@ -555,3 +555,28 @@ test('Insert Chart arrives with OK as one step; Cancel leaves the slide, its pla
   assert.deepEqual(result.saved, ['text', 'radar']);
   assert.deepEqual(result.undone.slice(0, 3), [['text:title', 'text:body'], false, 0], 'one Undo brings the placeholder back');
 });
+
+test('Doughnut charts preview and save every ring through PPTX', async () => {
+  const result = await run(async () => {
+    const p = L.model.newPresentation();
+    L.app.loadPres(p, 'Rings');
+    L.app.insertChart();
+    const kind = document.querySelector('.dlg select');
+    kind.value = 'doughnut'; kind.dispatchEvent(new Event('change'));
+    const slices = document.querySelectorAll('.chart-preview svg path');
+    // Each series starts at twelve o'clock. The first ring is closest to the centre.
+    const tops = [0, 4, 8].map(i => slices[i]?.getPointAtLength(0).y);
+    [...document.querySelectorAll('.dlg button')].find(b => b.textContent === 'OK').click();
+    const reopen = async deck => L.pptx.read(new Uint8Array(await (await L.pptx.write(deck)).arrayBuffer()));
+    const chart = deck => deck.slides[0].shapes.find(s => s.chart).chart;
+    const data = deck => chart(deck).series.map(s => [s.name, s.vals]);
+    const saved = await reopen(p);
+    chart(saved).edited = true;
+    return { slices: slices.length, tops, original: data(p), saved: data(saved), edited: data(await reopen(saved)) };
+  });
+  assert.equal(result.original.length, 3);
+  assert.deepEqual(result.saved, result.original);
+  assert.deepEqual(result.edited, result.original);
+  assert.equal(result.slices, 12, 'four categories on each of three rings');
+  assert.ok(result.tops[0] > result.tops[1] && result.tops[1] > result.tops[2], 'series run from inside to outside');
+});

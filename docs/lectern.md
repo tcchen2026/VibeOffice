@@ -188,6 +188,11 @@ range with a blank top-left corner can include both. Empty numeric cells are
 gaps. If the range does not fit or includes an invalid number, the datasheet
 keeps its previous values and explains what to change.
 
+In a scatter or bubble chart, editing the title, formatting or Y values keeps
+each series' X values. Typing or pasting into the header changes X values for
+the series that share it. A doughnut chart shows and saves every series, with
+the first series on the innermost ring.
+
 Charts read from a file are drawn the way PowerPoint draws them:
 
 * column, bar (clustered, stacked, 100 %), line (with or without markers, smoothed), area, pie, exploded pie, doughnut, XY scatter, bubble, radar, stock (high-low lines) and combinations of them, with secondary axes;

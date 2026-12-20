@@ -58,7 +58,7 @@
     const catVal = (s) => `<c:cat>${strLit(cats)}</c:cat><c:val>${numLit(s.vals, s.fmt || (!v2 && c.numFmt))}</c:val>`;
     const xsOf = (s) => (s.xs && s.xs.length ? s.xs : cats.map((x, k) => (isFinite(parseFloat(x)) ? parseFloat(x) : k + 1)));
     const sers = (kind, keep) => series.map((s, i) => {
-      if (keep && !keep(s)) return '';
+      if (keep && !keep(s, i)) return '';
       if (kind === 'overlay') return `<c:ser>${head(s, i)}${s.overlay === 'markers' ? '<c:spPr><a:ln w="28575"><a:noFill/></a:ln></c:spPr>' : spLine(s, i)}${markerXML(s, i, s.overlay === 'line' ? 'none' : 'square')}${lblXML(s)}${catVal(s)}<c:smooth val="0"/></c:ser>`;
       if (kind === 'pie') {
         const dpts = cats.map((_, k) => {
@@ -113,7 +113,6 @@
     };
     const gap = g0.type === 'bar' && g0.gap != null ? Math.round(g0.gap) : 150;
     const ovl = (st) => (st ? 100 : g0.type === 'bar' && g0.overlap ? Math.round(g0.overlap) : 0);
-    const firstPie = sers('pie').split('</c:ser>')[0] + (series.length ? '</c:ser>' : '');
     let plot;
     switch (c.kind) {
       case 'bar': case 'barStacked': case 'barPct': {
@@ -127,11 +126,12 @@
       case 'area': case 'areaStacked': case 'areaPct':
         plot = `<c:areaChart><c:grouping val="${c.kind === 'areaPct' ? 'percentStacked' : c.kind === 'areaStacked' ? 'stacked' : 'standard'}"/><c:varyColors val="0"/>${sers('area')}${axIds}</c:areaChart>${catAx('b', ax.c && ax.c.rev)}${valAx('l', AX2, AX1, true, c.kind === 'areaPct' ? '0%' : null, ax.v, 'midCat')}`;
         break;
+      // A pie plots the first series. Each series in a doughnut is a separate ring.
       case 'pie':
-        plot = `<c:pieChart><c:varyColors val="1"/>${firstPie}<c:firstSliceAng val="${Math.round(g0.firstAng || 0)}"/></c:pieChart>`;
+        plot = `<c:pieChart><c:varyColors val="1"/>${sers('pie', (_, i) => i === 0)}<c:firstSliceAng val="${Math.round(g0.firstAng || 0)}"/></c:pieChart>`;
         break;
       case 'doughnut':
-        plot = `<c:doughnutChart><c:varyColors val="1"/>${firstPie}<c:firstSliceAng val="${Math.round(g0.firstAng || 0)}"/><c:holeSize val="${L.clamp(Math.round(g0.hole || 50), 10, 90)}"/></c:doughnutChart>`;
+        plot = `<c:doughnutChart><c:varyColors val="1"/>${sers('pie')}<c:firstSliceAng val="${Math.round(g0.firstAng || 0)}"/><c:holeSize val="${L.clamp(Math.round(g0.hole || 50), 10, 90)}"/></c:doughnutChart>`;
         break;
       case 'radar': case 'radarFilled':
         plot = `<c:radarChart><c:radarStyle val="${c.kind === 'radarFilled' ? 'filled' : 'marker'}"/><c:varyColors val="0"/>${sers('radar')}${axIds}</c:radarChart>${catAx('b')}${valAx('l', AX2, AX1, true, null, ax.v, 'between')}`;

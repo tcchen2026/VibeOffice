@@ -5539,7 +5539,7 @@
  },
  "Add Column": {
   "where": [
-   "common/charts.js:470"
+   "common/charts.js:503"
   ]
  },
  "Add Effect": {
@@ -5556,7 +5556,7 @@
  },
  "Add Row": {
   "where": [
-   "common/charts.js:472"
+   "common/charts.js:517"
   ]
  },
  "Add Scenario": {
@@ -7476,7 +7476,7 @@
  },
  "Bottom": {
   "where": [
-   "common/charts.js:405",
+   "common/charts.js:438",
    "lectern/js/app.js:1633",
    "lectern/js/dialogs.js:445",
    "ledger/js/dialogs.js:154"
@@ -8085,7 +8085,7 @@
  "Cancel": {
   "where": [
    "common/cast.js:273",
-   "common/charts.js:483",
+   "common/charts.js:528",
    "common/core.js:395",
    "common/dialogs.js:116"
   ]
@@ -8591,7 +8591,7 @@
  },
  "Chart": {
   "where": [
-   "common/charts.js:483",
+   "common/charts.js:528",
    "lectern/js/app.js:1654",
    "lectern/js/ribbon.js:40",
    "ledger/js/app.js:620"
@@ -8695,12 +8695,12 @@
  },
  "Chart title:": {
   "where": [
-   "common/charts.js:477"
+   "common/charts.js:522"
   ]
  },
  "Chart type:": {
   "where": [
-   "common/charts.js:476",
+   "common/charts.js:521",
    "ledger/js/xchart.js:509"
   ]
  },
@@ -11349,7 +11349,7 @@
  },
  "Datasheet": {
   "where": [
-   "common/charts.js:480"
+   "common/charts.js:525"
   ]
  },
  "Date": {
@@ -11636,7 +11636,7 @@
  },
  "Delete Column": {
   "where": [
-   "common/charts.js:471",
+   "common/charts.js:509",
    "ledger/js/ops.js:816"
   ]
  },
@@ -11670,7 +11670,7 @@
  },
  "Delete Row": {
   "where": [
-   "common/charts.js:473",
+   "common/charts.js:518",
    "ledger/js/ops.js:816"
   ]
  },
@@ -17960,7 +17960,7 @@
  },
  "Left": {
   "where": [
-   "common/charts.js:405",
+   "common/charts.js:438",
    "lectern/js/slideshow.js:29",
    "ledger/js/dialogs.js:246",
    "ledger/js/dialogs.js:776"
@@ -18070,7 +18070,7 @@
  },
  "Legend:": {
   "where": [
-   "common/charts.js:478"
+   "common/charts.js:523"
   ]
  },
  "Length of summary": {
@@ -18904,7 +18904,7 @@
  },
  "Major gridlines": {
   "where": [
-   "common/charts.js:406"
+   "common/charts.js:439"
   ]
  },
  "Malgun Gothic": {
@@ -20245,7 +20245,7 @@
  },
  "None": {
   "where": [
-   "common/charts.js:405",
+   "common/charts.js:438",
    "lectern/js/dialogs.js:55",
    "lectern/js/dialogs.js:128",
    "ledger/js/dialogs.js:31"
@@ -20592,7 +20592,7 @@
  },
  "OK": {
   "where": [
-   "common/charts.js:483",
+   "common/charts.js:528",
    "common/dialogs.js:107",
    "common/dialogs.js:186",
    "common/dialogs.js:392"
@@ -22368,7 +22368,7 @@
  },
  "Preview": {
   "where": [
-   "common/charts.js:481",
+   "common/charts.js:526",
    "ledger/js/dialogs.js:201",
    "quire/js/dialogs.js:155",
    "quire/js/dialogs.js:227"
@@ -25506,7 +25506,7 @@
  },
  "Right": {
   "where": [
-   "common/charts.js:405",
+   "common/charts.js:438",
    "lectern/js/slideshow.js:29",
    "ledger/js/dialogs.js:246",
    "ledger/js/dialogs.js:776"
@@ -26502,7 +26502,7 @@
  },
  "Select a rectangular range that fits in the chart datasheet, or add rows and columns first.": {
   "where": [
-   "common/charts.js:446"
+   "common/charts.js:479"
   ]
  },
  "Select a text box or table cell first.": {
@@ -27231,7 +27231,7 @@
  },
  "Show values": {
   "where": [
-   "common/charts.js:407"
+   "common/charts.js:440"
   ]
  },
  "Show when inserting new slides": {
@@ -30055,7 +30055,7 @@
  },
  "The chart needs a number in row {0}, column {1}. Nothing was pasted.": {
   "where": [
-   "common/charts.js:454"
+   "common/charts.js:487"
   ]
  },
  "The classic blue toolbars and menus.": {
@@ -31955,7 +31955,7 @@
  },
  "Top": {
   "where": [
-   "common/charts.js:405",
+   "common/charts.js:438",
    "lectern/js/app.js:1633",
    "lectern/js/dialogs.js:445",
    "ledger/js/dialogs.js:154"

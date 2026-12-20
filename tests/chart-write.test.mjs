@@ -76,3 +76,16 @@ test('a chart in the simple model writes its axis titles too, the vertical axis\
   assert.match(titleOf(turned, 'valAx'), /<a:bodyPr rot="-5400000" vert="horz"\/>.*<a:t>Units<\/a:t>/s);
   assert.match(titleOf(level, 'valAx'), /<a:bodyPr rot="0" vert="horz"\/>.*<a:t>Units<\/a:t>/s);
 });
+
+test('An XY series without an X range keeps its implicit positions alongside explicit X values', () => {
+  const chart = { kind: 'scatter', cats: ['30', '40'], series: [
+    { name: 'Implicit', vals: [60, 70] }, { name: 'Measured', xs: [30, 40], vals: [80, 90] },
+  ] };
+  const m = read(L.chart.xml(chart, writers).replace(/<c:xVal>.*?<\/c:xVal>/s, ''));
+  assert.deepEqual(m.catNums, [30, 40]);
+  assert.equal(m.series[0].xs, undefined);
+  m.title = 'New title';
+  L.chart.syncV2(m);
+  const saved = read(L.chart.xml(m, writers));
+  assert.deepEqual(saved.series.map(s => s.xs), [[1, 2], [30, 40]]);
+});

@@ -99,6 +99,15 @@
   CH.render = function (c, w, hh, design) {
     c = c || CH.sample();
     if (c.v === 2 && CH.renderV2) return CH.renderV2(c, w, hh, design);
+    /* Use the same ring geometry before and after saving a multi-series doughnut.
+       Keep the simple chart's palette and outline in the preview and the document. */
+    if (c.kind === 'doughnut' && c.series?.length > 1 && CH.renderV2) {
+      const groups = [{ type: 'doughnut', vary: true, si: c.series.map((_, i) => i) }];
+      const series = c.series.map(sr => ({ ...sr, line: { c: '#000000', w: 0.5 }, lbl: c.labels ? { showPercent: true } : null }));
+      const pieColors = (c.cats || []).map((_, i) => c.pieColors?.[i] || CH.PALETTE[i % CH.PALETTE.length]);
+      const bg = c.bg?.color ? { ...c.bg, c: c.bg.color } : c.bg;
+      return CH.renderV2({ ...c, groups, series, pieColors, bg, font: c.font || 'Arial' }, w, hh, design);
+    }
     w = Math.max(w, 20); hh = Math.max(hh, 20);
     const fsz = c.fsz || 12;
     const textCol = design ? L.model.resolveColor('tx1', design) : '#000';
@@ -348,11 +357,14 @@
     else Object.assign(g, { type: 'scatter', scatterStyle: 'lineMarker' });
     return g;
   };
+  const xValue = (text, i) => { const x = parseFloat(text); return Number.isFinite(x) ? x : i + 1; };
+  const isXY = c => c.kind === 'scatter' || c.kind === 'bubble';
   /** after the datasheet or options change, bring the v2 drawing model in line with the simple fields */
   CH.syncV2 = function (c, prevKind) {
     if (c.v !== 2) return c;
     const n = c.series.length;
-    if (prevKind !== undefined && prevKind !== c.kind) {
+    const changingType = prevKind !== undefined && prevKind !== c.kind;
+    if (changingType) {
       const g = groupOf(c.kind, c.groups && c.groups[0]);
       g.si = c.series.map((_, i) => i);
       c.groups = [g];
@@ -364,10 +376,15 @@
     for (const g of c.groups) g.si = g.si.filter((i) => i < n);
     const known = new Set(c.groups.flatMap((g) => g.si));
     for (let i = 0; i < n; i++) if (!known.has(i)) { c.series[i].g = 0; c.groups[0].si.push(i); if (c.series[i].idx == null) c.series[i].idx = i; }
-    if ((c.kind === 'scatter' || c.kind === 'bubble')) {
-      const xs = c.cats.map((x) => parseFloat(x));
-      if (xs.every((x) => isFinite(x))) for (const sr of c.series) { sr.xs = xs.slice(); if (c.kind === 'bubble' && !sr.sizes) sr.sizes = sr.vals.map(() => 1); }
-    }
+    /* Each XY series owns its X values. An existing series without xVal uses
+       one-based point numbers. New XY series take their values from the header. */
+    if (isXY(c)) c.series.forEach((sr, i) => {
+      if (!sr.xs) {
+        if (known.has(i) && !changingType) sr.xs = sr.vals.map((_, k) => k + 1);
+        else sr.xs = c.catNums ? c.catNums.slice() : c.cats.map(xValue);
+      }
+      if (c.kind === 'bubble' && !sr.sizes) sr.sizes = sr.vals.map(() => 1);
+    });
     for (const sr of c.series) if (sr.sizes && sr.sizes.length < sr.vals.length) while (sr.sizes.length < sr.vals.length) sr.sizes.push(1);
     c.ax = c.ax || {};
     if (c.gridY === false) { if (c.ax.v) delete c.ax.v.grid; } else if (c.ax.v && !c.ax.v.grid) c.ax.v.grid = {};
@@ -392,6 +409,22 @@
   /** The datasheet and chart options. onDone(chart) is called with OK; nothing has changed before that */
   CH.edit = function (shape, onDone) {
     const c = L.clone(shape.chart || CH.sample());
+    /* chart-read.js takes the header from the longest series. Only series
+       sharing that X row follow explicit edits to it, one column at a time. */
+    const header = c.catNums || c.series.find(s => s.xs?.length === c.cats.length)?.xs;
+    const ownX = new Set(c.series.filter(s => {
+      if (!header) return false;
+      if (!s.xs) return isXY(c);
+      return s.xs.length !== header.length || s.xs.some((v, i) => v !== header[i]);
+    }));
+    let originalColumns = c.cats.length;
+    function setHeader(i, value) {
+      if (c.cats[i] === value) return;
+      c.cats[i] = value;
+      const x = xValue(value, i);
+      if (c.catNums) c.catNums[i] = x;
+      for (const sr of c.series) if (sr.xs && (i >= originalColumns || !ownX.has(sr))) sr.xs[i] = x;
+    }
     const ui = L.ui;
     const sheet = h('div', { class: 'datasheet' });
     const preview = h('div', { class: 'chart-preview' });
@@ -420,7 +453,7 @@
     function buildSheet() {
       L.clear(sheet);
       const t = h('table');
-      const head = h('tr', null, h('th', { class: 'corner' }), ...c.cats.map((cat, ci) => h('th', null, h('input', { value: cat, oninput: (e) => { c.cats[ci] = e.target.value; draw(); } }))));
+      const head = h('tr', null, h('th', { class: 'corner' }), ...c.cats.map((cat, ci) => h('th', null, h('input', { value: cat, oninput: (e) => { setHeader(ci, e.target.value); draw(); } }))));
       t.appendChild(head);
       c.series.forEach((sr, si) => {
         const sw = h('span', { class: 'sw', style: `background:${sr.color || CH.PALETTE[si % 12]}` });
@@ -458,7 +491,7 @@
       }
       rows.forEach((row, i) => row.forEach((v, j) => {
         const r = r0 + i, col = c0 + j;
-        if (r === 0) { if (col) c.cats[col - 1] = v; }
+        if (r === 0) { if (col) setHeader(col - 1, v); }
         else if (col === 0) c.series[r - 1].name = v;
         else c.series[r - 1].vals[col - 1] = v;
       }));
@@ -467,8 +500,20 @@
       sheet.querySelector('table').rows[focus[0]].cells[focus[1]].querySelector('input').select();
     });
     const tools = h('div', { class: 'ds-tools' },
-      ui.button('Add Column', () => { c.cats.push('Col ' + (c.cats.length + 1)); c.series.forEach((sr) => sr.vals.push(0)); buildSheet(); draw(); }),
-      ui.button('Delete Column', () => { if (c.cats.length > 1) { c.cats.pop(); c.series.forEach((sr) => sr.vals.pop()); buildSheet(); draw(); } }),
+      ui.button('Add Column', () => {
+        const i = c.cats.length;
+        setHeader(i, 'Col ' + (i + 1));
+        for (const sr of c.series) sr.vals[i] = 0;
+        buildSheet(); draw();
+      }),
+      ui.button('Delete Column', () => {
+        if (c.cats.length <= 1) return;
+        const i = c.cats.length - 1;
+        originalColumns = Math.min(originalColumns, i);
+        c.cats.pop(); c.catNums?.splice(i, 1);
+        for (const sr of c.series) { sr.vals.splice(i, 1); sr.xs?.splice(i, 1); sr.sizes?.splice(i, 1); }
+        buildSheet(); draw();
+      }),
       ui.button('Add Row', () => { c.series.push({ name: 'Series ' + (c.series.length + 1), vals: c.cats.map(() => 0), color: CH.PALETTE[c.series.length % 12] }); buildSheet(); draw(); }),
       ui.button('Delete Row', () => { if (c.series.length > 1) { c.series.pop(); buildSheet(); draw(); } }));
     const body = h('div', { class: 'chart-dlg' },

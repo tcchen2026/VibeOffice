@@ -1017,7 +1017,8 @@
       const vals = sr.vals.map((v) => (v == null ? 0 : Math.abs(v)));
       const tot = vals.reduce((a, b) => a + b, 0);
       if (!(tot > 0)) return;
-      const rOut = r - ri * ringW, rIn = doughnut ? rOut - ringW : 0;
+      // Doughnut series run from the hole outwards in plot order.
+      const rOut = r - (rings.length - 1 - ri) * ringW, rIn = doughnut ? rOut - ringW : 0;
       let a0 = ((g0.firstAng || 0) - 90) * Math.PI / 180;
       vals.forEach((v, k) => {
         const frac = v / tot;

@@ -140,6 +140,10 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   The chart datasheet accepts a rectangular paste of tab-separated cells. If the
   range does not fit or a numeric cell contains invalid text, the entire paste
   is declined and the existing data stays in place.
+  Scatter and bubble charts keep each series' X values when you edit the title,
+  formatting or Y values. Editing a column heading changes that X value for
+  series that share the header. Doughnut charts show and save one ring per
+  series, starting with the innermost ring.
   Insert ▸ Chart opens the datasheet on sample data and the chart arrives with OK, as
   one undo step; Cancel leaves the document alone. Edit Chart changes a chart's data,
   type, title, legend and colours. (Until 2026-12-18 OK discarded every change, so a

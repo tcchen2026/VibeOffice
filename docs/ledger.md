@@ -169,7 +169,8 @@ searchable topics, the keyboard-shortcut reference and a function reference for 
 ### Charts, pictures and drawing
 
 - The Chart Wizard makes Column, Bar, Line, Pie, XY (Scatter), Area and Doughnut charts in the Excel
-  2003 palette, embedded or on a chart sheet. Charts follow their data as you type. The Chart toolbar of a selected
+  2003 palette, embedded or on a chart sheet. Doughnut charts draw one ring per series, from the inside out.
+  Charts follow their data as you type. The Chart toolbar of a selected
   chart (and the List toolbar of a list) floats over the sheet, as in Excel 2003, so the cells stay where they are
   when it comes and goes (docs/suite.md, Toolbars).
 - It reads the selected range as Excel does (`XC.fromRange`): 82 ranges give the series, names and categories that

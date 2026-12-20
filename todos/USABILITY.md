@@ -1,5 +1,22 @@
 # VibeOffice usability
 
+## Chart data and filtered paste (2026-12-20)
+
+Three P0 issues reproduced on `59dab76` in Chromium 156 on Linux.
+
+| Check | Verified result |
+| --- | --- |
+| Change only the title of a scatter or bubble chart with X values [1, 2] and [30, 40]. Save and reopen. | Both X rows and the bubble sizes survive. Changing the first header to 12 updates the series sharing that row and leaves [30, 40] intact. |
+| Edit a two-ring chart in Quire and insert a three-ring chart in Lectern. | DOCX keeps both series and PPTX keeps all three. The first series is the innermost ring in the preview, the reopened file and LibreOffice. |
+| Filter A1:A5 to hide row 3, then paste four amounts at B2. B6 contains `=SUM(B2:B5)`. | Ledger warns and leaves all cells and history unchanged. Three amounts fit in B2, B4 and B5. Saving and reopening keeps B3 and the formula in B6. |
+
+The tests are in `tests/quire/editing.test.mjs`, `tests/lectern/editing.test.mjs`
+and `tests/ledger/editing.test.js`. A fourth check in `tests/chart-write.test.mjs`
+covers a series with implicit X positions beside one with explicit coordinates.
+Nine files (four DOCX, two PPTX and three XLSX) passed the package checker
+and opened in LibreOffice for PDF export.
+Desktop Word, PowerPoint and Excel remain unverified.
+
 ## Ledger and Quire
 
 Reviewed on 2026-12-13 and 2026-12-14 in Chromium 156 on Linux. The weekly report
