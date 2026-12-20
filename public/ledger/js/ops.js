@@ -1372,21 +1372,45 @@
       LY.invalidate(sh);
     });
   };
+  const hasData = cell => cell && (cell.v != null && cell.v !== '' || cell.f != null);
   /** the contiguous data region around a cell (Ctrl+* / sort / autofilter guess) */
   O.currentRegion = function (sh, r, c) {
-    const has = (rr, cc) => { if (rr < 0 || cc < 0) return false; const cl = sh.get(rr, cc); return !!(cl && (cl.v != null && cl.v !== '' || cl.f != null)); };
+    const has = (rr, cc) => rr >= 0 && cc >= 0 && hasData(sh.get(rr, cc));
     let r1 = r, r2 = r, c1 = c, c2 = c;
-    let grew = true, guard = 0;
-    while (grew && guard++ < 1000) {
+    // Extend each edge to the next gap before rechecking the other edges.
+    // A long column must not stop at an arbitrary number of rows.
+    let grew = true;
+    while (grew) {
       grew = false;
       const rowHas = (rr) => { for (let cc = c1 - 1; cc <= c2 + 1; cc++) if (has(rr, cc)) return true; return false; };
       const colHas = (cc) => { for (let rr = r1 - 1; rr <= r2 + 1; rr++) if (has(rr, cc)) return true; return false; };
-      if (r1 > 0 && rowHas(r1 - 1)) { r1--; grew = true; }
-      if (r2 < MAXR - 1 && rowHas(r2 + 1)) { r2++; grew = true; }
-      if (c1 > 0 && colHas(c1 - 1)) { c1--; grew = true; }
-      if (c2 < MAXC - 1 && colHas(c2 + 1)) { c2++; grew = true; }
+      while (r1 > 0 && rowHas(r1 - 1)) { r1--; grew = true; }
+      while (r2 < MAXR - 1 && rowHas(r2 + 1)) { r2++; grew = true; }
+      while (c1 > 0 && colHas(c1 - 1)) { c1--; grew = true; }
+      while (c2 < MAXC - 1 && colHas(c2 + 1)) { c2++; grew = true; }
     }
     return { r1, c1, r2, c2 };
+  };
+  /** Find the first list in a single-column selection. A whole column
+   * can start with blank cells or a standalone title above the list. */
+  O.sortExpansion = function (sh, rg) {
+    if (rg.c1 !== rg.c2 || rg.r1 === rg.r2) return null;
+    const c = rg.c1, filter = sh.autoFilter?.ref;
+    let through = -1, result = null;
+    sh.each(rg.r1, c, rg.r2, c, (cell, r) => {
+      if (r <= through || !hasData(cell)) return;
+      const table = sh.wb.tableAt(sh, r, c);
+      const ref = table ? table.ref : filter && M.rangeContains(filter, r, c) ? filter : null;
+      const range = ref ? O.clip(sh, { ...ref, r2: ref.r2 - (table?.totals ? 1 : 0) }) : O.currentRegion(sh, r, c);
+      through = range.r2;
+      if (range.c1 === range.c2 || range.r1 >= range.r2) return;
+      // A selected body can exclude a text header even when every column contains text.
+      const excludedLabel = rg.r1 === range.r1 + 1 && typeof sh.val(range.r1, c) === 'string';
+      const header = table ? table.header !== false : !!ref || excludedLabel || O.guessHeader(sh, range);
+      result = { range, header };
+      return false;
+    });
+    return result;
   };
   /** does the first row of a range look like a header (text above numbers / different format)? */
   O.guessHeader = function (sh, rg) {

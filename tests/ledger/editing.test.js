@@ -26,6 +26,33 @@ function book() {
 function chart(sh, ref) {
   sh.drawings.push({ kind: 'chart', anchor: { type: 'abs' }, chart: { refs: [ref], series: [{ valRef: ref }] } });
 }
+test('Sort Warning finds the whole list, ignoring formatting and stopping at empty rows and columns', () => {
+  const { sh } = book();
+  sh.cell(0, 1).v = 'Weekly report';
+  sh.cell(2, 1).v = 'Hours';
+  for (let r = 3; r < 1505; r++) sh.cell(r, 1).v = r;
+  sh.cell(4, 2).s = 1;
+  sh.cell(4, 4).v = 'Separate list';
+  sh.cell(1506, 1).v = 'Total';
+  assert.equal(O.sortExpansion(sh, range('B:B')), null);
+  sh.cell(10, 2).f = 'B11*2';
+  assert.deepEqual(O.sortExpansion(sh, range('B:B')), { range: range('B3:C1505'), header: true });
+  assert.deepEqual(O.sortExpansion(sh, range('B4:B1505')), { range: range('B3:C1505'), header: true });
+  assert.equal(O.sortExpansion(sh, range('B4')), null);
+  assert.equal(O.sortExpansion(sh, range('B4:C1505')), null);
+});
+
+test('Sort Warning respects list headers, totals and AutoFilter boundaries', () => {
+  const { wb, sh } = book();
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) sh.cell(r, c).v = 'Text';
+  sh.autoFilter = { ref: range('A1:C5'), cols: [] };
+  assert.deepEqual(O.sortExpansion(sh, range('B2:B5')), { range: range('A1:C5'), header: true });
+  sh.autoFilter = null;
+  assert.deepEqual(O.sortExpansion(sh, range('B2:B6')), { range: range('A1:D6'), header: true });
+  wb.tables.push({ sheet: sh, ref: range('A1:C6'), totals: true, header: false });
+  assert.deepEqual(O.sortExpansion(sh, range('C1:C5')), { range: range('A1:C5'), header: false });
+});
+
 test('Sort moves hyperlink destinations in rows and columns, including a link crossing the selection', () => {
   for (const byCols of [false, true]) {
     const { wb, sh } = book();

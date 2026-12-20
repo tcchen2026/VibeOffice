@@ -49,13 +49,37 @@
   const colLabel = (s, rg, header, c) => { if (header) { const v = s.val(rg.r1, c); if (v != null && v !== '') return String(v); } return L.t('Column {0}', F.colName(c)); };
 
   /* ================================================================ Sort */
-  D.sort = function () {
+  /** Resolve the range before either sort command changes selection or history. */
+  D.chooseSortRange = function (quick, apply) {
+    const g = G(), s = sh(), sel = g.sel(), selected = g.range();
+    const expanded = sel.ranges.length === 1 && O.sortExpansion(s, selected);
+    if (!expanded) {
+      const single = selected.r1 === selected.r2 && selected.c1 === selected.c2;
+      const range = quick && !single ? selected : listRange();
+      const table = range.table || (quick && A().tableAt());
+      const rg = O.clip(s, range);
+      const header = table ? table.header !== false && rg.r1 === table.ref.r1 : (!quick || single) && O.guessHeader(s, rg);
+      return apply(rg, header, false);
+    }
+    const current = O.clip(s, selected);
+    const expand = ui.radio('sort-scope', L.t('&Expand the selection ({0})', F.rangeName(expanded.range)), true);
+    const keep = ui.radio('sort-scope', L.t('&Continue with the current selection ({0})', F.rangeName(current)), false);
+    const body = h('div', { class: 'col' },
+      h('div', { text: 'Sorting only this column can put values in the wrong rows.' }), expand, keep);
+    ui.dialog({ title: 'Sort Warning', width: 420, body, focus: expand.input,
+      buttons: [{ label: '&Sort', primary: true }, { label: 'Cancel' }] }).done.then(i => {
+      if (i !== 0 || sh() !== s) return;
+      if (expand.input.checked) apply(expanded.range, expanded.header, true);
+      else apply(current, current.r1 === expanded.range.r1 && expanded.header, false);
+    });
+  };
+  D.sort = () => D.chooseSortRange(false, sortDialog);
+  function sortDialog(rg, header, expanded) {
     const s = sh(), sel = G().sel();
-    const rg = listRange();
     if (rg.r1 === rg.r2 && rg.c1 === rg.c2 && s.get(rg.r1, rg.c1) == null) { ui.msg('Select a cell in the list before sorting.', { icon: 'warn' }); return; }
-    let header = rg.table ? true : O.guessHeader(s, rg);
+    const original = expanded && { ...sel };
     const st = { keys: [{ c: Math.max(rg.c1, Math.min(rg.c2, sel.c)), desc: false }, { c: null, desc: false }, { c: null, desc: false }], caseSensitive: false, byCols: false, list: null };
-    G().selectRange(rg, { r: sel.r, c: sel.c }, { noScroll: true });
+    G().selectRange(rg, { r: L.clamp(sel.r, rg.r1, rg.r2), c: st.keys[0].c }, { noScroll: true });
     const body = h('div', { class: 'col' });
     const draw = () => {
       body.textContent = '';
@@ -73,12 +97,14 @@
         ui.group('Orientation', ui.radio('so-o', 'Sort &top to bottom', !st.byCols, () => { st.byCols = false; st.keys.forEach((k) => { k.c = null; }); st.keys[0].c = sel.c; }), ui.radio('so-o', 'Sort &left to right', st.byCols, () => { st.byCols = true; st.keys.forEach((k) => { k.c = null; }); st.keys[0].c = sel.r; }))),
       buttons: [{ label: 'OK', primary: true, onClick: () => draw() }, { label: 'Cancel' }] });
     };
-    ui.dialog({ title: 'Sort', width: 360, body, buttons: [{ label: '&Options...', onClick: () => { options(); return false; } }, { label: 'OK', primary: true, onClick: () => tryRun(() => {
+    ui.dialog({ title: 'Sort', width: 360, body, onClose: i => {
+      if (original && i !== 1 && sh() === s) { Object.assign(sel, original); G().changed(); }
+    }, buttons: [{ label: '&Options...', onClick: () => { options(); return false; } }, { label: 'OK', primary: true, onClick: () => tryRun(() => {
       const keys = st.keys.filter((k) => k.c != null).map((k, i) => ({ index: st.byCols ? k.c - rg.r1 : k.c - rg.c1, desc: k.desc, list: i === 0 && st.list != null ? O.customLists[st.list] : undefined }));
       if (!keys.length) return;
       O.sort(s, { r1: rg.r1, c1: rg.c1, r2: rg.r2, c2: rg.c2 }, keys, { header, caseSensitive: st.caseSensitive, byCols: st.byCols });
     }) }, { label: 'Cancel' }] });
-  };
+  }
 
   /* ================================================================ Validation */
   D.validation = function () {

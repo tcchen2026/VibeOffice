@@ -100,6 +100,64 @@ test('Save during editing: Ctrl+S writes the cell or formula bar value and recal
   } finally { await u.close(); }
 });
 
+test('Sort Warning: expand by default, keep the original sort key and make cancellation a no-op', async () => {
+  const u = await ledger();
+  try {
+    await u.evaluate(`L.clip.pasteText('Owner\\tHours\\tRate\\tCost\\nAlice\\t8\\t100\\t=B2*C2\\nBob\\t5\\t200\\t=B3*C3\\nCara\\t7\\t120\\t=B4*C4')`);
+    const rows = () => u.evaluate('L.grid.sheet().rows.slice(1, 4).map(r => r.cells.slice(0, 4).map(c => c.v))');
+    const history = () => u.evaluate('[L.grid.wb.undo.stack.length,L.grid.wb.undo.redoStack.length]');
+    const before = [['Alice',8,100,800],['Bob',5,200,1000],['Cara',7,120,840]];
+    const sorted = [before[1],before[2],before[0]];
+    await u.drag(await pt(u, 'B4'), await pt(u, 'B2'), 8);
+    const original = await selection(u), steps = await history();
+    await u.click(await u.button('sortAsc'));
+    assert.match(await dialog(u), /Sort Warning.*A1:D4.*B2:B4/);
+    assert.deepEqual(await rows(), before);
+    await u.esc();
+    assert.deepEqual(await selection(u), original);
+    assert.deepEqual(await history(), steps);
+    assert.deepEqual(await rows(), before);
+    await u.click(await u.button('sortAsc'));
+    await u.key('Enter');
+    assert.equal(await dialog(u), null);
+    assert.deepEqual(await rows(), sorted);
+    assert.equal(await text(u, 'B1'), 'Hours');
+    assert.equal(await text(u, 'D2'), '=B2*C2');
+    await u.key('z', { ctrl: true });
+    assert.deepEqual(await rows(), before);
+    await u.key('y', { ctrl: true });
+    assert.deepEqual(await rows(), sorted);
+    u.clean();
+  } finally { await u.close(); }
+});
+
+test('Sort Warning: column-only sort is explicit and Data > Sort uses the same choice', async () => {
+  const u = await ledger();
+  try {
+    await u.evaluate(`L.clip.pasteText('Name\\tHours\\nAlice\\t5\\nBob\\t8')`);
+    await u.drag(await pt(u, 'B2'), await pt(u, 'B3'), 6);
+    await u.click(await u.button('sortDesc'));
+    assert.match(await dialog(u), /Sort Warning/);
+    await u.click(await u.el('.dlg input[type=radio]:not(:checked)'));
+    await u.click(await u.el('.dlg .btn.primary'));
+    assert.equal(await text(u, 'B2'), '8');
+    assert.equal(await text(u, 'A2'), 'Alice');
+    const original = await selection(u);
+    await u.menu('Data', 'Sort');
+    await u.key('Enter');
+    await u.esc();
+    assert.deepEqual(await selection(u), original);
+    await u.menu('Data', 'Sort');
+    assert.match(await dialog(u), /Sort Warning/);
+    await u.key('Enter');
+    assert.equal(await u.evaluate('document.querySelector(".dlg select").selectedOptions[0].textContent'), 'Hours');
+    await u.click(await u.el('.dlg .btn.primary'));
+    assert.equal(await text(u, 'A2'), 'Bob');
+    assert.equal(await text(u, 'B2'), '5');
+    u.clean();
+  } finally { await u.close(); }
+});
+
 /* ---------------------------------------------------------------- S1: point mode in Edit mode */
 test('S1a After F2, a click on a cell where the formula expects an operand inserts its reference', async () => {
   const u = await ledger();

@@ -105,7 +105,7 @@
  },
  "&Add >>": {
   "where": [
-   "ledger/js/dialogs2.js:444"
+   "ledger/js/dialogs2.js:470"
   ]
  },
  "&Add Watch...": {
@@ -132,7 +132,7 @@
  },
  "&Add...": {
   "where": [
-   "ledger/js/dialogs2.js:737"
+   "ledger/js/dialogs2.js:763"
   ]
  },
  "&Address:": {
@@ -163,7 +163,7 @@
  "&Alignment": {
   "where": [
    "lectern/js/app.js:78",
-   "ledger/js/dialogs2.js:521"
+   "ledger/js/dialogs2.js:547"
   ]
  },
  "&Alignment:": {
@@ -191,7 +191,7 @@
  },
  "&Allow:": {
   "where": [
-   "ledger/js/dialogs2.js:116"
+   "ledger/js/dialogs2.js:142"
   ]
  },
  "&Alternative text:": {
@@ -251,13 +251,13 @@
  },
  "&Ascending": {
   "where": [
-   "ledger/js/dialogs2.js:65",
+   "ledger/js/dialogs2.js:89",
    "quire/js/dialogs2.js:744"
   ]
  },
  "&At each change in:": {
   "where": [
-   "ledger/js/dialogs2.js:173"
+   "ledger/js/dialogs2.js:199"
   ]
  },
  "&At:": {
@@ -350,7 +350,7 @@
  },
  "&Automatic styles": {
   "where": [
-   "ledger/js/dialogs2.js:397"
+   "ledger/js/dialogs2.js:423"
   ]
  },
  "&Automatically hyphenate document": {
@@ -489,7 +489,7 @@
  },
  "&Border": {
   "where": [
-   "ledger/js/dialogs2.js:521"
+   "ledger/js/dialogs2.js:547"
   ]
  },
  "&Border...": {
@@ -586,7 +586,7 @@
  },
  "&Case sensitive": {
   "where": [
-   "ledger/js/dialogs2.js:72"
+   "ledger/js/dialogs2.js:96"
   ]
  },
  "&Categories:": {
@@ -639,12 +639,12 @@
  },
  "&Clear": {
   "where": [
-   "ledger/js/dialogs2.js:482"
+   "ledger/js/dialogs2.js:508"
   ]
  },
  "&Clear All": {
   "where": [
-   "ledger/js/dialogs2.js:136"
+   "ledger/js/dialogs2.js:162"
   ]
  },
  "&Clear Formatting of {0} Instance(s)": {
@@ -713,12 +713,12 @@
  },
  "&Column field:": {
   "where": [
-   "ledger/js/dialogs2.js:832"
+   "ledger/js/dialogs2.js:858"
   ]
  },
  "&Column input cell:": {
   "where": [
-   "ledger/js/dialogs2.js:746"
+   "ledger/js/dialogs2.js:772"
   ]
  },
  "&Column width:": {
@@ -747,7 +747,7 @@
  "&Comma": {
   "where": [
    "ledger/js/csv.js:336",
-   "ledger/js/dialogs2.js:246"
+   "ledger/js/dialogs2.js:272"
   ]
  },
  "&Commands": {
@@ -790,6 +790,11 @@
    "quire/js/dialogs2.js:95"
   ]
  },
+ "&Continue with the current selection ({0})": {
+  "where": [
+   "ledger/js/dialogs2.js:66"
+  ]
+ },
  "&Continuous": {
   "where": [
    "quire/js/dialogs.js:697"
@@ -817,7 +822,7 @@
  "&Create": {
   "where": [
    "lectern/js/dialogs.js:1225",
-   "ledger/js/dialogs2.js:398"
+   "ledger/js/dialogs2.js:424"
   ]
  },
  "&Create List...": {
@@ -847,12 +852,12 @@
  },
  "&Criteria": {
   "where": [
-   "ledger/js/dialogs2.js:349"
+   "ledger/js/dialogs2.js:375"
   ]
  },
  "&Criteria range:": {
   "where": [
-   "ledger/js/dialogs2.js:298"
+   "ledger/js/dialogs2.js:324"
   ]
  },
  "&Currency Style": {
@@ -901,7 +906,7 @@
  },
  "&Data field:": {
   "where": [
-   "ledger/js/dialogs2.js:832"
+   "ledger/js/dialogs2.js:858"
   ]
  },
  "&Data range:": {
@@ -911,12 +916,12 @@
  },
  "&Data:": {
   "where": [
-   "ledger/js/dialogs2.js:107"
+   "ledger/js/dialogs2.js:133"
   ]
  },
  "&Date (MDY)": {
   "where": [
-   "ledger/js/dialogs2.js:249"
+   "ledger/js/dialogs2.js:275"
   ]
  },
  "&Date and time": {
@@ -937,7 +942,7 @@
  "&Date:": {
   "where": [
    "ledger/js/csv.js:350",
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Day": {
@@ -1018,7 +1023,7 @@
   "where": [
    "ledger/js/app.js:905",
    "ledger/js/commands.js:69",
-   "ledger/js/dialogs2.js:445",
+   "ledger/js/dialogs2.js:471",
    "quire/js/panes.js:413"
   ]
  },
@@ -1029,7 +1034,7 @@
  },
  "&Delimited - Characters such as commas or tabs separate each field.": {
   "where": [
-   "ledger/js/dialogs2.js:252"
+   "ledger/js/dialogs2.js:278"
   ]
  },
  "&Delivery address:": {
@@ -1044,7 +1049,7 @@
  },
  "&Descending": {
   "where": [
-   "ledger/js/dialogs2.js:65",
+   "ledger/js/dialogs2.js:89",
    "quire/js/dialogs2.js:744"
   ]
  },
@@ -1187,7 +1192,7 @@
  },
  "&Edit...": {
   "where": [
-   "ledger/js/dialogs2.js:737"
+   "ledger/js/dialogs2.js:763"
   ]
  },
  "&Effect Options...": {
@@ -1213,7 +1218,7 @@
  },
  "&End date:": {
   "where": [
-   "ledger/js/dialogs2.js:111"
+   "ledger/js/dialogs2.js:137"
   ]
  },
  "&End style:": {
@@ -1224,7 +1229,7 @@
  },
  "&End time:": {
   "where": [
-   "ledger/js/dialogs2.js:111"
+   "ledger/js/dialogs2.js:137"
   ]
  },
  "&End with black slide": {
@@ -1275,7 +1280,7 @@
  },
  "&Error message:": {
   "where": [
-   "ledger/js/dialogs2.js:124"
+   "ledger/js/dialogs2.js:150"
   ]
  },
  "&Evaluate": {
@@ -1300,7 +1305,12 @@
  },
  "&Existing worksheet (at the active cell)": {
   "where": [
-   "ledger/js/dialogs2.js:833"
+   "ledger/js/dialogs2.js:859"
+  ]
+ },
+ "&Expand the selection ({0})": {
+  "where": [
+   "ledger/js/dialogs2.js:65"
   ]
  },
  "&F, Page &P": {
@@ -1343,7 +1353,7 @@
  },
  "&Filter the list, in-place": {
   "where": [
-   "ledger/js/dialogs2.js:297"
+   "ledger/js/dialogs2.js:323"
   ]
  },
  "&Find Next": {
@@ -1364,13 +1374,13 @@
   "where": [
    "lectern/js/app.js:1743",
    "ledger/js/csv.js:367",
-   "ledger/js/dialogs2.js:258",
-   "ledger/js/dialogs2.js:835"
+   "ledger/js/dialogs2.js:284",
+   "ledger/js/dialogs2.js:861"
   ]
  },
  "&First key sort order": {
   "where": [
-   "ledger/js/dialogs2.js:72"
+   "ledger/js/dialogs2.js:96"
   ]
  },
  "&Fit": {
@@ -1406,7 +1416,7 @@
  },
  "&Font": {
   "where": [
-   "ledger/js/dialogs2.js:521"
+   "ledger/js/dialogs2.js:547"
   ]
  },
  "&Font...": {
@@ -1456,7 +1466,7 @@
  },
  "&Format...": {
   "where": [
-   "ledger/js/dialogs2.js:428",
+   "ledger/js/dialogs2.js:454",
    "quire/js/dialogs2.js:60"
   ]
  },
@@ -1545,7 +1555,7 @@
  },
  "&Function:": {
   "where": [
-   "ledger/js/dialogs2.js:789"
+   "ledger/js/dialogs2.js:815"
   ]
  },
  "&Functions Reference": {
@@ -1556,7 +1566,7 @@
  "&General": {
   "where": [
    "ledger/js/csv.js:348",
-   "ledger/js/dialogs2.js:249"
+   "ledger/js/dialogs2.js:275"
   ]
  },
  "&General Options...": {
@@ -1842,7 +1852,7 @@
  },
  "&In-cell dropdown": {
   "where": [
-   "ledger/js/dialogs2.js:101"
+   "ledger/js/dialogs2.js:127"
   ]
  },
  "&Inconsistent formula in region": {
@@ -1882,7 +1892,7 @@
  },
  "&Input message:": {
   "where": [
-   "ledger/js/dialogs2.js:120"
+   "ledger/js/dialogs2.js:146"
   ]
  },
  "&Insert": {
@@ -2042,7 +2052,7 @@
  },
  "&Left column": {
   "where": [
-   "ledger/js/dialogs2.js:789",
+   "ledger/js/dialogs2.js:815",
    "ledger/js/dialogs3.js:202"
   ]
  },
@@ -2066,7 +2076,7 @@
  },
  "&Length:": {
   "where": [
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Letter Wizard...": {
@@ -2128,7 +2138,7 @@
  },
  "&List range:": {
   "where": [
-   "ledger/js/dialogs2.js:298"
+   "ledger/js/dialogs2.js:324"
   ]
  },
  "&List styles": {
@@ -2294,17 +2304,17 @@
  },
  "&Minimum:": {
   "where": [
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Mode:": {
   "where": [
-   "ledger/js/dialogs2.js:125"
+   "ledger/js/dialogs2.js:151"
   ]
  },
  "&Modify...": {
   "where": [
-   "ledger/js/dialogs2.js:595",
+   "ledger/js/dialogs2.js:621",
    "quire/js/dialogs2.js:292",
    "quire/js/panes.js:412"
   ]
@@ -2373,7 +2383,7 @@
  },
  "&My list has headers": {
   "where": [
-   "ledger/js/dialogs2.js:364"
+   "ledger/js/dialogs2.js:390"
   ]
  },
  "&Name": {
@@ -2423,7 +2433,7 @@
  },
  "&New worksheet": {
   "where": [
-   "ledger/js/dialogs2.js:833"
+   "ledger/js/dialogs2.js:859"
   ]
  },
  "&New...": {
@@ -2492,7 +2502,7 @@
  },
  "&Number": {
   "where": [
-   "ledger/js/dialogs2.js:521"
+   "ledger/js/dialogs2.js:547"
   ]
  },
  "&Number format:": {
@@ -2624,7 +2634,7 @@
  "&Other:": {
   "where": [
    "ledger/js/csv.js:334",
-   "ledger/js/dialogs2.js:246",
+   "ledger/js/dialogs2.js:272",
    "quire/js/dialogs2.js:792"
   ]
  },
@@ -2645,7 +2655,7 @@
  },
  "&Outline|border": {
   "where": [
-   "ledger/js/dialogs2.js:480"
+   "ledger/js/dialogs2.js:506"
   ]
  },
  "&Outline|font effect": {
@@ -2686,12 +2696,12 @@
  },
  "&Page break between groups": {
   "where": [
-   "ledger/js/dialogs2.js:176"
+   "ledger/js/dialogs2.js:202"
   ]
  },
  "&Page field:": {
   "where": [
-   "ledger/js/dialogs2.js:832"
+   "ledger/js/dialogs2.js:858"
   ]
  },
  "&Page width": {
@@ -2765,7 +2775,7 @@
  },
  "&Patterns": {
   "where": [
-   "ledger/js/dialogs2.js:521"
+   "ledger/js/dialogs2.js:547"
   ]
  },
  "&Pause": {
@@ -2905,7 +2915,7 @@
  },
  "&Range:": {
   "where": [
-   "ledger/js/dialogs2.js:831"
+   "ledger/js/dialogs2.js:857"
   ]
  },
  "&Reapply Master Style": {
@@ -2965,7 +2975,7 @@
  "&Reference:": {
   "where": [
    "ledger/js/dialogs.js:537",
-   "ledger/js/dialogs2.js:789"
+   "ledger/js/dialogs2.js:815"
   ]
  },
  "&Refers to:": {
@@ -3000,7 +3010,7 @@
  },
  "&Remove All": {
   "where": [
-   "ledger/js/dialogs2.js:177"
+   "ledger/js/dialogs2.js:203"
   ]
  },
  "&Remove Hyperlink": {
@@ -3078,7 +3088,7 @@
  },
  "&Restore": {
   "where": [
-   "ledger/js/dialogs2.js:346"
+   "ledger/js/dialogs2.js:372"
   ]
  },
  "&Resume": {
@@ -3153,12 +3163,12 @@
  },
  "&Row field:": {
   "where": [
-   "ledger/js/dialogs2.js:832"
+   "ledger/js/dialogs2.js:858"
   ]
  },
  "&Row input cell:": {
   "where": [
-   "ledger/js/dialogs2.js:746"
+   "ledger/js/dialogs2.js:772"
   ]
  },
  "&Rows": {
@@ -3295,7 +3305,7 @@
  },
  "&Show": {
   "where": [
-   "ledger/js/dialogs2.js:737"
+   "ledger/js/dialogs2.js:763"
   ]
  },
  "&Show All": {
@@ -3310,12 +3320,12 @@
  },
  "&Show error alert after invalid data is entered": {
   "where": [
-   "ledger/js/dialogs2.js:124"
+   "ledger/js/dialogs2.js:150"
   ]
  },
  "&Show input message when cell is selected": {
   "where": [
-   "ledger/js/dialogs2.js:120"
+   "ledger/js/dialogs2.js:146"
   ]
  },
  "&Show legend": {
@@ -3383,6 +3393,11 @@
    "quire/js/dialogs3.js:177"
   ]
  },
+ "&Sort": {
+  "where": [
+   "ledger/js/dialogs2.js:70"
+  ]
+ },
  "&Sort by": {
   "where": [
    "quire/js/dialogs2.js:752"
@@ -3396,13 +3411,13 @@
  },
  "&Source:": {
   "where": [
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Space": {
   "where": [
    "ledger/js/csv.js:336",
-   "ledger/js/dialogs2.js:246"
+   "ledger/js/dialogs2.js:272"
   ]
  },
  "&Spacing:": {
@@ -3484,12 +3499,12 @@
  },
  "&Start date:": {
   "where": [
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Start time:": {
   "where": [
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Start:": {
@@ -3525,7 +3540,7 @@
  },
  "&Style name:": {
   "where": [
-   "ledger/js/dialogs2.js:591"
+   "ledger/js/dialogs2.js:617"
   ]
  },
  "&Style...": {
@@ -3573,7 +3588,7 @@
  },
  "&Summary below data": {
   "where": [
-   "ledger/js/dialogs2.js:176"
+   "ledger/js/dialogs2.js:202"
   ]
  },
  "&Suppress line numbers": {
@@ -3602,7 +3617,7 @@
  "&Tab": {
   "where": [
    "ledger/js/csv.js:336",
-   "ledger/js/dialogs2.js:246"
+   "ledger/js/dialogs2.js:272"
   ]
  },
  "&Tab Color...": {
@@ -3660,7 +3675,7 @@
  "&Text": {
   "where": [
    "ledger/js/csv.js:349",
-   "ledger/js/dialogs2.js:249"
+   "ledger/js/dialogs2.js:275"
   ]
  },
  "&Text Wrapping": {
@@ -3718,7 +3733,7 @@
  },
  "&Time:": {
   "where": [
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Timing...": {
@@ -3736,8 +3751,8 @@
   "where": [
    "common/dialogs.js:403",
    "lectern/js/app.js:1742",
-   "ledger/js/dialogs2.js:120",
-   "ledger/js/dialogs2.js:124"
+   "ledger/js/dialogs2.js:146",
+   "ledger/js/dialogs2.js:150"
   ]
  },
  "&To book:": {
@@ -3766,7 +3781,7 @@
  },
  "&Top row": {
   "where": [
-   "ledger/js/dialogs2.js:789",
+   "ledger/js/dialogs2.js:815",
    "ledger/js/dialogs3.js:202"
   ]
  },
@@ -3836,7 +3851,7 @@
  "&Underline:": {
   "where": [
    "ledger/js/dialogs.js:198",
-   "ledger/js/dialogs2.js:476"
+   "ledger/js/dialogs2.js:502"
   ]
  },
  "&Undo": {
@@ -3925,7 +3940,7 @@
  },
  "&Use function:": {
   "where": [
-   "ledger/js/dialogs2.js:174"
+   "ledger/js/dialogs2.js:200"
   ]
  },
  "&Use hyperlinks instead of page numbers (Web)": {
@@ -3951,7 +3966,7 @@
  "&Value:": {
   "where": [
    "common/dialogs.js:458",
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "&Values": {
@@ -4066,7 +4081,7 @@
  },
  "&Width/Height": {
   "where": [
-   "ledger/js/dialogs2.js:521"
+   "ledger/js/dialogs2.js:547"
   ]
  },
  "&Width:": {
@@ -4281,7 +4296,7 @@
    "common/dialogs.js:432",
    "lectern/js/dialogs.js:1264",
    "lectern/js/slideshow.js:956",
-   "ledger/js/dialogs2.js:64"
+   "ledger/js/dialogs2.js:88"
   ]
  },
  "(normal text)": {
@@ -4306,8 +4321,8 @@
  },
  "(unchanged)": {
   "where": [
-   "ledger/js/dialogs2.js:472",
-   "ledger/js/dialogs2.js:473"
+   "ledger/js/dialogs2.js:498",
+   "ledger/js/dialogs2.js:499"
   ]
  },
  "*&Bold* and _italic_ with real formatting": {
@@ -4533,12 +4548,12 @@
  },
  "3D Effects 1": {
   "where": [
-   "ledger/js/dialogs2.js:502"
+   "ledger/js/dialogs2.js:528"
   ]
  },
  "3D Effects 2": {
   "where": [
-   "ledger/js/dialogs2.js:503"
+   "ledger/js/dialogs2.js:529"
   ]
  },
  "4 Spokes": {
@@ -4943,7 +4958,7 @@
  },
  "A list cannot overlap another list.": {
   "where": [
-   "ledger/js/dialogs2.js:360"
+   "ledger/js/dialogs2.js:386"
   ]
  },
  "A list override has too many levels": {
@@ -5263,7 +5278,7 @@
  "AaBbCcYyZz": {
   "where": [
    "ledger/js/dialogs.js:187",
-   "ledger/js/dialogs2.js:427"
+   "ledger/js/dialogs2.js:453"
   ]
  },
  "AaBbYyZz": {
@@ -5365,22 +5380,22 @@
  },
  "Accounting 1": {
   "where": [
-   "ledger/js/dialogs2.js:492"
+   "ledger/js/dialogs2.js:518"
   ]
  },
  "Accounting 2": {
   "where": [
-   "ledger/js/dialogs2.js:493"
+   "ledger/js/dialogs2.js:519"
   ]
  },
  "Accounting 3": {
   "where": [
-   "ledger/js/dialogs2.js:494"
+   "ledger/js/dialogs2.js:520"
   ]
  },
  "Accounting 4": {
   "where": [
-   "ledger/js/dialogs2.js:495"
+   "ledger/js/dialogs2.js:521"
   ]
  },
  "Accounting formats line up the currency symbols and decimal points in a column.": {
@@ -5489,7 +5504,7 @@
  },
  "Action|filter": {
   "where": [
-   "ledger/js/dialogs2.js:297"
+   "ledger/js/dialogs2.js:323"
   ]
  },
  "Active s&heet(s)": {
@@ -5546,7 +5561,7 @@
  },
  "Add Scenario": {
   "where": [
-   "ledger/js/dialogs2.js:680"
+   "ledger/js/dialogs2.js:706"
   ]
  },
  "Add Shape": {
@@ -5599,7 +5614,7 @@
  },
  "Add subtotal to:": {
   "where": [
-   "ledger/js/dialogs2.js:175"
+   "ledger/js/dialogs2.js:201"
   ]
  },
  "Add text": {
@@ -5693,7 +5708,7 @@
  },
  "Advanced Filter": {
   "where": [
-   "ledger/js/dialogs2.js:297",
+   "ledger/js/dialogs2.js:323",
    "ledger/js/filter.js:395",
    "ledger/js/filter.js:401"
   ]
@@ -5835,7 +5850,7 @@
    "lectern/js/app.js:1344",
    "lectern/js/ribbon.js:118",
    "ledger/js/dialogs.js:282",
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "Alignment:": {
@@ -5901,7 +5916,7 @@
  },
  "All r&eferences:": {
   "where": [
-   "ledger/js/dialogs2.js:789"
+   "ledger/js/dialogs2.js:815"
   ]
  },
  "All stories (headers, notes, comments)": {
@@ -6248,7 +6263,7 @@
  },
  "Any value": {
   "where": [
-   "ledger/js/dialogs2.js:94"
+   "ledger/js/dialogs2.js:120"
   ]
  },
  "Appear": {
@@ -6358,7 +6373,7 @@
  },
  "Apply these changes to all other cells with the same settings": {
   "where": [
-   "ledger/js/dialogs2.js:117"
+   "ledger/js/dialogs2.js:143"
   ]
  },
  "Apply this color scheme": {
@@ -6625,7 +6640,7 @@
  },
  "Auto Outline": {
   "where": [
-   "ledger/js/app.js:1239"
+   "ledger/js/app.js:1238"
   ]
  },
  "Auto&Fill": {
@@ -6694,7 +6709,7 @@
  },
  "AutoFill": {
   "where": [
-   "ledger/js/ops.js:1522"
+   "ledger/js/ops.js:1546"
   ]
  },
  "AutoFill and series": {
@@ -6717,7 +6732,7 @@
  },
  "AutoFit": {
   "where": [
-   "ledger/js/app.js:1339",
+   "ledger/js/app.js:1338",
    "ledger/js/commands.js:177",
    "ledger/js/ops.js:592",
    "ledger/js/ops.js:631"
@@ -6747,8 +6762,8 @@
  },
  "AutoFormat": {
   "where": [
-   "ledger/js/dialogs2.js:523",
-   "ledger/js/dialogs2.js:525",
+   "ledger/js/dialogs2.js:549",
+   "ledger/js/dialogs2.js:551",
    "quire/js/dialogs3.js:189",
    "quire/js/dialogs3.js:193"
   ]
@@ -6894,9 +6909,9 @@
  },
  "Average": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779",
-   "ledger/js/dialogs2.js:820"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805",
+   "ledger/js/dialogs2.js:846"
   ]
  },
  "Average={0}": {
@@ -7004,7 +7019,7 @@
    "lectern/js/dialogs.js:539",
    "lectern/js/dialogs.js:546",
    "lectern/js/model.js:295",
-   "ledger/js/app.js:1396"
+   "ledger/js/app.js:1395"
   ]
  },
  "Background fill": {
@@ -7337,8 +7352,8 @@
   "where": [
    "lectern/js/dialogs.js:66",
    "ledger/js/dialogs.js:180",
-   "ledger/js/dialogs2.js:472",
-   "ledger/js/dialogs2.js:576"
+   "ledger/js/dialogs2.js:498",
+   "ledger/js/dialogs2.js:602"
   ]
  },
  "Bold, Italic, Underline": {
@@ -7410,8 +7425,8 @@
   "where": [
    "ledger/js/dialogs.js:244",
    "ledger/js/dialogs.js:282",
-   "ledger/js/dialogs2.js:481",
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:507",
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "Border &lines": {
@@ -7766,7 +7781,7 @@
  },
  "By &changing cell:": {
   "where": [
-   "ledger/js/dialogs2.js:632"
+   "ledger/js/dialogs2.js:658"
   ]
  },
  "By 1st Level Paragraphs": {
@@ -7863,7 +7878,7 @@
  },
  "C&opy to another location": {
   "where": [
-   "ledger/js/dialogs2.js:297"
+   "ledger/js/dialogs2.js:323"
   ]
  },
  "C&orner": {
@@ -8087,7 +8102,7 @@
  },
  "Cannot detect a table around the active cell.\n\nSelect the range you want to AutoFormat.": {
   "where": [
-   "ledger/js/dialogs2.js:509"
+   "ledger/js/dialogs2.js:535"
   ]
  },
  "Cannot justify cells that contain numbers or formulas.": {
@@ -8310,7 +8325,7 @@
  },
  "Cell Value Is": {
   "where": [
-   "ledger/js/dialogs2.js:420"
+   "ledger/js/dialogs2.js:446"
   ]
  },
  "Cell editor": {
@@ -8325,12 +8340,12 @@
  },
  "Cell must contain a formula.": {
   "where": [
-   "ledger/js/dialogs2.js:635"
+   "ledger/js/dialogs2.js:661"
   ]
  },
  "Cell must contain a value.": {
   "where": [
-   "ledger/js/dialogs2.js:636"
+   "ledger/js/dialogs2.js:662"
   ]
  },
  "Cell pronunciation text was not kept": {
@@ -8345,7 +8360,7 @@
  },
  "Cell shading color:": {
   "where": [
-   "ledger/js/dialogs2.js:478"
+   "ledger/js/dialogs2.js:504"
   ]
  },
  "Cells": {
@@ -8362,14 +8377,14 @@
   "where": [
    "ledger/js/dialogs.js:153",
    "ledger/js/dialogs.js:154",
-   "ledger/js/dialogs2.js:548",
+   "ledger/js/dialogs2.js:574",
    "quire/js/commands.js:369"
   ]
  },
  "Center Across Selection": {
   "where": [
    "ledger/js/dialogs.js:153",
-   "ledger/js/dialogs2.js:548"
+   "ledger/js/dialogs2.js:574"
   ]
  },
  "Center Tab": {
@@ -8514,12 +8529,12 @@
  },
  "Changing &cells:": {
   "where": [
-   "ledger/js/dialogs2.js:680"
+   "ledger/js/dialogs2.js:706"
   ]
  },
  "Changing cells: {0}\nComment: {1}": {
   "where": [
-   "ledger/js/dialogs2.js:672"
+   "ledger/js/dialogs2.js:698"
   ]
  },
  "Chapter One": {
@@ -8977,7 +8992,7 @@
  },
  "Cl&ose": {
   "where": [
-   "ledger/js/dialogs2.js:354"
+   "ledger/js/dialogs2.js:380"
   ]
  },
  "Classic": {
@@ -8988,17 +9003,17 @@
  },
  "Classic 1": {
   "where": [
-   "ledger/js/dialogs2.js:489"
+   "ledger/js/dialogs2.js:515"
   ]
  },
  "Classic 2": {
   "where": [
-   "ledger/js/dialogs2.js:490"
+   "ledger/js/dialogs2.js:516"
   ]
  },
  "Classic 3": {
   "where": [
-   "ledger/js/dialogs2.js:491"
+   "ledger/js/dialogs2.js:517"
   ]
  },
  "Classic menus and toolbars, or a ribbon: choose one under Themes.": {
@@ -9068,12 +9083,12 @@
  },
  "Clear Outline": {
   "where": [
-   "ledger/js/app.js:1248"
+   "ledger/js/app.js:1247"
   ]
  },
  "Clear Print Area": {
   "where": [
-   "ledger/js/app.js:1307"
+   "ledger/js/app.js:1306"
   ]
  },
  "Clear Recent Documents": {
@@ -9328,7 +9343,7 @@
  },
  "Co&mment:": {
   "where": [
-   "ledger/js/dialogs2.js:680",
+   "ledger/js/dialogs2.js:706",
    "ledger/js/dialogs3.js:183"
   ]
  },
@@ -9456,17 +9471,17 @@
  },
  "Colorful 1": {
   "where": [
-   "ledger/js/dialogs2.js:496"
+   "ledger/js/dialogs2.js:522"
   ]
  },
  "Colorful 2": {
   "where": [
-   "ledger/js/dialogs2.js:497"
+   "ledger/js/dialogs2.js:523"
   ]
  },
  "Colorful 3": {
   "where": [
-   "ledger/js/dialogs2.js:498"
+   "ledger/js/dialogs2.js:524"
   ]
  },
  "Colorful Range - Accent Colors {0} to {1}": {
@@ -9512,7 +9527,7 @@
  },
  "Column &breaks at characters:": {
   "where": [
-   "ledger/js/dialogs2.js:253"
+   "ledger/js/dialogs2.js:279"
   ]
  },
  "Column &widths": {
@@ -9544,7 +9559,7 @@
  "Column data format": {
   "where": [
    "ledger/js/csv.js:354",
-   "ledger/js/dialogs2.js:257"
+   "ledger/js/dialogs2.js:283"
   ]
  },
  "Column {0}": {
@@ -9628,7 +9643,7 @@
  },
  "Comma [0]": {
   "where": [
-   "ledger/js/dialogs2.js:554"
+   "ledger/js/dialogs2.js:580"
   ]
  },
  "Command": {
@@ -9830,14 +9845,14 @@
  },
  "Condition {0}": {
   "where": [
-   "ledger/js/dialogs2.js:429",
-   "ledger/js/dialogs2.js:445"
+   "ledger/js/dialogs2.js:455",
+   "ledger/js/dialogs2.js:471"
   ]
  },
  "Conditional Formatting": {
   "where": [
-   "ledger/js/dialogs2.js:443",
-   "ledger/js/dialogs2.js:454",
+   "ledger/js/dialogs2.js:469",
+   "ledger/js/dialogs2.js:480",
    "ledger/js/ops.js:432",
    "ledger/js/ribbon.js:31"
   ]
@@ -9879,8 +9894,8 @@
  },
  "Consolidate": {
   "where": [
-   "ledger/js/dialogs2.js:789",
-   "ledger/js/dialogs2.js:810"
+   "ledger/js/dialogs2.js:815",
+   "ledger/js/dialogs2.js:836"
   ]
  },
  "Contemporary Letter": {
@@ -9988,7 +10003,7 @@
  },
  "Convert Text to Columns Wizard": {
   "where": [
-   "ledger/js/dialogs2.js:257"
+   "ledger/js/dialogs2.js:283"
   ]
  },
  "Convert Text to Table": {
@@ -10015,7 +10030,7 @@
  },
  "Convert to Range": {
   "where": [
-   "ledger/js/app.js:1186",
+   "ledger/js/app.js:1185",
    "ledger/js/ribbon.js:103"
   ]
  },
@@ -10203,7 +10218,7 @@
  },
  "Copy &to:": {
   "where": [
-   "ledger/js/dialogs2.js:298"
+   "ledger/js/dialogs2.js:324"
   ]
  },
  "Copy Formatting": {
@@ -10280,9 +10295,9 @@
  },
  "Count": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779",
-   "ledger/js/dialogs2.js:820"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805",
+   "ledger/js/dialogs2.js:846"
   ]
  },
  "Count &by:": {
@@ -10292,9 +10307,9 @@
  },
  "Count Nums": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779",
-   "ledger/js/dialogs2.js:820"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805",
+   "ledger/js/dialogs2.js:846"
   ]
  },
  "Count Nums={0}": {
@@ -10413,8 +10428,8 @@
  },
  "Create List": {
   "where": [
-   "ledger/js/dialogs2.js:364",
-   "ledger/js/dialogs2.js:378",
+   "ledger/js/dialogs2.js:390",
+   "ledger/js/dialogs2.js:404",
    "ledger/js/panes.js:136"
   ]
  },
@@ -10456,7 +10471,7 @@
  },
  "Created by {0} on {1}": {
   "where": [
-   "ledger/js/dialogs2.js:679"
+   "ledger/js/dialogs2.js:705"
   ]
  },
  "Created on": {
@@ -10510,8 +10525,8 @@
  },
  "Criteria": {
   "where": [
-   "ledger/js/dialogs2.js:350",
-   "ledger/js/dialogs2.js:351"
+   "ledger/js/dialogs2.js:376",
+   "ledger/js/dialogs2.js:377"
   ]
  },
  "Crop": {
@@ -10871,7 +10886,7 @@
  },
  "Currency [0]": {
   "where": [
-   "ledger/js/dialogs2.js:556"
+   "ledger/js/dialogs2.js:582"
   ]
  },
  "Currency formats are used for general monetary values. Use Accounting formats to align decimal points in a column.": {
@@ -10911,7 +10926,7 @@
  },
  "Current value:": {
   "where": [
-   "ledger/js/dialogs2.js:641"
+   "ledger/js/dialogs2.js:667"
   ]
  },
  "Currently, your recipients are selected from: {0} ({1} of {2})": {
@@ -10941,7 +10956,7 @@
    "common/dialogs.js:457",
    "common/ui.js:1329",
    "lectern/js/model.js:513",
-   "ledger/js/dialogs2.js:94"
+   "ledger/js/dialogs2.js:120"
   ]
  },
  "Custom &mark:": {
@@ -11095,7 +11110,7 @@
  },
  "D&estination:": {
   "where": [
-   "ledger/js/dialogs2.js:257"
+   "ledger/js/dialogs2.js:283"
   ]
  },
  "D&irection:": {
@@ -11283,8 +11298,8 @@
  },
  "Data Form": {
   "where": [
-   "ledger/js/dialogs2.js:335",
-   "ledger/js/dialogs2.js:336"
+   "ledger/js/dialogs2.js:361",
+   "ledger/js/dialogs2.js:362"
   ]
  },
  "Data Labels": {
@@ -11299,7 +11314,7 @@
  },
  "Data Validation": {
   "where": [
-   "ledger/js/dialogs2.js:135"
+   "ledger/js/dialogs2.js:161"
   ]
  },
  "Data may exist in the sheet(s) selected for deletion. To permanently delete the data, press Delete.": {
@@ -11309,7 +11324,7 @@
  },
  "Data preview:": {
   "where": [
-   "ledger/js/dialogs2.js:257"
+   "ledger/js/dialogs2.js:283"
   ]
  },
  "Data source: {0}. Click a column heading to sort; clear a check box to leave a recipient out.": {
@@ -11342,7 +11357,7 @@
    "common/dialogs.js:408",
    "ledger/js/commands.js:186",
    "ledger/js/dialogs.js:30",
-   "ledger/js/dialogs2.js:94"
+   "ledger/js/dialogs2.js:120"
   ]
  },
  "Date & Time": {
@@ -11357,12 +11372,12 @@
  },
  "Date (&YMD)": {
   "where": [
-   "ledger/js/dialogs2.js:249"
+   "ledger/js/dialogs2.js:275"
   ]
  },
  "Date (DM&Y)": {
   "where": [
-   "ledger/js/dialogs2.js:249"
+   "ledger/js/dialogs2.js:275"
   ]
  },
  "Date Field": {
@@ -11440,7 +11455,7 @@
  },
  "Decimal": {
   "where": [
-   "ledger/js/dialogs2.js:94"
+   "ledger/js/dialogs2.js:120"
   ]
  },
  "Decimal Tab": {
@@ -11561,7 +11576,7 @@
  "Delete": {
   "where": [
    "lectern/js/ribbon.js:115",
-   "ledger/js/app.js:1384",
+   "ledger/js/app.js:1383",
    "ledger/js/dialogs.js:370",
    "ledger/js/ribbon.js:34"
   ]
@@ -11598,7 +11613,7 @@
  },
  "Delete Background": {
   "where": [
-   "ledger/js/app.js:1389"
+   "ledger/js/app.js:1388"
   ]
  },
  "Delete Bookmark": {
@@ -11640,7 +11655,7 @@
  },
  "Delete Conditional Format": {
   "where": [
-   "ledger/js/dialogs2.js:445"
+   "ledger/js/dialogs2.js:471"
   ]
  },
  "Delete Number Format": {
@@ -11955,7 +11970,7 @@
  },
  "Direction": {
   "where": [
-   "ledger/js/dialogs2.js:397"
+   "ledger/js/dialogs2.js:423"
   ]
  },
  "Direction:": {
@@ -11965,7 +11980,7 @@
  },
  "Disable": {
   "where": [
-   "ledger/js/dialogs2.js:125"
+   "ledger/js/dialogs2.js:151"
   ]
  },
  "Disappear": {
@@ -12011,7 +12026,7 @@
  },
  "Displayed record will be permanently deleted": {
   "where": [
-   "ledger/js/dialogs2.js:345"
+   "ledger/js/dialogs2.js:371"
   ]
  },
  "Dissolve": {
@@ -12103,7 +12118,7 @@
  "Distributed (Indent)": {
   "where": [
    "ledger/js/dialogs.js:153",
-   "ledger/js/dialogs2.js:548"
+   "ledger/js/dialogs2.js:574"
   ]
  },
  "Divide by Zero Error": {
@@ -12154,7 +12169,7 @@
  "Do not import column (s&kip)": {
   "where": [
    "ledger/js/csv.js:352",
-   "ledger/js/dialogs2.js:249"
+   "ledger/js/dialogs2.js:275"
   ]
  },
  "Do you want to change the default font to {0}, {1} pt?\nThis change will affect all new documents based on the NORMAL template.": {
@@ -12174,7 +12189,7 @@
  },
  "Do you want to convert the list to a normal range?": {
   "where": [
-   "ledger/js/app.js:1183"
+   "ledger/js/app.js:1182"
   ]
  },
  "Do you want to delete style {0}?": {
@@ -12189,7 +12204,7 @@
  },
  "Do you want to replace the contents of the destination cells?": {
   "where": [
-   "ledger/js/dialogs2.js:284",
+   "ledger/js/dialogs2.js:310",
    "ledger/js/grid.js:761"
   ]
  },
@@ -12343,7 +12358,7 @@
    "lectern/js/dialogs.js:396",
    "ledger/js/dialogs.js:184",
    "ledger/js/dialogs.js:213",
-   "ledger/js/dialogs2.js:473"
+   "ledger/js/dialogs2.js:499"
   ]
  },
  "Double / word underline": {
@@ -12611,7 +12626,7 @@
  },
  "Drop a workbook to open it, or pictures to insert them": {
   "where": [
-   "ledger/js/app.js:1487"
+   "ledger/js/app.js:1486"
   ]
  },
  "Drop to open": {
@@ -12825,7 +12840,7 @@
  },
  "Edit Scenario": {
   "where": [
-   "ledger/js/dialogs2.js:680"
+   "ledger/js/dialogs2.js:706"
   ]
  },
  "Edit Te&xt": {
@@ -13251,7 +13266,7 @@
  },
  "Enter values for each of the changing cells.": {
   "where": [
-   "ledger/js/dialogs2.js:687"
+   "ledger/js/dialogs2.js:713"
   ]
  },
  "Entering data": {
@@ -13368,7 +13383,7 @@
  },
  "Error Alert": {
   "where": [
-   "ledger/js/dialogs2.js:135"
+   "ledger/js/dialogs2.js:161"
   ]
  },
  "Error Checking": {
@@ -13772,7 +13787,7 @@
  },
  "F&ormula:": {
   "where": [
-   "ledger/js/dialogs2.js:109"
+   "ledger/js/dialogs2.js:135"
   ]
  },
  "F&rom:": {
@@ -14172,12 +14187,12 @@
  },
  "Find &Next": {
   "where": [
-   "ledger/js/dialogs2.js:348"
+   "ledger/js/dialogs2.js:374"
   ]
  },
  "Find &Prev": {
   "where": [
-   "ledger/js/dialogs2.js:347"
+   "ledger/js/dialogs2.js:373"
   ]
  },
  "Find &whole words only": {
@@ -14396,7 +14411,7 @@
  },
  "Fixed &width - Fields are aligned in columns with spaces between each field.": {
   "where": [
-   "ledger/js/dialogs2.js:252"
+   "ledger/js/dialogs2.js:278"
   ]
  },
  "Flag": {
@@ -14616,7 +14631,7 @@
  },
  "Followed Hyperlink": {
   "where": [
-   "ledger/js/dialogs2.js:559"
+   "ledger/js/dialogs2.js:585"
   ]
  },
  "Font": {
@@ -14645,7 +14660,7 @@
    "lectern/js/app.js:184",
    "lectern/js/app.js:1329",
    "ledger/js/app.js:594",
-   "ledger/js/app.js:1338"
+   "ledger/js/app.js:1337"
   ]
  },
  "Font color": {
@@ -14700,7 +14715,7 @@
  "Font st&yle:": {
   "where": [
    "ledger/js/dialogs.js:197",
-   "ledger/js/dialogs2.js:476",
+   "ledger/js/dialogs2.js:502",
    "quire/js/dialogs.js:150"
   ]
  },
@@ -14806,7 +14821,7 @@
  },
  "Form": {
   "where": [
-   "ledger/js/dialogs2.js:350"
+   "ledger/js/dialogs2.js:376"
   ]
  },
  "Form control": {
@@ -14874,7 +14889,7 @@
  },
  "Format Cells - {0}": {
   "where": [
-   "ledger/js/dialogs2.js:598"
+   "ledger/js/dialogs2.js:624"
   ]
  },
  "Format Chart Area": {
@@ -15115,7 +15130,7 @@
  },
  "Formula Is": {
   "where": [
-   "ledger/js/dialogs2.js:420"
+   "ledger/js/dialogs2.js:446"
   ]
  },
  "Formula auditing": {
@@ -15220,7 +15235,7 @@
  },
  "Freeze Panes": {
   "where": [
-   "ledger/js/app.js:1273",
+   "ledger/js/app.js:1272",
    "ledger/js/ops.js:479",
    "ledger/js/ribbon.js:79"
   ]
@@ -15441,7 +15456,7 @@
  },
  "General, Bottom Aligned": {
   "where": [
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "General, Currency, Percent, Scientific, Date, Time, Number formats": {
@@ -15570,23 +15585,23 @@
  },
  "Goal Seek": {
   "where": [
-   "ledger/js/dialogs2.js:632",
-   "ledger/js/dialogs2.js:640"
+   "ledger/js/dialogs2.js:658",
+   "ledger/js/dialogs2.js:666"
   ]
  },
  "Goal Seek Status": {
   "where": [
-   "ledger/js/dialogs2.js:641"
+   "ledger/js/dialogs2.js:667"
   ]
  },
  "Goal Seeking with Cell {0} found a solution.": {
   "where": [
-   "ledger/js/dialogs2.js:641"
+   "ledger/js/dialogs2.js:667"
   ]
  },
  "Goal Seeking with Cell {0} may not have found a solution.": {
   "where": [
-   "ledger/js/dialogs2.js:641"
+   "ledger/js/dialogs2.js:667"
   ]
  },
  "Gold": {
@@ -15750,7 +15765,7 @@
  "Group": {
   "where": [
    "lectern/js/app.js:1158",
-   "ledger/js/app.js:1210",
+   "ledger/js/app.js:1209",
    "ledger/js/dialogs.js:378",
    "ledger/js/ribbon.js:68"
   ]
@@ -15921,7 +15936,7 @@
  },
  "Header &row": {
   "where": [
-   "ledger/js/dialogs2.js:67",
+   "ledger/js/dialogs2.js:91",
    "quire/js/dialogs2.js:746"
   ]
  },
@@ -16095,7 +16110,7 @@
  },
  "Hide Detail": {
   "where": [
-   "ledger/js/app.js:1230"
+   "ledger/js/app.js:1229"
   ]
  },
  "Hide Sheet": {
@@ -16316,7 +16331,7 @@
  },
  "IME Mode": {
   "where": [
-   "ledger/js/dialogs2.js:135"
+   "ledger/js/dialogs2.js:161"
   ]
  },
  "Ideas that narrow down through layers to one result at the bottom.": {
@@ -16336,7 +16351,7 @@
  },
  "Ignore &blank": {
   "where": [
-   "ledger/js/dialogs2.js:100"
+   "ledger/js/dialogs2.js:126"
   ]
  },
  "Ignore Error": {
@@ -16620,7 +16635,7 @@
  },
  "Information": {
   "where": [
-   "ledger/js/dialogs2.js:123",
+   "ledger/js/dialogs2.js:149",
    "ledger/js/fninfo.js:536"
   ]
  },
@@ -16641,12 +16656,12 @@
  },
  "Input Message": {
   "where": [
-   "ledger/js/dialogs2.js:135"
+   "ledger/js/dialogs2.js:161"
   ]
  },
  "Input cell reference is not valid.": {
   "where": [
-   "ledger/js/dialogs2.js:749"
+   "ledger/js/dialogs2.js:775"
   ]
  },
  "Insert": {
@@ -16897,7 +16912,7 @@
  },
  "Insert Page Break": {
   "where": [
-   "ledger/js/app.js:1319"
+   "ledger/js/app.js:1318"
   ]
  },
  "Insert Page Number": {
@@ -16911,7 +16926,7 @@
    "lectern/js/app.js:1432",
    "lectern/js/commands.js:85",
    "lectern/js/render.js:606",
-   "ledger/js/app.js:1379"
+   "ledger/js/app.js:1378"
   ]
  },
  "Insert Row": {
@@ -17390,7 +17405,7 @@
  },
  "Invalid value.": {
   "where": [
-   "ledger/js/dialogs2.js:637"
+   "ledger/js/dialogs2.js:663"
   ]
  },
  "Invalid {} expression.": {
@@ -17508,7 +17523,7 @@
    "ledger/js/app.js:988",
    "ledger/js/dialogs.js:153",
    "ledger/js/dialogs.js:154",
-   "ledger/js/dialogs2.js:548"
+   "ledger/js/dialogs2.js:574"
   ]
  },
  "Keep lines together": {
@@ -17782,7 +17797,7 @@
    "lectern/js/diagram.js:560",
    "lectern/js/ribbon.js:21",
    "lectern/js/ribbon.js:113",
-   "ledger/js/dialogs2.js:832"
+   "ledger/js/dialogs2.js:858"
   ]
  },
  "Layout:": {
@@ -17874,7 +17889,7 @@
  },
  "Ledger builds the report as a formatted summary of values; rebuild it after the source data changes.": {
   "where": [
-   "ledger/js/dialogs2.js:834"
+   "ledger/js/dialogs2.js:860"
   ]
  },
  "Ledger cannot calculate a formula. Cell references in the formula refer to the formula's result, creating a circular reference.\n\nTo fix it, remove or change the reference, or turn on iterative calculation (Tools ▸ Options ▸ Calculation).": {
@@ -17884,12 +17899,12 @@
  },
  "Ledger cannot determine which row in your list or selection contains column labels, which are required for this command.": {
   "where": [
-   "ledger/js/dialogs2.js:162"
+   "ledger/js/dialogs2.js:188"
   ]
  },
  "Ledger cannot find any dependent cells.": {
   "where": [
-   "ledger/js/app.js:1424"
+   "ledger/js/app.js:1423"
   ]
  },
  "Ledger cannot find the data you're searching for.": {
@@ -17899,7 +17914,7 @@
  },
  "Ledger cannot read this picture.": {
   "where": [
-   "ledger/js/app.js:1370"
+   "ledger/js/app.js:1369"
   ]
  },
  "Ledger did not find anything to print.": {
@@ -17954,7 +17969,7 @@
  "Left (Indent)": {
   "where": [
    "ledger/js/dialogs.js:153",
-   "ledger/js/dialogs2.js:548"
+   "ledger/js/dialogs2.js:574"
   ]
  },
  "Left Arrow": {
@@ -18478,23 +18493,23 @@
   "where": [
    "common/smartart.js:465",
    "ledger/js/app.js:619",
-   "ledger/js/dialogs2.js:94",
+   "ledger/js/dialogs2.js:120",
    "quire/js/dialogs.js:894"
   ]
  },
  "List 1": {
   "where": [
-   "ledger/js/dialogs2.js:499"
+   "ledger/js/dialogs2.js:525"
   ]
  },
  "List 2": {
   "where": [
-   "ledger/js/dialogs2.js:500"
+   "ledger/js/dialogs2.js:526"
   ]
  },
  "List 3": {
   "where": [
-   "ledger/js/dialogs2.js:501"
+   "ledger/js/dialogs2.js:527"
   ]
  },
  "List Bullet": {
@@ -18586,7 +18601,7 @@
  },
  "Locked": {
   "where": [
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "Locking cells or hiding formulas has no effect unless the worksheet is protected. To protect the worksheet, choose Protection from the Tools menu, and then choose Protect Sheet. A password is optional.": {
@@ -18761,7 +18776,7 @@
  },
  "Ma&ximum:": {
   "where": [
-   "ledger/js/dialogs2.js:111"
+   "ledger/js/dialogs2.js:137"
   ]
  },
  "Macro document events could not be read": {
@@ -19059,9 +19074,9 @@
  },
  "Max": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779",
-   "ledger/js/dialogs2.js:820"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805",
+   "ledger/js/dialogs2.js:846"
   ]
  },
  "Max={0}": {
@@ -19249,9 +19264,9 @@
  },
  "Min": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779",
-   "ledger/js/dialogs2.js:820"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805",
+   "ledger/js/dialogs2.js:846"
   ]
  },
  "Min={0}": {
@@ -19323,7 +19338,7 @@
  },
  "Modify Style": {
   "where": [
-   "ledger/js/dialogs2.js:603",
+   "ledger/js/dialogs2.js:629",
    "quire/js/dialogs.js:934",
    "quire/js/dialogs.js:942"
   ]
@@ -19597,7 +19612,7 @@
  },
  "My data range has": {
   "where": [
-   "ledger/js/dialogs2.js:67"
+   "ledger/js/dialogs2.js:91"
   ]
  },
  "My list has": {
@@ -19689,7 +19704,7 @@
  },
  "Ne&w": {
   "where": [
-   "ledger/js/dialogs2.js:344"
+   "ledger/js/dialogs2.js:370"
   ]
  },
  "Negative numbers:": {
@@ -19782,7 +19797,7 @@
  },
  "New Record": {
   "where": [
-   "ledger/js/dialogs2.js:327"
+   "ledger/js/dialogs2.js:353"
   ]
  },
  "New Slide": {
@@ -19997,7 +20012,7 @@
  },
  "No Borders": {
   "where": [
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "No Color": {
@@ -20010,7 +20025,7 @@
  },
  "No Control": {
   "where": [
-   "ledger/js/dialogs2.js:125"
+   "ledger/js/dialogs2.js:151"
   ]
  },
  "No Fill": {
@@ -20023,7 +20038,7 @@
  },
  "No Format Set": {
   "where": [
-   "ledger/js/dialogs2.js:427"
+   "ledger/js/dialogs2.js:453"
   ]
  },
  "No HDMI screen: connect one to present there.": {
@@ -20041,12 +20056,12 @@
  },
  "No Scenarios defined. Choose Add to add scenarios.": {
   "where": [
-   "ledger/js/dialogs2.js:672"
+   "ledger/js/dialogs2.js:698"
   ]
  },
  "No Shading": {
   "where": [
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "No Shadow": {
@@ -20108,7 +20123,7 @@
  },
  "No header ro&w": {
   "where": [
-   "ledger/js/dialogs2.js:67",
+   "ledger/js/dialogs2.js:91",
    "quire/js/dialogs2.js:746"
   ]
  },
@@ -20125,7 +20140,7 @@
  },
  "No invalid data on this sheet.": {
   "where": [
-   "ledger/js/app.js:1447"
+   "ledger/js/app.js:1446"
   ]
  },
  "No limit": {
@@ -20135,7 +20150,7 @@
  },
  "No list was found. Select a cell within your list.": {
   "where": [
-   "ledger/js/dialogs2.js:316"
+   "ledger/js/dialogs2.js:342"
   ]
  },
  "No list was found. Select a single cell within your list, and then click the command again.": {
@@ -20239,7 +20254,7 @@
  "Normal": {
   "where": [
    "lectern/js/ribbon.js:66",
-   "ledger/js/dialogs2.js:71",
+   "ledger/js/dialogs2.js:95",
    "ledger/js/ribbon.js:76",
    "quire/js/commands.js:385"
   ]
@@ -20437,7 +20452,7 @@
    "common/dialogs.js:408",
    "ledger/js/commands.js:188",
    "ledger/js/dialogs.js:30",
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "Number &format:": {
@@ -20655,7 +20670,7 @@
  },
  "Off (English mode)": {
   "where": [
-   "ledger/js/dialogs2.js:125"
+   "ledger/js/dialogs2.js:151"
   ]
  },
  "Office Clip&board...": {
@@ -20692,7 +20707,7 @@
  },
  "On": {
   "where": [
-   "ledger/js/dialogs2.js:125"
+   "ledger/js/dialogs2.js:151"
   ]
  },
  "On Click": {
@@ -20937,7 +20952,7 @@
   "where": [
    "lectern/js/dialogs.js:561",
    "ledger/js/dialogs.js:175",
-   "ledger/js/dialogs2.js:73",
+   "ledger/js/dialogs2.js:97",
    "ledger/js/dialogs3.js:386"
   ]
  },
@@ -20954,7 +20969,7 @@
  "Original data type": {
   "where": [
    "ledger/js/csv.js:312",
-   "ledger/js/dialogs2.js:252"
+   "ledger/js/dialogs2.js:278"
   ]
  },
  "Original format": {
@@ -21048,7 +21063,7 @@
  },
  "Outline Settings": {
   "where": [
-   "ledger/js/dialogs2.js:398"
+   "ledger/js/dialogs2.js:424"
   ]
  },
  "Outline Tools": {
@@ -21733,7 +21748,7 @@
  },
  "Paste as Hyperlink": {
   "where": [
-   "ledger/js/app.js:1404",
+   "ledger/js/app.js:1403",
    "quire/js/commands.js:262"
   ]
  },
@@ -21783,8 +21798,8 @@
  "Patterns": {
   "where": [
    "ledger/js/dialogs.js:282",
-   "ledger/js/dialogs2.js:481",
-   "ledger/js/dialogs2.js:577",
+   "ledger/js/dialogs2.js:507",
+   "ledger/js/dialogs2.js:603",
    "quire/js/dialogs.js:376"
   ]
  },
@@ -22040,13 +22055,13 @@
  },
  "PivotTable": {
   "where": [
-   "ledger/js/dialogs2.js:865",
+   "ledger/js/dialogs2.js:891",
    "ledger/js/ribbon.js:44"
   ]
  },
  "PivotTable and PivotChart Wizard": {
   "where": [
-   "ledger/js/dialogs2.js:830"
+   "ledger/js/dialogs2.js:856"
   ]
  },
  "PivotTables were replaced with their saved cells": {
@@ -22367,7 +22382,7 @@
  },
  "Preview of format to use when condition is true:": {
   "where": [
-   "ledger/js/dialogs2.js:430"
+   "ledger/js/dialogs2.js:456"
   ]
  },
  "Preview of selected data:": {
@@ -22587,8 +22602,8 @@
  },
  "Product": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805"
   ]
  },
  "Professional Memo": {
@@ -22718,7 +22733,7 @@
  "Protection": {
   "where": [
    "ledger/js/dialogs.js:282",
-   "ledger/js/dialogs2.js:577",
+   "ledger/js/dialogs2.js:603",
    "ledger/js/panes.js:100"
   ]
  },
@@ -23208,7 +23223,7 @@
  },
  "Recovered the unsaved changes. Save the workbook to keep them.": {
   "where": [
-   "ledger/js/app.js:1576"
+   "ledger/js/app.js:1575"
   ]
  },
  "Rectangle": {
@@ -23288,7 +23303,7 @@
    "ledger/js/app.js:796",
    "ledger/js/app.js:925",
    "ledger/js/dialogs.js:538",
-   "ledger/js/dialogs2.js:367"
+   "ledger/js/dialogs2.js:393"
   ]
  },
  "Reference line:": {
@@ -23336,7 +23351,7 @@
   "where": [
    "lectern/js/dialogs.js:66",
    "ledger/js/dialogs.js:180",
-   "ledger/js/dialogs2.js:472",
+   "ledger/js/dialogs2.js:498",
    "ledger/js/dialogs3.js:442"
   ]
  },
@@ -23462,12 +23477,12 @@
  },
  "Remove Page Break": {
   "where": [
-   "ledger/js/app.js:1319"
+   "ledger/js/app.js:1318"
   ]
  },
  "Remove Subtotals": {
   "where": [
-   "ledger/js/dialogs2.js:166"
+   "ledger/js/dialogs2.js:192"
   ]
  },
  "Remove all files from the Recent Files list? The files on your computer are not touched.": {
@@ -23573,7 +23588,7 @@
  },
  "Replace &current subtotals": {
   "where": [
-   "ledger/js/dialogs2.js:176"
+   "ledger/js/dialogs2.js:202"
   ]
  },
  "Replace &text as you type": {
@@ -23692,7 +23707,7 @@
  },
  "Reset Page Breaks": {
   "where": [
-   "ledger/js/app.js:1323"
+   "ledger/js/app.js:1322"
   ]
  },
  "Reset Paragraph": {
@@ -25500,7 +25515,7 @@
  "Right (Indent)": {
   "where": [
    "ledger/js/dialogs.js:153",
-   "ledger/js/dialogs2.js:548"
+   "ledger/js/dialogs2.js:574"
   ]
  },
  "Right Arrow": {
@@ -25781,7 +25796,7 @@
  },
  "Row {0}": {
   "where": [
-   "ledger/js/dialogs2.js:62"
+   "ledger/js/dialogs2.js:86"
   ]
  },
  "Row {0}:": {
@@ -25837,7 +25852,7 @@
  },
  "S&et cell:": {
   "where": [
-   "ledger/js/dialogs2.js:632"
+   "ledger/js/dialogs2.js:658"
   ]
  },
  "S&ettings...": {
@@ -25877,7 +25892,7 @@
  },
  "S&ummary...": {
   "where": [
-   "ledger/js/dialogs2.js:737"
+   "ledger/js/dialogs2.js:763"
   ]
  },
  "S&ymbol...": {
@@ -26080,7 +26095,7 @@
  },
  "Sc&enarios:": {
   "where": [
-   "ledger/js/dialogs2.js:736"
+   "ledger/js/dialogs2.js:762"
   ]
  },
  "Sca&le:": {
@@ -26116,28 +26131,28 @@
  },
  "Scenario": {
   "where": [
-   "ledger/js/dialogs2.js:692",
-   "ledger/js/dialogs2.js:737"
+   "ledger/js/dialogs2.js:718",
+   "ledger/js/dialogs2.js:763"
   ]
  },
  "Scenario &name:": {
   "where": [
-   "ledger/js/dialogs2.js:680"
+   "ledger/js/dialogs2.js:706"
   ]
  },
  "Scenario Manager": {
   "where": [
-   "ledger/js/dialogs2.js:736"
+   "ledger/js/dialogs2.js:762"
   ]
  },
  "Scenario Summary": {
   "where": [
-   "ledger/js/dialogs2.js:702"
+   "ledger/js/dialogs2.js:728"
   ]
  },
  "Scenario Values": {
   "where": [
-   "ledger/js/dialogs2.js:687"
+   "ledger/js/dialogs2.js:713"
   ]
  },
  "Scientific": {
@@ -26185,7 +26200,7 @@
  "Se&micolon": {
   "where": [
    "ledger/js/csv.js:336",
-   "ledger/js/dialogs2.js:246"
+   "ledger/js/dialogs2.js:272"
   ]
  },
  "Sea Green": {
@@ -26462,7 +26477,7 @@
  },
  "Select a cell in the list before sorting.": {
   "where": [
-   "ledger/js/dialogs2.js:55"
+   "ledger/js/dialogs2.js:79"
   ]
  },
  "Select a diagram type:": {
@@ -26533,7 +26548,7 @@
  },
  "Select condition(s) to delete:": {
   "where": [
-   "ledger/js/dialogs2.js:445"
+   "ledger/js/dialogs2.js:471"
   ]
  },
  "Select destination and press ENTER or choose Paste": {
@@ -26616,7 +26631,7 @@
  },
  "Select the table range: the formula and input values must be included.": {
   "where": [
-   "ledger/js/dialogs2.js:744"
+   "ledger/js/dialogs2.js:770"
   ]
  },
  "Select the text to apply the formatting to.": {
@@ -26725,7 +26740,7 @@
  "Series": {
   "where": [
    "ledger/js/dialogs.js:608",
-   "ledger/js/ops.js:1560"
+   "ledger/js/ops.js:1584"
   ]
  },
  "Series in": {
@@ -26751,7 +26766,7 @@
  },
  "Set Print Area": {
   "where": [
-   "ledger/js/app.js:1307"
+   "ledger/js/app.js:1306"
   ]
  },
  "Set Tab": {
@@ -26788,8 +26803,8 @@
  "Settings": {
   "where": [
    "lectern/js/dialogs.js:1269",
-   "ledger/js/dialogs2.js:135",
-   "ledger/js/dialogs2.js:397",
+   "ledger/js/dialogs2.js:161",
+   "ledger/js/dialogs2.js:423",
    "index.html:264"
   ]
  },
@@ -26800,7 +26815,7 @@
  },
  "Shaded": {
   "where": [
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "Shading": {
@@ -27091,7 +27106,7 @@
  },
  "Show Detail": {
   "where": [
-   "ledger/js/app.js:1230"
+   "ledger/js/app.js:1229"
   ]
  },
  "Show First Line Only": {
@@ -27131,7 +27146,7 @@
  },
  "Show Scenario": {
   "where": [
-   "ledger/js/dialogs2.js:674"
+   "ledger/js/dialogs2.js:700"
   ]
  },
  "Show Screen&Tips on toolbars": {
@@ -27313,7 +27328,7 @@
  },
  "Simple": {
   "where": [
-   "ledger/js/dialogs2.js:488",
+   "ledger/js/dialogs2.js:514",
    "quire/js/dialogs2.js:278"
   ]
  },
@@ -27341,7 +27356,7 @@
   "where": [
    "lectern/js/dialogs.js:396",
    "ledger/js/dialogs.js:184",
-   "ledger/js/dialogs2.js:473",
+   "ledger/js/dialogs2.js:499",
    "quire/js/dialogs.js:89"
   ]
  },
@@ -27432,7 +27447,7 @@
  },
  "Skip": {
   "where": [
-   "ledger/js/dialogs2.js:240"
+   "ledger/js/dialogs2.js:266"
   ]
  },
  "Skip &blanks": {
@@ -28103,7 +28118,7 @@
  "Sort": {
   "where": [
    "ledger/js/dialogs.js:878",
-   "ledger/js/dialogs2.js:76",
+   "ledger/js/dialogs2.js:100",
    "ledger/js/ops.js:1316",
    "ledger/js/ribbon.js:65"
   ]
@@ -28116,12 +28131,12 @@
  },
  "Sort &left to right": {
   "where": [
-   "ledger/js/dialogs2.js:73"
+   "ledger/js/dialogs2.js:97"
   ]
  },
  "Sort &top to bottom": {
   "where": [
-   "ledger/js/dialogs2.js:73"
+   "ledger/js/dialogs2.js:97"
   ]
  },
  "Sort Ascending": {
@@ -28138,7 +28153,7 @@
  },
  "Sort Options": {
   "where": [
-   "ledger/js/dialogs2.js:72"
+   "ledger/js/dialogs2.js:96"
   ]
  },
  "Sort Text": {
@@ -28147,9 +28162,14 @@
    "quire/js/tables.js:872"
   ]
  },
+ "Sort Warning": {
+  "where": [
+   "ledger/js/dialogs2.js:69"
+  ]
+ },
  "Sort by": {
   "where": [
-   "ledger/js/dialogs2.js:65"
+   "ledger/js/dialogs2.js:89"
   ]
  },
  "Sort by:": {
@@ -28160,6 +28180,11 @@
  "Sorting and filtering": {
   "where": [
    "ledger/js/panes.js:92"
+  ]
+ },
+ "Sorting only this column can put values in the wrong rows.": {
+  "where": [
+   "ledger/js/dialogs2.js:68"
   ]
  },
  "Sorts a range or array based on the values in a corresponding range or array.": {
@@ -28510,7 +28535,7 @@
  },
  "St&yle:": {
   "where": [
-   "ledger/js/dialogs2.js:124",
+   "ledger/js/dialogs2.js:150",
    "quire/js/dialogs.js:343",
    "quire/js/dialogs.js:376"
   ]
@@ -28729,14 +28754,14 @@
  },
  "StdDev": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805"
   ]
  },
  "StdDevp": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805"
   ]
  },
  "Stealth": {
@@ -28786,7 +28811,7 @@
  },
  "Stop": {
   "where": [
-   "ledger/js/dialogs2.js:123"
+   "ledger/js/dialogs2.js:149"
   ]
  },
  "Stop Protection": {
@@ -28811,7 +28836,7 @@
   "where": [
    "ledger/js/commands.js:159",
    "ledger/js/dialogs.js:200",
-   "ledger/js/dialogs2.js:476",
+   "ledger/js/dialogs2.js:502",
    "quire/js/dialogs.js:110"
   ]
  },
@@ -28856,10 +28881,10 @@
  },
  "Style": {
   "where": [
-   "ledger/js/dialogs2.js:589",
-   "ledger/js/dialogs2.js:591",
-   "ledger/js/dialogs2.js:594",
-   "ledger/js/dialogs2.js:624"
+   "ledger/js/dialogs2.js:615",
+   "ledger/js/dialogs2.js:617",
+   "ledger/js/dialogs2.js:620",
+   "ledger/js/dialogs2.js:650"
   ]
  },
  "Style &based on:": {
@@ -28879,7 +28904,7 @@
  },
  "Style includes": {
   "where": [
-   "ledger/js/dialogs2.js:591"
+   "ledger/js/dialogs2.js:617"
   ]
  },
  "Style:": {
@@ -28977,13 +29002,13 @@
  },
  "Subtotal": {
   "where": [
-   "ledger/js/dialogs2.js:172",
+   "ledger/js/dialogs2.js:198",
    "ledger/js/ribbon.js:68"
   ]
  },
  "Subtotals": {
   "where": [
-   "ledger/js/dialogs2.js:180"
+   "ledger/js/dialogs2.js:206"
   ]
  },
  "Suggestio&ns:": {
@@ -28993,9 +29018,9 @@
  },
  "Sum": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779",
-   "ledger/js/dialogs2.js:820"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805",
+   "ledger/js/dialogs2.js:846"
   ]
  },
  "Sum={0}": {
@@ -29010,7 +29035,7 @@
  },
  "Summarize by:": {
   "where": [
-   "ledger/js/dialogs2.js:832"
+   "ledger/js/dialogs2.js:858"
   ]
  },
  "Summary": {
@@ -29026,12 +29051,12 @@
  },
  "Summary columns to ri&ght of detail": {
   "where": [
-   "ledger/js/dialogs2.js:397"
+   "ledger/js/dialogs2.js:423"
   ]
  },
  "Summary rows &below detail": {
   "where": [
-   "ledger/js/dialogs2.js:397"
+   "ledger/js/dialogs2.js:423"
   ]
  },
  "Sums the differences between the squares of two corresponding ranges or arrays.": {
@@ -29433,7 +29458,7 @@
  },
  "Target value:": {
   "where": [
-   "ledger/js/dialogs2.js:641"
+   "ledger/js/dialogs2.js:667"
   ]
  },
  "Tas&k Pane": {
@@ -29619,7 +29644,7 @@
  "Text &qualifier:": {
   "where": [
    "ledger/js/csv.js:338",
-   "ledger/js/dialogs2.js:257"
+   "ledger/js/dialogs2.js:283"
   ]
  },
  "Text &wrapping break": {
@@ -29779,7 +29804,7 @@
  },
  "Text length": {
   "where": [
-   "ledger/js/dialogs2.js:94"
+   "ledger/js/dialogs2.js:120"
   ]
  },
  "Text position": {
@@ -29794,13 +29819,13 @@
  },
  "Text to Columns": {
   "where": [
-   "ledger/js/dialogs2.js:266",
+   "ledger/js/dialogs2.js:292",
    "ledger/js/ribbon.js:66"
   ]
  },
  "Text to Columns can convert only one column at a time.": {
   "where": [
-   "ledger/js/dialogs2.js:224"
+   "ledger/js/dialogs2.js:250"
   ]
  },
  "Text with a missing outline reference could not be kept": {
@@ -29878,7 +29903,7 @@
  },
  "The Normal style cannot be deleted.": {
   "where": [
-   "ledger/js/dialogs2.js:594"
+   "ledger/js/dialogs2.js:620"
   ]
  },
  "The PDF could not be created: {0}": {
@@ -29896,7 +29921,7 @@
  },
  "The PivotTable field name is not valid. To create a PivotTable report, you must use data that is organized as a list with labeled columns.": {
   "where": [
-   "ledger/js/dialogs2.js:824"
+   "ledger/js/dialogs2.js:850"
   ]
  },
  "The PowerPoint Document stream is missing": {
@@ -29965,7 +29990,7 @@
  },
  "The active cell does not contain a formula that refers to a valid reference.": {
   "where": [
-   "ledger/js/app.js:1418"
+   "ledger/js/app.js:1417"
   ]
  },
  "The active cell does not contain a formula.": {
@@ -29975,7 +30000,7 @@
  },
  "The active cell does not contain an error value.": {
   "where": [
-   "ledger/js/app.js:1418"
+   "ledger/js/app.js:1417"
   ]
  },
  "The background fill could not be kept": {
@@ -30076,7 +30101,7 @@
  },
  "The criteria range is not valid.": {
   "where": [
-   "ledger/js/dialogs2.js:302"
+   "ledger/js/dialogs2.js:328"
   ]
  },
  "The current presentation document is missing": {
@@ -30259,7 +30284,7 @@
  },
  "The extract range is not valid.": {
   "where": [
-   "ledger/js/dialogs2.js:304"
+   "ledger/js/dialogs2.js:330"
   ]
  },
  "The file contains an invalid offset or length": {
@@ -30328,7 +30353,7 @@
  },
  "The formula contains an error.": {
   "where": [
-   "ledger/js/dialogs2.js:453"
+   "ledger/js/dialogs2.js:479"
   ]
  },
  "The formula contains unrecognized text.": {
@@ -30374,7 +30399,7 @@
  },
  "The list range is not valid.": {
   "where": [
-   "ledger/js/dialogs2.js:301"
+   "ledger/js/dialogs2.js:327"
   ]
  },
  "The macro digital signature was not kept": {
@@ -30425,7 +30450,7 @@
  },
  "The number must be between 1 and 409.": {
   "where": [
-   "ledger/js/app.js:1336"
+   "ledger/js/app.js:1335"
   ]
  },
  "The number of characters in the document": {
@@ -30778,7 +30803,7 @@
  },
  "The value you entered is not a valid number, date or time.": {
   "where": [
-   "ledger/js/dialogs2.js:133"
+   "ledger/js/dialogs2.js:159"
   ]
  },
  "The value you entered is not valid.\nA user has restricted values that can be entered into this cell.": {
@@ -30892,7 +30917,7 @@
  },
  "Then by": {
   "where": [
-   "ledger/js/dialogs2.js:65"
+   "ledger/js/dialogs2.js:89"
   ]
  },
  "There are no fields in the selection.": {
@@ -31544,7 +31569,7 @@
  },
  "This worksheet contains more than 255 invalid cells. Only 255 cells will be marked.": {
   "where": [
-   "ledger/js/app.js:1446"
+   "ledger/js/app.js:1445"
   ]
  },
  "This {0} is protected with a kind of password {1} cannot open.": {
@@ -31581,7 +31606,7 @@
   "where": [
    "ledger/js/commands.js:187",
    "ledger/js/dialogs.js:30",
-   "ledger/js/dialogs2.js:94",
+   "ledger/js/dialogs2.js:120",
    "ledger/js/dialogs3.js:444"
   ]
  },
@@ -31749,7 +31774,7 @@
  },
  "To &value:": {
   "where": [
-   "ledger/js/dialogs2.js:632"
+   "ledger/js/dialogs2.js:658"
   ]
  },
  "To Whom It May Concern:": {
@@ -32005,7 +32030,7 @@
  },
  "Total Row": {
   "where": [
-   "ledger/js/app.js:1165",
+   "ledger/js/app.js:1164",
    "ledger/js/ribbon.js:104"
   ]
  },
@@ -32123,7 +32148,7 @@
  "Treat consecutive delimiters as &one": {
   "where": [
    "ledger/js/csv.js:337",
-   "ledger/js/dialogs2.js:257"
+   "ledger/js/dialogs2.js:283"
   ]
  },
  "Trebuchet MS": {
@@ -32395,13 +32420,13 @@
  },
  "Unfreeze Panes": {
   "where": [
-   "ledger/js/app.js:1259"
+   "ledger/js/app.js:1258"
   ]
  },
  "Ungroup": {
   "where": [
    "lectern/js/app.js:1174",
-   "ledger/js/app.js:1210",
+   "ledger/js/app.js:1209",
    "ledger/js/dialogs.js:378",
    "ledger/js/ribbon.js:68"
   ]
@@ -32439,7 +32464,7 @@
  },
  "Unique &records only": {
   "where": [
-   "ledger/js/dialogs2.js:298"
+   "ledger/js/dialogs2.js:324"
   ]
  },
  "Unknown PowerPoint Current User header": {
@@ -32466,7 +32491,7 @@
  },
  "Unlocked": {
   "where": [
-   "ledger/js/dialogs2.js:577"
+   "ledger/js/dialogs2.js:603"
   ]
  },
  "Unmerge Cells": {
@@ -32727,7 +32752,7 @@
  },
  "Use labels in": {
   "where": [
-   "ledger/js/dialogs2.js:789"
+   "ledger/js/dialogs2.js:815"
   ]
  },
  "Use names and addresses from a file or a database.": {
@@ -32834,13 +32859,13 @@
  },
  "Validation": {
   "where": [
-   "ledger/js/dialogs2.js:136",
-   "ledger/js/dialogs2.js:147"
+   "ledger/js/dialogs2.js:162",
+   "ledger/js/dialogs2.js:173"
   ]
  },
  "Validation criteria": {
   "where": [
-   "ledger/js/dialogs2.js:116"
+   "ledger/js/dialogs2.js:142"
   ]
  },
  "Value": {
@@ -32871,8 +32896,8 @@
  },
  "Var": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805"
   ]
  },
  "Variants": {
@@ -32882,8 +32907,8 @@
  },
  "Varp": {
   "where": [
-   "ledger/js/dialogs2.js:158",
-   "ledger/js/dialogs2.js:779"
+   "ledger/js/dialogs2.js:184",
+   "ledger/js/dialogs2.js:805"
   ]
  },
  "Venn Diagram": {
@@ -33121,7 +33146,7 @@
  "Warning": {
   "where": [
    "common/clipart.js:31",
-   "ledger/js/dialogs2.js:123"
+   "ledger/js/dialogs2.js:149"
   ]
  },
  "Washout": {
@@ -33216,7 +33241,7 @@
  },
  "Welcome to Page Break Preview\n\nYou can adjust where the page breaks are by clicking and dragging them with your mouse.": {
   "where": [
-   "ledger/js/app.js:1280"
+   "ledger/js/app.js:1279"
   ]
  },
  "Welcome to Quire": {
@@ -33314,7 +33339,7 @@
  },
  "When cell is selected, show this input message:": {
   "where": [
-   "ledger/js/dialogs2.js:120"
+   "ledger/js/dialogs2.js:146"
   ]
  },
  "When selected": {
@@ -33324,17 +33349,17 @@
  },
  "When user enters invalid data, show this error alert:": {
   "where": [
-   "ledger/js/dialogs2.js:124"
+   "ledger/js/dialogs2.js:150"
   ]
  },
  "Where do you want to put the PivotTable report?": {
   "where": [
-   "ledger/js/dialogs2.js:833"
+   "ledger/js/dialogs2.js:859"
   ]
  },
  "Where is the data for your list?": {
   "where": [
-   "ledger/js/dialogs2.js:364"
+   "ledger/js/dialogs2.js:390"
   ]
  },
  "White": {
@@ -33380,7 +33405,7 @@
  },
  "Whole number": {
   "where": [
-   "ledger/js/dialogs2.js:94"
+   "ledger/js/dialogs2.js:120"
   ]
  },
  "Wi&dth:": {
@@ -33707,22 +33732,22 @@
  },
  "You must enter a value in both boxes for between conditions.": {
   "where": [
-   "ledger/js/dialogs2.js:451"
+   "ledger/js/dialogs2.js:477"
   ]
  },
  "You must enter a value in the Maximum box.": {
   "where": [
-   "ledger/js/dialogs2.js:143"
+   "ledger/js/dialogs2.js:169"
   ]
  },
  "You must enter a value in the Minimum box.": {
   "where": [
-   "ledger/js/dialogs2.js:142"
+   "ledger/js/dialogs2.js:168"
   ]
  },
  "You must enter a value in the Source box.": {
   "where": [
-   "ledger/js/dialogs2.js:142"
+   "ledger/js/dialogs2.js:168"
   ]
  },
  "Your Text Here": {
@@ -33932,7 +33957,7 @@
  },
  "and": {
   "where": [
-   "ledger/js/dialogs2.js:429"
+   "ledger/js/dialogs2.js:455"
   ]
  },
  "are the actual cells to sum. If omitted, the cells in range are used.": {
@@ -33952,8 +33977,8 @@
  },
  "between": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "comment": {
@@ -34013,8 +34038,8 @@
  },
  "equal to": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "equals": {
@@ -34044,14 +34069,14 @@
  },
  "greater than": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "greater than or equal to": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "heading": {
@@ -34214,14 +34239,14 @@
  },
  "less than": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "less than or equal to": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "logical1,logical2,... are 1 to 255 conditions you want to test that can be either TRUE or FALSE.": {
@@ -34241,14 +34266,14 @@
  },
  "not between": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "not equal to": {
   "where": [
-   "ledger/js/dialogs2.js:95",
-   "ledger/js/dialogs2.js:402"
+   "ledger/js/dialogs2.js:121",
+   "ledger/js/dialogs2.js:428"
   ]
  },
  "number1,number2,... are 1 to 255 numbers or arguments you want to process.": {
@@ -34604,12 +34629,12 @@
  },
  "{0} of {1}": {
   "where": [
-   "ledger/js/dialogs2.js:327"
+   "ledger/js/dialogs2.js:353"
   ]
  },
  "{0} of {1} records found": {
   "where": [
-   "ledger/js/dialogs2.js:307",
+   "ledger/js/dialogs2.js:333",
    "ledger/js/filter.js:171"
   ]
  },
@@ -34709,7 +34734,7 @@
  "{none}": {
   "where": [
    "ledger/js/csv.js:338",
-   "ledger/js/dialogs2.js:257"
+   "ledger/js/dialogs2.js:283"
   ]
  },
  "– (en dash)": {

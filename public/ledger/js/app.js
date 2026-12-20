@@ -1146,17 +1146,16 @@
   };
   /* sort buttons */
   A.quickSort = function (desc) {
-    const shx = sh(), s = G().sel();
-    let rg = s.ranges[s.active];
-    const single = rg.r1 === rg.r2 && rg.c1 === rg.c2;
-    const t = A.tableAt();
-    if (single) rg = t ? { r1: t.ref.r1, c1: t.ref.c1, r2: t.ref.r2 - (t.totals ? 1 : 0), c2: t.ref.c2 } : O.currentRegion(shx, s.r, s.c);
-    rg = O.clip(shx, rg);
-    if (rg.r1 === rg.r2) return;
-    const header = t ? t.header !== false : single ? O.guessHeader(shx, rg) : false;
-    const col = Math.max(rg.c1, Math.min(rg.c2, s.c)) - rg.c1;
-    try { O.sort(shx, rg, [{ index: col, desc }], { header }); } catch (e) { A.error(e); }
-    G().paint();
+    const s = G().sel();
+    L.dlg.chooseSortRange(true, (rg, header, expanded) => {
+      if (rg.r1 >= rg.r2) return;
+      const col = Math.max(rg.c1, Math.min(rg.c2, s.c)) - rg.c1;
+      try {
+        O.sort(sh(), rg, [{ index: col, desc }], { header });
+        if (expanded) G().selectRange(rg, { r: L.clamp(s.r, rg.r1, rg.r2), c: s.c }, { noScroll: true });
+      } catch (e) { A.error(e); }
+      G().paint();
+    });
   };
   A.tableAt = function () { const s = G().sel(); return wb().tableAt(sh(), s.r, s.c); };
   A.toggleTotalRow = function () {

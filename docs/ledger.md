@@ -132,6 +132,13 @@ and two-variable data tables), Text to Columns, Consolidate, Group and Outline (
 show and hide detail), PivotTable report, Import External Data ▸ Import Text File (the three-step Text
 Import Wizard), List (Create List, Total Row, Convert to Range).
 
+Selecting several cells in one column of a larger list and choosing Sort Ascending,
+Sort Descending or Data ▸ Sort opens **Sort Warning**. **Expand the selection** is
+selected by default. It sorts whole records using the original column as the key.
+The dialog shows both ranges. Choose **Continue with the current selection** to
+sort just that column, or press Esc to cancel. Selecting a single cell still sorts
+the surrounding list directly.
+
 **Window and Help.** Split, Freeze Panes, switching between open workbooks; a Help task pane with
 searchable topics, the keyboard-shortcut reference and a function reference for all 519 functions.
 

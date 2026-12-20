@@ -2,9 +2,9 @@
 
 ## Ledger and Quire
 
-Reviewed on 2026-12-13 in Chromium 156 on Linux. The weekly report trial used eight
-fictional service tickets, a linked summary sheet and a two-page brief. Both P0
-issues and all three P1 issues are fixed.
+Reviewed on 2026-12-13 and 2026-12-14 in Chromium 156 on Linux. The weekly report
+trial used eight fictional service tickets, a linked summary sheet and a two-page
+brief. Both P0 issues and all four P1 issues are fixed.
 
 ### Repeatable checks
 
@@ -12,6 +12,7 @@ issues and all three P1 issues are fixed.
 | --- | --- | --- |
 | P0 | In Ledger, select G2 with `=D2*E2`, rename the sheet with Enter and click another cell. | G2 still evaluates to 855. The total is 3,965. One Undo reverts the rename. |
 | P1 | Filter to Open, select C3:C9, delete, undo, paste five owners, save and reopen. | The five visible owners change in order. Show All reveals the original three closed tickets. A paste that would run past the filtered data leaves the totals intact. |
+| P1 | Add a ninth ticket for 140, select D2:D10 and sort by hours. | Sort Warning offers A1:G10 by default. Sorting whole records keeps the total at 4,105 through Undo, Redo and reopening. Sorting D2:D10 alone requires an explicit choice. Esc leaves the selection and history intact. |
 | P2 | In Ledger, change D3 from 8 to 10 and press Ctrl+S before pressing Enter. Repeat in the formula bar. | Reopen the saved workbook. D3 contains the new entry and the cost at 85 per hour is 850. The selection stayed on D3 during the save. |
 | P0 | In Quire, drag across two regions and owners in a six-row, seven-column table. Copy into Ledger and a new paragraph in Quire. Repeat with Table ▸ Select ▸ Row. | Both destinations receive four cells, or seven for the selected row. Plain text, HTML and the rich copy agree. Unselected notes stay out of the clipboard. |
 | P1 | Copy a two-by-two block in Ledger, select four cells in reverse order in Quire and paste. Undo, redo, save and reopen. | Four cells change in place. The widths, surrounding cells and second table stay intact. There is no nested table. Incompatible selections leave the document unchanged. |
@@ -19,14 +20,14 @@ issues and all three P1 issues are fixed.
 
 Ten regression tests reproduced the original failures on `9463df8`. The follow-up
 Ctrl+S test failed on `0585ff0` and now checks the saved XLSX and its formula results.
+The sort checks failed on `684e0e9`. Before the fix, sorting just the hours silently
+changed the total from 4,105 to 4,080. After expanding, all nine records and their
+cost formulas stayed together in the saved XLSX and the summary still showed 4,105.
 The checks live in
 `tests/ledger/editing.test.js`, `tests/ui/ledger.test.mjs` and `tests/quire/editing.test.mjs`.
-Two saved workbooks and one saved brief passed package and Open XML SDK validation.
-LibreOffice opened all three and exported them to PDF. Desktop Excel and Word remain unverified.
-
-### Open P2 items
-
-- [ ] Ledger should warn before sorting a single column within a larger record set.
+The two original workbooks, the sorted workbook and the brief passed package and
+Open XML SDK validation. LibreOffice opened all four and exported them to PDF.
+Desktop Excel and Word remain unverified.
 
 ### P2 items, closed on 2026-12-18 (Lead)
 
