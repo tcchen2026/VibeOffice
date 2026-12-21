@@ -46,6 +46,14 @@ Reproduced on `4af7857` in Chromium on Linux. The regression checks are in
   comment. Dragging part keeps a complete comment range at each location.
   Ctrl+drag copies just the selection. Ctrl+click still selects a sentence.
   See `tests/ui/quire.test.mjs`.
+- [x] **P0. Review changes to a live reference.** With Track Changes on,
+  replace the whole result, save, reopen and press F9 before accepting or
+  rejecting. On `7b13e10` an accepted replacement could show both the
+  new text and the old result after F9. The deletion now covers the
+  instruction and all delimiters. Accepting keeps just the new text and
+  rejecting restores the live field in both Quire and LibreOffice.
+  Rejecting a saved deletion of an IF field also restores the nested PAGE
+  field and its image bytes. See `tests/quire/field-instructions.test.mjs`.
 
 ## Quire field updates and note numbering (2026-12-21)
 

@@ -437,8 +437,8 @@
         const begin = runWrap(r, `<w:fldChar w:fldCharType="begin"${it.lock ? ' w:fldLock="1"' : ''}${it.dirty ? ' w:dirty="1"' : ''}>${ff}${ff ? '</w:fldChar>' : '</w:fldChar>'}`.replace('></w:fldChar>', ff ? '></w:fldChar>' : '/>'), ctx);
         // instructions with nested fields or pictures go back as they were while the field code is unchanged
         const kept = it.instrKeep;
-        if (kept && ctx.writer && !del && fieldCode(kept.instr) === fieldCode(it.instr)) {
-          try { return begin + kept.runs.map((f) => ctx.writer.emit(f, ctx.part)).join(''); } catch (e) { /* written as plain field code below */ }
+        if (kept && ctx.writer && fieldCode(kept.instr) === fieldCode(it.instr)) {
+          try { return begin + L.preserve.instructionXML(kept, del, ctx); } catch (e) { /* written as plain field code below */ }
         }
         if ((kept || it.instrFlattened) && ctx.writer) ctx.writer.loss({ id: 'field-code:' + ctx.part + ':' + it.fid, where: ctx.part, action: 'drop', notify: true,
           place: (D.fieldType(it.instr) || 'Field') + ' field',

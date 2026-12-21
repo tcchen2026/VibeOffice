@@ -73,6 +73,12 @@ deleting a whole result removes its field. Editing part of a result keeps the fi
 and F9 can recalculate it. To make a lasting change to a cross-reference, edit the
 bookmarked text and update the reference.
 
+With Track Changes on, inserting, pasting or deleting a whole field records
+its code along with its displayed text. Accepting a deletion or rejecting
+an insertion removes the field, so F9 cannot bring its old text back.
+F9 leaves pending edits inside a result for review. A newly inserted
+caption can still receive its number as part of the insertion.
+
 When you replace text in a bookmark or comment, the range includes the
 replacement, even if you select the entire title. Typing beside the range
 leaves its boundaries alone. If you replace a larger passage, a range
@@ -695,6 +701,15 @@ or a STYLEREF in a header or footer (17 files). All opened in Chromium with the 
 as before the change, and 48 matched Word's stored count. In the C# specification, a body edit
 and a chapter rename survived save and reopen with all six STYLEREF instructions and 1,829
 bookmark names intact. LibreOffice also displayed the revised running title.
+
+The 2026-12-21 tracked-field check compared unedited saves against `7b13e10`
+on 2,902 Word documents and templates. Both versions saved 2,881 inputs and
+had the same 21 read failures, including nine password prompts. Of the saved
+packages, 2,878 matched byte for byte. The three differences restored original
+spacing or formatting in deleted field instructions. The Open XML SDK found
+no new diagnostics in those files. In 12 inputs with revisions on field
+markers, F9 kept all 42 revised markers through save and reopen. Accept All
+and Reject All left no unpaired field markers in the 24 resulting copies.
 
 The 2026-12-13 package comparison against `f4e2936` covered 2,902 documents and templates.
 Outcomes matched in all 20,314 save, repeat and edit attempts, including 147 existing failures

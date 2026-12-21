@@ -46,7 +46,14 @@ function helpers() {
     return lines.join('\n');
   };
   const select = (p, a, b = a) => ed.setSel(D.pos(p, a), D.pos(p, b));
-  return { D, ed, load, reopen, field, show, select };
+  const reviewDoc = () => {
+    const title = D.para([D.item('bs', { id: '1', name: 'Title' }), D.text('Plan'), D.item('be', { id: '1' })]);
+    const p = D.para([D.text('See '), ...field('REF Title', 'Plan'), D.text('.')]);
+    load(title, p, D.para());
+    D.doc.settings.track = true;
+    return p;
+  };
+  return { D, ed, load, reopen, field, show, select, reviewDoc };
 }
 
 test('Backspace after a REF keeps it live through undo, redo, a DOCX save and F9', async () => {
@@ -346,4 +353,94 @@ test('a pasted reference follows a copied bookmark only when the selection inclu
   });
   const codes = [true, ['REF "Budget" \\h', 'PAGEREF Budget \\h', 'REF External'], ['REF "Copy" \\h', 'PAGEREF Copy \\h', 'REF External'], [[true, false], [false, true]]];
   assert.deepEqual(states, [codes, codes, 'FY25', 'FY2025']);
+});
+
+test('accepting a tracked field replacement removes its code and rejecting restores the live reference', async () => {
+  const states = await run(async ({ D, ed, select, reviewDoc, reopen, show }) => {
+    const results = [];
+    for (const accept of [true, false]) {
+      const p = reviewDoc();
+      select(p, 4, 8); ed.typeText('Agenda');
+      await reopen();
+      const deleted = D.doc.main.paras[1].runs.filter(it => it.fid && it.rPr.del).map(it => it.t);
+      L.review.acceptReject(accept, 'all');
+      const decided = show();
+      D.undo(); const undo = L.review.list().map(r => r.type);
+      D.redo(); ed.selectAll(); L.fields.updateSelection();
+      await reopen();
+      results.push([deleted, decided, undo, show()]);
+    }
+    return results;
+  });
+  const accepted = 'Plan\nSee Agenda.\n', rejected = 'Plan\nSee [REF Title|Plan].\n';
+  assert.deepEqual(states, [accepted, rejected].map(text => [['fb', 'fs', 'fe'], text, ['ins', 'del'], text]));
+});
+
+test('F9 preserves a pending deletion and accepting just that change leaves another insertion pending', async () => {
+  const states = await run(async ({ D, ed, select, reviewDoc, reopen, show }) => {
+    const p = reviewDoc();
+    select(p, 4, 8); ed.del();
+    select(D.doc.main.paras[2], 0); ed.typeText('Note');
+    await reopen();
+    const revisions = () => L.review.list().map(r => r.type);
+    ed.selectAll(); L.fields.updateSelection();
+    const pending = revisions();
+    select(D.doc.main.paras[1], 5); L.review.acceptReject(true, 'selection');
+    ed.selectAll(); L.fields.updateSelection();
+    return [pending, revisions(), show()];
+  });
+  assert.deepEqual(states, [['del', 'ins'], ['ins'], 'Plan\nSee .\nNote']);
+});
+
+test('rejecting an inserted or pasted field, or deleting a new one, leaves nothing for F9 to revive', async () => {
+  const states = await run(async ({ D, ed, select, reviewDoc, reopen, show }) => {
+    const results = [];
+    for (const mode of ['insert', 'paste', 'delete own']) {
+      const p = reviewDoc();
+      const dest = D.doc.main.paras[2];
+      select(dest, 0);
+      if (mode === 'paste') ed.pasteBlocks(L.O.copyRange(D.pos(p, 4), D.pos(p, 8)));
+      else ed.edit('Insert Field', () => L.O.insertField(ed.caret(), 'REF Title', 'Plan', {}));
+      if (mode === 'delete own') { select(dest, 0, 4); ed.del(); }
+      await reopen();
+      if (mode !== 'delete own') {
+        select(D.doc.main.paras[2], 1);
+        L.review.acceptReject(false, mode === 'paste' ? 'selection' : 'all');
+      }
+      ed.selectAll(); L.fields.updateSelection();
+      results.push([show(), L.review.list().length]);
+    }
+    return results;
+  });
+  assert.deepEqual(states, Array(3).fill(['Plan\nSee [REF Title|Plan].\n', 0]));
+});
+
+test('a tracked partial edit stays reviewable and deletion of punctuation leaves the field alone', async () => {
+  const states = await run(({ ed, select, reviewDoc, show }) => {
+    const p = reviewDoc();
+    select(p, 4, 6); ed.del();
+    select(p, 5); L.fields.updateSelection();
+    const pending = L.review.list().map(r => [r.type, r.text]);
+    L.review.acceptReject(false, 'all');
+    select(p, 9); ed.backspace();
+    L.review.acceptReject(true, 'all'); ed.selectAll(); L.fields.updateSelection();
+    return [pending, show()];
+  });
+  assert.deepEqual(states, [[['del', 'Pl']], 'Plan\nSee [REF Title|Plan]\n']);
+});
+
+test('new tracked captions are numbered and rejecting them leaves no number for F9 to restore', async () => {
+  const result = await run(async ({ D, ed, load, select, reopen }) => {
+    const a = D.para([D.text('Alpha')]), b = D.para([D.text('Beta')]);
+    load(a, b);
+    D.doc.settings.track = true;
+    for (const p of [a, b]) { select(p, 0); L.fields.insertCaption({ label: 'Figure' }); }
+    await reopen();
+    const lines = () => D.doc.main.paras.map(p => D.ptext(p)).filter(Boolean);
+    const captions = lines();
+    L.review.acceptReject(false, 'all');
+    ed.selectAll(); L.fields.updateSelection();
+    return [captions, lines(), D.fields(D.doc).length];
+  });
+  assert.deepEqual(result, [['Alpha', 'Figure 1', 'Beta', 'Figure 2'], ['Alpha', 'Beta'], 0]);
 });

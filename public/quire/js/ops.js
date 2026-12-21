@@ -149,7 +149,7 @@
   // Markers at a precede the replacement and those at b follow it. In
   // between, close ranges that started on the left and open any surviving
   // ranges on the right. Bookmark and comment ranges can overlap.
-  function markersInCut(a, b, paras) {
+  O.markersInCut = function (a, b, paras = D.parasBetween(doc(), a.p, b.p)) {
     const left = [], right = [], remove = new Set(), open = [], ranges = new Map();
     for (const p of paras) {
       let o = 0;
@@ -183,8 +183,8 @@
         (onLeft ? left : right).push(it);
       }
     }
-    return { left: left.filter(it => !remove.has(it)), right: right.filter(it => !remove.has(it)) };
-  }
+    return { left: left.filter(it => !remove.has(it)), right: right.filter(it => !remove.has(it)), remove };
+  };
   /** remove items in [a,b) of one paragraph (no tracking) */
   function cutRange(p, a, b, markers) {
     const from = p === a.p ? a.o : 0, to = p === b.p ? b.o : D.plen(p);
@@ -201,15 +201,19 @@
     D.normalize(p);
   }
   /** mark [a,b) as deleted (tracked). Inserted text by anyone is removed outright when deleted (as Word does for your own insertions). */
-  function trackDelete(p, a, b) {
-    if (a >= b) return;
+  function trackDelete(p, a, b, remove) {
+    if (a >= b && !remove.size) return;
     D.touch(p);
-    const i0 = D.splitAt(p, a), i1 = D.splitAt(p, b);
+    const i0 = D.splitAt(p, a);
+    let i1 = D.splitAt(p, b);
+    while (i1 < p.runs.length && D.isMarker(p.runs[i1])) i1++;
     const stamp = O.revStamp();
     const out = [];
     for (let i = i0; i < i1; i++) {
       const it = p.runs[i];
-      if (D.isMarker(it)) { out.push(it); continue; }
+      // A whole deleted field includes its code and all its delimiters.
+      // The end often sits exactly at b, beside other untouched markers.
+      if (D.isMarker(it) && !(it.fid && remove.has(it))) { out.push(it); continue; }
       if (it.rPr && it.rPr.ins && it.rPr.ins.author === stamp.author) continue; /* deleting own insertion */
       if (it.rPr && it.rPr.del) { out.push(it); continue; }
       const c = Object.assign({}, it, { rPr: Object.assign({}, it.rPr, { del: stamp }) });
@@ -229,9 +233,9 @@
     if (D.eqPos(a, b)) return a;
     L.preserve?.deleteControls(d, a, b);
     const paras = a.p === b.p ? [a.p] : D.parasBetween(d, a.p, b.p);
-    const markers = markersInCut(a, b, paras);
+    const markers = O.markersInCut(a, b, paras);
     const tracking = O.tracking();
-    const pos = tracking ? trackDeleteRange(a, b, paras) : D.pos(a.p, a.o);
+    const pos = tracking ? trackDeleteRange(a, b, paras, markers.remove) : D.pos(a.p, a.o);
     if (markers.left.length || markers.right.length) pos.edge = { after: markers.left.at(-1), before: markers.right[0] };
     if (tracking) return pos;
     if (a.p === b.p) { cutRange(a.p, a, b, markers); return pos; }
@@ -274,11 +278,11 @@
     d._idxDirty = true;
     return pos;
   };
-  function trackDeleteRange(a, b, paras) {
+  function trackDeleteRange(a, b, paras, remove) {
     const d = doc();
     for (const p of paras) {
       const s = p === a.p ? a.o : 0, e = p === b.p ? b.o : D.plen(p);
-      trackDelete(p, s, e);
+      trackDelete(p, s, e, remove);
       if (p !== b.p) {
         /* deleting the paragraph mark: tracked as a deleted mark unless it was inserted by the author */
         D.touch(p);
@@ -549,7 +553,7 @@
     if (L.preserve?.controls({ main: { blocks }, hf: {}, fn: {}, en: {}, comments: {} }).records.size) { D.touchKey(d, 'keep'); d.keep = d.keep || {}; d.keep.controls = true; }
     if (O.tracking()) {
       const st = O.revStamp();
-      const mark = (bl) => { for (const b of bl) { if (b.t === 'p') { for (const it of b.runs) if (D.ilen(it)) it.rPr = Object.assign({}, it.rPr, { ins: st }); } else if (b.t === 'tbl') for (const r of b.rows) for (const c of r.cells) mark(c.blocks); } };
+      const mark = (bl) => { for (const b of bl) { if (b.t === 'p') { for (const it of b.runs) if (D.ilen(it) || it.fid) it.rPr = Object.assign({}, it.rPr, { ins: st }); } else if (b.t === 'tbl') for (const r of b.rows) for (const c of r.cells) mark(c.blocks); } };
       mark(blocks);
     }
     return blocks;
@@ -665,10 +669,11 @@
     const fid = D.newFid();
     const base = rPr ? L.clone(rPr) : O.inheritRPr(pos);
     delete base.ins; delete base.del;
+    if (O.tracking()) base.ins = O.revStamp();
     const p = D.touch(pos.p);
     const mk = (t, extra) => D.item(t, Object.assign({ fid }, extra || {}), L.clone(base));
     const items = [mk('fb', { instr: ' ' + String(instr).trim() + ' ' }), mk('fs')];
-    if (resultText) { const r = L.clone(base); if (O.tracking()) r.ins = O.revStamp(); items.push(D.text(String(resultText), r)); }
+    if (resultText) items.push(D.text(String(resultText), L.clone(base)));
     items.push(mk('fe'));
     /* the markers go in as one ordered run (inserting them one by one at the same offset would reverse them) */
     p.runs.splice(insertIndex(pos), 0, ...items);
@@ -685,13 +690,14 @@
         if (it.fid === fid) {
           if (it.t === 'fb' && (!begin || begin === it)) out.begin = { p, i, o, it };
           else if (out.begin && it.t === 'fs') out.sep = { p, i, o, it };
-          else if (out.begin && it.t === 'fe') { out.end = { p, i, o, it }; return out; }
+          else if (out.begin && it.t === 'fe') out.end = { p, i, o, it };
         } else if (out.sep) {
           if (it.t === 'fb') (out.nested ||= []).push(it);
           else if (it.t === 'sdts' || it.t === 'sdte' || (n && !['text', 'tab', 'br', 'sym'].includes(it.t))) out.hasObjects = true;
         }
         /* Rebuilding the result must not silently accept a pending revision. */
         if (out.begin && (it.rPr?.ins || it.rPr?.del || it.rPr?.chg || it.move)) out.revised = true;
+        if (out.end) return out;
         o += n;
       }
       if (out.sep && (p.mark || p.pPr.chg)) out.revised = true;

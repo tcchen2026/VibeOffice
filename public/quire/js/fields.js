@@ -388,6 +388,17 @@
     if (ref) return F.parse(ref.instr).args[0];
     return p.runs.find(it => it.rPr?.link?.anchor)?.rPr.link.anchor;
   }
+  // A new caption still needs its number. A simple result inserted as
+  // one revision inherits the same insertion stamp when recalculated.
+  function oneInsertion(g) {
+    const ins = g.begin.it.rPr?.ins;
+    if (!ins || ins.move || g.begin.p !== g.end.p || g.hasObjects || g.nested) return false;
+    for (let i = g.begin.i; i <= g.end.i; i++) {
+      const it = g.begin.p.runs[i], r = it.rPr;
+      if (!r?.ins || r.ins.id !== ins.id || r.ins.author !== ins.author || r.del || r.chg || it.move) return false;
+    }
+    return true;
+  }
   F.updateField = function (fieldRef, opts) {
     const { it, story } = fieldRef;
     /* An earlier update in this selection may have replaced the containing TOC. */
@@ -401,7 +412,8 @@
       for (const child of g.nested || []) opts?.nested?.add(child);
       if (g.hasObjects || g.revised || g.nested?.some(child => child.lock || D.fieldType(child.instr) !== 'PAGEREF')) return false;
     }
-    if (it.lock || it.ff) return false;
+    // Replacing a pending result would silently decide its revisions.
+    if (it.lock || it.ff || (g.revised && !oneInsertion(g))) return false;
     const pos = D.pos(g.begin.p, g.begin.o);
     const cached = g.sep && (g.sep.p !== g.end.p || g.end.i > g.sep.i + 1);
     const res = F.evaluate(it.instr, pos, { ...opts, blocks: true, fid: it.fid, it, cached });

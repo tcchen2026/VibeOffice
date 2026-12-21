@@ -397,6 +397,25 @@
     for (const x of runs) if (x.ranges.some(live)) out[x.kind === 'moveFrom' ? 'from' : 'to'].add(x.object);
     return out;
   };
+  // Track or reject deletion of a complex instruction without flattening
+  // nested fields or pictures. Rename only text directly in a Word run.
+  P.instructionXML = function (kept, deleted, ctx) {
+    const emit = f => ctx.writer.emit(f, ctx.part);
+    if (!!kept.deleted === !!deleted) return kept.runs.map(emit).join('');
+    const tags = deleted ? { t: 'delText', instrText: 'delInstrText' } : { delText: 't', delInstrText: 'instrText' };
+    return kept.runs.map(f => {
+      const run = K.parse(f.xml), patches = [];
+      if (run.localName === 'r' && wordNS(run.namespaceURI)) for (const el of kids(run)) {
+        if (!wordNS(el.namespaceURI) || !Object.hasOwn(tags, el.localName)) continue;
+        const { start, openEnd, end } = location(el);
+        const value = (el.prefix ? el.prefix + ':' : '') + tags[el.localName];
+        const rename = at => patches.push({ start: at, end: at + el.nodeName.length, value });
+        rename(start + 1);
+        if (f.xml[openEnd - 2] !== '/') rename(f.xml.lastIndexOf('</', end - 1) + 2);
+      }
+      return emit(patches.length ? K.slice(f, K.patch(f.xml, patches)) : f);
+    }).join('');
+  };
   P.markerXML = function (item, ctx) {
     if (item.move && !ctx.moves?.markers.get(item)) {
       ctx.writer.loss({ id: 'move:' + (item.keep?.source || '') + ':' + ctx.part + ':' + item.move + ':' + item.id,

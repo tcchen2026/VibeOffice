@@ -82,14 +82,20 @@
     p.runs = keep;
     D.normalize(p);
   }
-  /* A field's begin, separator and end take no room, so RV.list doesn't show their revisions (nor a move's around
-     them); Accept All and Reject All settle them with the rest. A field whose marks all go (an accepted deletion, a
-     rejected insertion) goes; otherwise its marks stay and lose the revision. */
+  /* A field's marks take no room, so RV.list reports the visible change.
+     Settle the enclosing markers too, but only for whole fields in that
+     change. An accepted deletion or rejected insertion removes all three. */
   const FIELD = new Set(['fb', 'fs', 'fe']);
-  function fieldMarks(d) {
+  function fieldMarks(d, selected) {
     const out = [];
-    for (const st of D.stories(d)) D.walk(st, (p) => { if (p.t === 'p') for (const it of p.runs) if (FIELD.has(it.t)) out.push([p, it]); });
+    for (const st of D.stories(d)) D.walk(st, (p) => { if (p.t === 'p') for (const it of p.runs) if (FIELD.has(it.t) && (!selected || selected.has(it))) out.push([p, it]); });
     return out;
+  }
+  function selectedFieldMarks(targets) {
+    const changes = targets.filter(r => r.type === 'ins' || r.type === 'del');
+    if (!changes.length) return new Set();
+    const first = changes[0], last = changes.at(-1);
+    return O.markersInCut(D.pos(first.p, first.a), D.pos(last.p, last.b)).remove;
   }
   const revised = (marks) => marks.filter(([, it]) => it.rPr && (it.rPr.ins || it.rPr.del));
   function settleMarkers(marks, accept) {
@@ -122,8 +128,9 @@
       const st = D.storyOf(d, a.p);
       targets = RV.list(st).filter((r) => D.cmp(d, D.pos(r.p, r.b), a) >= 0 && D.cmp(d, D.pos(r.p, r.a), b) <= 0 && !(r.p === b.p && r.a >= b.o && r.a !== r.b) && !(r.p === a.p && r.b <= a.o && r.a !== r.b));
     } else { const r = RV.revisionAt(); targets = r ? [r] : []; }
-    const markers = scope === 'all' ? revised(fieldMarks(d)) : [];
-    if (!targets.length && !markers.length) {
+    const selected = scope === 'all' ? null : selectedFieldMarks(targets);
+    const markers = selected ? selected.size : revised(fieldMarks(d)).length;
+    if (!targets.length && !markers) {
       if (scope === 'selection') { RV.step(1); app().status(accept ? 'There are no tracked changes at the selection.' : 'There are no tracked changes or comments at the selection.'); }
       return;
     }
@@ -136,7 +143,7 @@
         const marks = order.filter((r) => r.type === 'mins' || r.type === 'mdel');
         for (const r of order) if (!(r.type === 'mins' || r.type === 'mdel')) resolve(r, accept);
         for (const r of marks) if (D.info(d, r.p)) resolve(r, accept);
-        if (markers.length) settleMarkers(fieldMarks(d), accept);
+        if (markers) settleMarkers(fieldMarks(d, selected), accept);
       } finally { d.settings.track = trk; }
       const p = targets[0]?.p;
       return p && D.info(d, p) ? D.pos(p, Math.min(targets[0].a, D.plen(p))) : E.sel;

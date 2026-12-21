@@ -51,7 +51,17 @@ async function roundTrip(kind) {
   });
   if (!outer) throw new Error('The synthetic IF field was not read into the model');
   if (kind === 'edited') outer.instr = ' IF 2 = 2 "changed" "unchanged" ';
-  const saved = await K.open(new Uint8Array(await (await L.docx.write(doc)).arrayBuffer()));
+  let pending;
+  if (kind === 'reviewed') {
+    doc.settings.track = true;
+    L.app.loadDoc(doc, 'Review');
+    L.ed.selectAll(); L.ed.del();
+    const bytes = new Uint8Array(await (await L.docx.write(doc)).arrayBuffer());
+    pending = await K.open(bytes);
+    L.app.loadDoc((await L.docx.read(bytes)).doc, 'Reopened');
+    L.review.acceptReject(false, 'all');
+  }
+  const saved = await K.open(new Uint8Array(await (await L.docx.write(pending ? L.D.doc : doc)).arrayBuffer()));
 
   const inspect = pkg => {
     const root = pkg.xml(pkg.main);
@@ -59,6 +69,8 @@ async function roundTrip(kind) {
     return {
       fieldChars: elements(N.w, 'fldChar').map(e => e.getAttributeNS(N.w, 'fldCharType')),
       instructions: elements(N.w, 'instrText').map(e => e.textContent),
+      deletedInstructions: elements(N.w, 'delInstrText').map(e => e.textContent),
+      deletedTexts: elements(N.w, 'delText').map(e => e.textContent),
       texts: elements(N.w, 't').map(e => e.textContent),
       drawings: elements(N.w, 'drawing').length,
       images: elements(N.a, 'blip').map(e => {
@@ -68,7 +80,7 @@ async function roundTrip(kind) {
       }),
     };
   };
-  return { before: inspect(doc.pkg), after: inspect(saved), warnings, fieldId: outer.fid,
+  return { before: inspect(doc.pkg), pending: pending && inspect(pending), after: inspect(saved), warnings, fieldId: outer.fid,
     code: outer.instr, losses: doc.losses || [], notices: K.noticeLosses(doc) };
 }
 
@@ -114,6 +126,21 @@ test('unchanged IF instructions keep the nested PAGE field and inline picture wi
   assert.deepEqual(result.notices, []);
 });
 
+test('rejecting a saved deletion restores the nested PAGE field, its text and the instruction picture', async () => {
+  const { before, pending, after, notices } = await run('reviewed');
+  assert.deepEqual(pending.fieldChars, before.fieldChars);
+  assert.deepEqual(pending.deletedInstructions, before.instructions);
+  assert.deepEqual(pending.deletedTexts, before.texts);
+  assert.deepEqual(pending.images[0]?.bytes, before.images[0].bytes);
+  assert.deepEqual(after.fieldChars, before.fieldChars);
+  assert.deepEqual(after.instructions, before.instructions);
+  assert.deepEqual(after.texts, before.texts);
+  assert.deepEqual(after.deletedInstructions, []);
+  assert.deepEqual(after.deletedTexts, []);
+  assert.deepEqual(after.images[0]?.bytes, before.images[0].bytes);
+  assert.deepEqual(notices, []);
+});
+
 test('editing the IF field code writes plain instructions and reports the lost nested field and picture', async () => {
   const result = await run('edited');
   assert.deepEqual(result.after.fieldChars, ['begin', 'separate', 'end']);
@@ -140,13 +167,19 @@ async function instructionRuns(edit) {
   const body = `<w:p>${r('<w:sz w:val="24"/>', '<w:fldChar w:fldCharType="begin"/>')}${r('<w:b/>', '<w:instrText>PA</w:instrText>', ' w:rsidR="00A1B2C3"')}` +
     `${r('<w:i/>', '<w:instrText xml:space="preserve">GE  \\* Arabic</w:instrText>')}${r('<w:sz w:val="24"/>', '<w:fldChar w:fldCharType="separate"/>')}` +
     `${r('', '<w:t>1</w:t>')}${r('<w:sz w:val="24"/>', '<w:fldChar w:fldCharType="end"/>')}</w:p>`;
+  const input = edit === 'review' ? body.replace('<w:p>', '<w:p><w:del w:id="1" w:author="Eva">')
+    .replace('</w:p>', '</w:del></w:p>').replaceAll('w:instrText', 'w:delInstrText')
+    .replace('<w:t>1</w:t>', '<w:delText>1</w:delText>') : body;
   const original = await L.zip.write([
     { name: '[Content_Types].xml', data: `<Types xmlns="${N.ct}"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>` },
     { name: '_rels/.rels', data: `<Relationships xmlns="${N.pkg}"><Relationship Id="rId1" Type="${N.rel}/officeDocument" Target="word/document.xml"/></Relationships>` },
-    { name: 'word/document.xml', data: `<w:document xmlns:w="${N.w}"><w:body>${body}<w:sectPr/></w:body></w:document>` },
+    { name: 'word/document.xml', data: `<w:document xmlns:w="${N.w}"><w:body>${input}<w:sectPr/></w:body></w:document>` },
   ]);
   const { doc } = await L.docx.read(new Uint8Array(await original.arrayBuffer()));
-  if (edit) doc.main.blocks[0].runs.find(it => it.t === 'fb').instr = ' NUMPAGES ';
+  if (edit === 'review') {
+    L.app.loadDoc(doc, 'Review');
+    L.review.acceptReject(false, 'all');
+  } else if (edit) doc.main.blocks[0].runs.find(it => it.t === 'fb').instr = ' NUMPAGES ';
   const saved = await K.open(new Uint8Array(await (await L.docx.write(doc)).arrayBuffer()));
   return Array.from(saved.xml('word/document.xml').getElementsByTagNameNS(N.w, 'instrText')).map(t => {
     const run = t.parentNode, pr = run.getElementsByTagNameNS(N.w, 'rPr')[0];
@@ -162,4 +195,8 @@ const instructionRun = async edit => {
 test('an unchanged field code keeps its runs; an edited one takes the field\'s first run\'s properties', async () => {
   assert.deepEqual(await instructionRun(false), [['PA', 'b', '00A1B2C3'], ['GE  \\* Arabic', 'i', '']]);
   assert.deepEqual(await instructionRun(true), [[' NUMPAGES ', 'sz', '']]);
+});
+
+test('rejecting a deleted field restores the formatting and ids of its individual instruction runs', async () => {
+  assert.deepEqual(await instructionRun('review'), [['PA', 'b', '00A1B2C3'], ['GE  \\* Arabic', 'i', '']]);
 });

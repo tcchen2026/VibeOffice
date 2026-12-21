@@ -987,7 +987,7 @@
               if (inInstr(ctx)) { if (ctx.fstack[0]) ctx.fstack[0].complex = true; ctx.fstack.push({ nested: true, phase: 'instr' }); break; }
               const f = 'f' + ++fid;
               const item = D.item('fb', { fid: f, instr: '' }, L.clone(base));
-              if (ctx.instructions?.has(r)) item.instrKeep = { runs: ctx.instructions.get(r) };
+              if (ctx.instructions?.has(r)) item.instrKeep = { runs: ctx.instructions.get(r), ...base.del && !base.del.move && { deleted: true } };
               if (X.bool(at(c, 'fldLock'))) item.lock = true;
               const ffd = kid(c, 'ffData');
               if (ffd) {
@@ -1029,7 +1029,7 @@
             }
             break;
           }
-          case 'instrText': {
+          case 'instrText': case 'delInstrText': {
             const t = topField(ctx);
             if (!(t && t.phase === 'instr' && !t.nested && ctx.fstack.filter((f) => f.phase === 'instr').length === 1)) break;
             t.item.instr += c.textContent;
@@ -1042,7 +1042,6 @@
             (t.item.instrRuns || (t.item.instrRuns = [])).push(instrRun.run);
             break;
           }
-          case 'delInstrText': { const t = topField(ctx); if (t && t.phase === 'instr' && !t.nested) t.item.instr += c.textContent; break; }
           case 'footnoteReference': case 'endnoteReference': {
             const kind = c.localName === 'footnoteReference' ? 'fn' : 'en';
             const it = D.item(kind, { id: at(c, 'id') }, base);
