@@ -392,6 +392,17 @@
     return out.join('');
   }
 
+  // The row writer emits only Transitional SpreadsheetML with escaped values. Keep those
+  // rows out of namespace hoisting and Strict conversion, which may parse the whole part.
+  // Locate the actual child after both passes, even if a retained fragment has the same tag.
+  function fillSheetData(xml, data) {
+    const sheet = K.parse(xml);
+    const slot = sheet.children.find(el => el.localName === 'sheetData' && el.namespaceURI === NS_MAIN);
+    const pos = XML.source.get(slot);
+    if (!pos || xml.slice(pos.start, pos.end) !== '<sheetData/>') throw new Error('Missing worksheet data slot');
+    return xml.slice(0, pos.start) + data + xml.slice(pos.end);
+  }
+
   function autoFilterXml(f, ref) {
     if (!f) return '';
     ref = ref || f.ref;
@@ -763,7 +774,7 @@
     const slicers = L.slicers.begin(wb, pack);
     const extensions = E.begin(wb, pack.writer);
     L.tableKeep.begin(wb, pack);
-    const sheetEntries = [];
+    const sheetEntries = [], sheetData = new Map();
     const idmaps = L.sheetObjects.idmaps(wb);
     for (let si = 0; si < wb.sheets.length; si++) {
       const sh = wb.sheets[si];
@@ -809,7 +820,9 @@
       out.push(sheetViewXml(sh, wb, si));
       out.push(L.preserve.sheetFormatXML(sh, pack.writer, pack.part(part)));
       out.push(colsXml(sh, ctx));
-      out.push(sheetDataXml(sh, ctx, headers));
+      // Assign shared strings, styles and dynamic-array metadata in the usual sheet order.
+      sheetData.set(K.relative('', pack.part(part)), sheetDataXml(sh, ctx, headers));
+      out.push('<sheetData/>');
       if (sh.protection) {
         const a = Object.assign({}, sh.protection.attrs || {});
         a.sheet = '1';
@@ -1119,6 +1132,11 @@
     L.threads.write(wb, pack);
     for (const file of files) pack.put(file.name, file.data, overrides.get('/' + file.name) || defaults.get(file.name.split('.').pop()));
     const result = pack.finish();
+    for (const file of result.files) if (sheetData.has(file.name)) {
+      file.data = fillSheetData(file.data, sheetData.get(file.name));
+      sheetData.delete(file.name);
+    }
+    if (sheetData.size) throw new Error('Missing worksheet part');
     const blob = await L.zip.write(result.files, format.mime);
     let bytes = new Uint8Array(await blob.arrayBuffer());
     if (opts.password) bytes = await L.officeCrypto.encrypt(bytes, opts.password);

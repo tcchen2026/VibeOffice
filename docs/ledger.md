@@ -341,6 +341,12 @@ Compatibility Checker shows, before a user download, only the losses that cost t
 working feature (see docs/suite.md, What the user is told); repairs and edited-chart formatting are recorded silently.
 Drafts retain notices silently.
 
+On save, Ledger generates the rows in sheet order so the shared strings, styles and dynamic array
+metadata keep their indices. It processes the worksheet settings and extensions together, with an
+empty `sheetData` element in their midst. After namespace cleanup and Strict conversion it fills that
+element with the generated rows before compression. A retained page setting can therefore no longer
+force a tree of every cell in the output (`tests/from-issues/38/sheet-data.test.mjs`).
+
 The pinned 951-file corpus saves and reopens **935 workbooks**, with **11 failures and 5 exclusions**.
 Cell edit/save/undo/redo completes in **933**, with **11 failures and 7 exclusions**; draft recovery
 completes in **935**, with **11 failures and 5 exclusions**. The current full driver, validation and
