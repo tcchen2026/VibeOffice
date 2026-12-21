@@ -177,17 +177,18 @@
 
   /* ================= locating fields ================= */
   /** innermost field whose begin..end contains pos: {fid, it (fb), p, story} */
-  F.at = function (pos) {
+  F.at = function (pos, rightSide = false) {
     if (!pos) return null;
     const d = doc();
     const st = D.storyOf(d, pos.p);
     const stack = [];
-    let found = null;
     for (const p of st.paras || []) {
       let o = 0;
       for (const it of p.runs) {
         const before = p === pos.p && o >= pos.o;
-        if (before && p === pos.p) { found = stack.length ? stack[stack.length - 1] : null; return found; }
+        // A selection starts on the right of markers at exactly its first
+        // offset. A caret at the end of a result still addresses that field.
+        if (before && (!rightSide || o > pos.o || !D.isMarker(it))) return stack.at(-1) || null;
         if (it.t === 'fb') stack.push({ fid: it.fid, it, p, story: st });
         else if (it.t === 'fe') { const i = stack.findIndex((x) => x.fid === it.fid); if (i >= 0) stack.splice(i, 1); }
         o += D.ilen(it);
@@ -207,13 +208,15 @@
     for (const p of D.parasBetween(d, a.p, b.p)) {
       let o = 0;
       for (const it of p.runs) {
-        const inside = (p !== a.p || o >= a.o) && (p !== b.p || o <= b.o);
+        const inside = (p !== a.p || o >= a.o) && (p !== b.p || o < b.o);
         if (it.t === 'fb' && inside) out.push({ fid: it.fid, it, p, story: st });
+        // A complete zero-width entry at the left edge precedes the selection.
+        if (p === a.p && o === a.o && it.t === 'fe' && out.at(-1)?.fid === it.fid) out.pop();
         o += D.ilen(it);
       }
     }
-    const around = F.at(a);
-    if (around && !out.some((x) => x.fid === around.fid)) out.unshift(around);
+    const around = F.at(a, true);
+    if (around && !out.some(x => x.it === around.it)) out.unshift(around);
     return out;
   };
 
@@ -473,8 +476,8 @@
     if (!fields.length) return;
     E.edit('Unlink Fields', () => {
       for (const fr of fields) {
-        const g = O.findField(fr.story, fr.fid);
-        for (const part of [g.begin, g.sep, g.end]) if (part) { D.touch(part.p); part.p.runs = part.p.runs.filter((x) => !((x.t === 'fb' || x.t === 'fs' || x.t === 'fe') && x.fid === fr.fid)); }
+        const g = O.findField(fr.story, fr.fid, fr.it);
+        for (const part of [g.begin, g.sep, g.end]) if (part) { D.touch(part.p); part.p.runs = part.p.runs.filter(x => x !== part.it); }
       }
       return E.sel;
     });

@@ -834,6 +834,28 @@
       if (startInside || endInside) P.removeControl(scan, key);
     }
   };
+  // A reference copied with its bookmark follows the new bookmark. Leave
+  // switches, quoting and the formatting of Word's instruction runs intact.
+  function copyReference(it, names) {
+    if (it.instrKeep || !names.size) return;
+    const ref = /^(\s*(?:REF|PAGEREF|NOTEREF)\s+"?)([^\s"\\]+)/i;
+    const match = ref.exec(it.instr);
+    if (!match || !names.has(match[2])) return;
+    const name = names.get(match[2]);
+    it.instr = it.instr.replace(ref, (_, prefix) => prefix + name);
+    if (!it.instrRuns) return;
+    const original = ref.exec(it.instrRuns.map(r => r.text).join(''));
+    if (!original || original[2] !== match[2]) return;
+    const start = original[1].length, end = start + original[2].length;
+    let offset = 0;
+    for (const run of it.instrRuns) {
+      const from = offset;
+      offset += run.text.length;
+      if (offset <= start || from >= end) continue;
+      const part = name.slice(Math.max(0, from - start), offset < end ? offset - start : undefined);
+      run.text = run.text.slice(0, Math.max(0, start - from)) + part + run.text.slice(end - from);
+    }
+  }
   P.duplicateControls = function (blocks) {
     const copy = K.duplicate(blocks), scan = P.controls({ main: { blocks: copy }, hf: {}, fn: {}, en: {}, comments: {} }, false), ids = new Map(), stores = new Map();
     for (const [key, r] of scan.records) {
@@ -890,6 +912,7 @@
         const pair = bookmarks.get((it.t === 'perm' ? 'perm:' : 'bm:') + it.id); if (!pair.id) return false; it.id = pair.id;
       }
       if (it.rPr?.link?.anchor && names.has(it.rPr.link.anchor)) it.rPr.link.anchor = names.get(it.rPr.link.anchor);
+      if (it.t === 'fb') copyReference(it, names);
       return true;
     });
     return copy;

@@ -259,3 +259,91 @@ test('same-text detection distinguishes a manual line break, paragraph, page and
   });
   assert.deepEqual(states, [[1, 1, 1], '[REF A|A]B', 'column']);
 });
+
+test('copying a fragment carries only complete fields, including a nested field inside a partial TOC', async () => {
+  const result = await run(async ({ D, ed, load, reopen, field, show, select }) => {
+    const p = D.para([...field('REF A', 'Name'), ...field('XE "Name"'), D.text(', '),
+      ...field('TOC', [D.text('Title '), ...field('PAGEREF A', '4'), D.text(' end')])]);
+    const target = D.para();
+    load(p, target);
+    const copies = [];
+    for (const [a, b] of [[0, 2], [2, 4], [4, 6], [6, 13]]) {
+      select(p, a, b);
+      const data = ed.copyData();
+      copies.push(data.blocks[0].runs.filter(it => it.fid).map(it => it.t));
+      select(target, D.plen(target)); ed.pasteBlocks(data.blocks);
+    }
+    const pasted = show();
+    await reopen();
+    return [copies, pasted, show()];
+  });
+  const text = '[REF A|Name][XE "Name"], [TOC|Title [PAGEREF A|4] end]\nName, Title [PAGEREF A|4]';
+  assert.deepEqual(result, [[[], [], [], ['fb', 'fs', 'fe']], text, text]);
+});
+
+test('pasting twice gives each result its own identity and unlinking one leaves the others live', async () => {
+  const states = await run(async ({ D, ed, load, reopen, field, show, select }) => {
+    const p = D.para(field('REF A', 'Name'));
+    load(p);
+    select(p, 0, 4);
+    const data = ed.copyData();
+    for (let i = 0; i < 2; i++) {
+      select(p, D.plen(p)); ed.typeText(', '); ed.pasteBlocks(data.blocks);
+    }
+    const ids = new Set(p.runs.filter(it => it.t === 'fb').map(it => it.fid));
+    select(p, 8); L.fields.unlinkSelection();
+    const edited = show();
+    D.undo(); const undo = show();
+    D.redo(); await reopen();
+    return [ids.size, edited, undo, show()];
+  });
+  const field = '[REF A|Name]', edited = field + ', Name, ' + field;
+  assert.deepEqual(states, [3, edited, [field, field, field].join(', '), edited]);
+});
+
+test('selecting only punctuation does not update, lock or unlink either adjacent field', async () => {
+  const states = await run(({ D, load, field, show, select }) => {
+    const p = D.para([...field('REF A', 'old'), ...field('XE "A"'), D.text(', '), ...field('REF B', 'next')]);
+    load(p);
+    select(p, 5, 3);
+    const targets = L.fields.inSelection().length;
+    L.fields.lockSelection(true); L.fields.unlinkSelection();
+    const unchanged = [show(), D.canUndo()];
+    select(p, 1, 2);
+    const inside = L.fields.inSelection().map(f => f.it.instr);
+    select(p, 5, 9); L.fields.unlinkSelection();
+    return [targets, ...unchanged, inside, show()];
+  });
+  assert.deepEqual(states, [0, '[REF A|old][XE "A"], [REF B|next]', false, ['REF A'], '[REF A|old][XE "A"], next']);
+});
+
+test('a pasted reference follows a copied bookmark only when the selection includes its target', async () => {
+  const states = await run(async ({ D, ed, load, reopen, field, select }) => {
+    const title = D.para([D.item('bs', { id: '3', name: 'Budget' }), D.text('FY25'), D.item('be', { id: '3' })]);
+    const p = D.para([...field(' REF "Budget" \\h ', 'FY25'), D.text(' p. '), ...field(' PAGEREF Budget \\h ', '9'),
+      D.text(' / '), ...field(' REF External ', 'Other')]);
+    p.runs[0].instrRuns = [{ text: ' REF "Bud', rPr: { b: true } }, { text: 'get" \\h ', rPr: { i: true } }];
+    const target = D.para();
+    load(title, p, target);
+    await reopen();
+    const [first, second, last] = D.doc.main.paras;
+    ed.setSel(D.pos(first, 0), D.pos(second, D.plen(second)));
+    const clip = ed.copyData();
+    select(last, 0); ed.pasteBlocks(clip.blocks);
+    const inspect = () => {
+      const [a, b, c, d] = D.doc.main.paras;
+      const name = c.runs.find(it => it.t === 'bs').name;
+      const codes = p => p.runs.filter(it => it.t === 'fb').map(it => it.instr.trim().replace(name, 'Copy'));
+      const runs = d.runs.find(it => it.t === 'fb').instrRuns;
+      return [name !== 'Budget', codes(b), codes(d), runs.map(r => [!!r.rPr.b, !!r.rPr.i])];
+    };
+    const copied = inspect();
+    await reopen(); const saved = inspect();
+    const rows = D.doc.main.paras;
+    select(rows[2], 2); ed.typeText('20');
+    select(rows[3], 2); L.fields.updateSelection();
+    return [copied, saved, D.ptext(rows[1], 0, 4), D.ptext(rows[3], 0, 6)];
+  });
+  const codes = [true, ['REF "Budget" \\h', 'PAGEREF Budget \\h', 'REF External'], ['REF "Copy" \\h', 'PAGEREF Copy \\h', 'REF External'], [[true, false], [false, true]]];
+  assert.deepEqual(states, [codes, codes, 'FY25', 'FY2025']);
+});

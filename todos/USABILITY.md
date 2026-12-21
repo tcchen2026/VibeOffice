@@ -18,6 +18,15 @@ Reproduced on `4af7857` in Chromium on Linux. The regression checks are in
 - [x] **Select across fields.** Replace part of a result or join parts of
   two results across paragraphs. Only whole selected fields disappear.
   Check the delimiters after Undo, Redo and a DOCX round trip.
+- [x] **P0. Copy and unlink a reference.** Paste the same reference twice,
+  then press Ctrl+Shift+F9 inside the second instance. Only that instance
+  turns into plain text. Selecting just the punctuation between fields
+  leaves both live. A partial copy carries no unmatched field delimiter.
+- [x] **Copy a reference with its target.** In the C# specification, copy
+  the paragraph referring to "Values of expressions" together with that
+  heading. Compared with the same paste on `de91860`, the only XML change
+  is the pasted REF instruction pointing to the new bookmark. The original
+  reference and both switches stay intact after saving and reopening.
 
 ## Quire field updates and note numbering (2026-12-21)
 

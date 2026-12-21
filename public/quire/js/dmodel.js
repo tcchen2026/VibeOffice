@@ -870,6 +870,35 @@
   };
 
   /* ================= cloning ================= */
+  /** A fragment of a field carries its visible text only. Match the actual
+   *  runs in each story so a nested field can survive a partial outer one.
+   *  Allocate ids on paste, since the same clipboard entry can be reused. */
+  D.prepareCopiedFields = function (blocks, freshIds = false) {
+    const stacks = new Map(), unmatched = new Map();
+    D.walk({ blocks }, (p, cont, i, story) => {
+      if (p.t !== 'p') return;
+      for (const it of p.runs) {
+        if (it.t !== 'fb' && it.t !== 'fs' && it.t !== 'fe') continue;
+        if (!stacks.has(story)) stacks.set(story, []);
+        const stack = stacks.get(story), field = stack.at(-1);
+        unmatched.set(it, p);
+        if (it.t === 'fb') stack.push({ begin: it });
+        else if (field && field.begin.fid === it.fid) {
+          if (it.t === 'fs') field.sep = it;
+          else {
+            stack.pop();
+            const fid = freshIds ? D.newFid() : it.fid;
+            for (const part of [field.begin, field.sep, it]) if (part) {
+              unmatched.delete(part);
+              part.fid = fid;
+            }
+          }
+        }
+      }
+    });
+    for (const p of new Set(unmatched.values())) p.runs = p.runs.filter(it => !unmatched.has(it));
+    return blocks;
+  };
   /** deep clone of blocks with fresh ids */
   D.cloneBlocks = function (blocks) {
     const c = L.preserve ? L.preserve.duplicateControls(L.clone(blocks)) : L.clone(blocks);
@@ -885,7 +914,7 @@
       }
     };
     fresh(c);
-    return c;
+    return D.prepareCopiedFields(c, true);
   };
   D.cloneStory = function (source, id) {
     const { blocks, paras, ...meta } = source;
@@ -1158,7 +1187,8 @@
     return out;
   };
   D.fieldType = (instr) => (/^\s*([A-Za-z]+)/.exec(instr || '') || [, ''])[1].toUpperCase();
-  D.newFid = () => 'f' + D.nid();
+  // These ids are internal. Imported documents already use f1, f2, ...
+  D.newFid = () => L.uid('field');
   /** used style ids (for the Style box "in use" list) */
   D.usedStyles = function (doc) {
     const s = new Set(['Normal', 'Heading1', 'Heading2', 'Heading3']);

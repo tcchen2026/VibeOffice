@@ -329,6 +329,9 @@
   /* ---------- copy / structure ---------- */
   /** deep copy of the range as blocks (first/last paragraph partial) */
   O.copyRange = function (a, b, opts) {
+    return D.prepareCopiedFields(copyBlocks(a, b, opts));
+  };
+  function copyBlocks(a, b, opts) {
     const d = doc();
     [a, b] = D.order(d, a, b);
     const copyP = (p, from, to) => D.para(D.sliceRuns(p, from, to), L.preserve ? L.preserve.copyParagraphProperties(p, from, to) : L.clone(p.pPr), L.clone(p.rPr));
@@ -388,7 +391,7 @@
     }
     for (const p of D.parasBetween(d, a.p, b.p)) out.push(copyP(p, p === a.p ? a.o : 0, p === b.p ? b.o : D.plen(p)));
     return out;
-  };
+  }
   const noteStore = it => it.t === 'fn' || it.t === 'en' ? it.t : it.t === 'cs' || it.t === 'ce' ? 'comments' : null;
   // Only referenced stories travel with the selection. Exclude the paragraph index,
   // which repeats paragraphs already present in blocks.

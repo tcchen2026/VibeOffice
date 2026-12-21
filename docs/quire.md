@@ -73,6 +73,12 @@ deleting a whole result removes its field. Editing part of a result keeps the fi
 and F9 can recalculate it. To make a lasting change to a cross-reference, edit the
 bookmarked text and update the reference.
 
+Copying an entire field gives each pasted instance an independent field.
+Copying part of its result copies just that text, including any complete
+fields within the selection. If the selection includes an entire bookmark
+and a direct REF, PAGEREF or NOTEREF to it, the pasted reference follows the
+new bookmark. A reference copied alone keeps its original target.
+
 To refresh a table of contents, click inside an entry's title and press F9. **Update TOC**
 refreshes the tables of contents in the document. Quire reads the heading numbers and
 recalculates page numbers after laying out the new entries. The caret follows the entry's
