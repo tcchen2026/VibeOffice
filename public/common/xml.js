@@ -180,7 +180,11 @@
   };
 
   /** parse a document; returns the document element (with a .doc wrapper parent) */
-  XML.parse = function (text, opts) {
+  XML.parse = (text, opts) => parse(text, opts);
+  // Visit start tags with their attributes and in-scope namespaces. Retain only the open
+  // ancestors, so an index can include extension elements even in very large parts.
+  XML.visitElements = (text, visit) => { parse(text, { strict: true }, visit); };
+  function parse(text, opts, visit) {
     if (text && text.charCodeAt(0) === 0xfeff) text = text.slice(1);
     const keepWs = !!(opts && opts.keepWhitespace);
     const strict = !!(opts && opts.strict), source = !!(opts && opts.source);
@@ -190,8 +194,8 @@
     const n = text.length;
     while (i < n) {
       const lt = text.indexOf('<', i);
-      if (lt < 0) { addText(text.slice(i)); break; }
-      if (lt > i) addText(text.slice(i, lt));
+      if (lt < 0) { if (!visit) addText(text.slice(i)); break; }
+      if (!visit && lt > i) addText(text.slice(i, lt));
       const c = text.charCodeAt(lt + 1);
       if (c === 47 /* / */) {
         const gt = text.indexOf('>', lt);
@@ -210,8 +214,7 @@
         if (text.startsWith('<!--', lt)) { const e = text.indexOf('-->', lt + 4); i = e < 0 ? n : e + 3; }
         else if (text.startsWith('<![CDATA[', lt)) {
           const e = text.indexOf(']]>', lt + 9);
-          const data = text.slice(lt + 9, e < 0 ? n : e);
-          if (cur !== doc) cur.childNodes.push(new Txt(data, cur));
+          if (!visit && cur !== doc) cur.childNodes.push(new Txt(text.slice(lt + 9, e < 0 ? n : e), cur));
           i = e < 0 ? n : e + 3;
         } else {
           /* DOCTYPE (with a possible internal subset) */
@@ -241,8 +244,11 @@
         if (info) XML.source.set(el, info);
         const attrEnd = self ? j - 1 : j;
         if (k < attrEnd) parseAttrs(text.slice(k, attrEnd), el, k, info);
-        cur.childNodes.push(el);
-        cur.children.push(el);
+        if (visit) visit(el);
+        if (!visit || cur === doc) {
+          cur.childNodes.push(el);
+          cur.children.push(el);
+        }
         if (!self) cur = el;
         i = j + 1;
       }
@@ -261,7 +267,7 @@
     if (!de) throw new Error('XML parse error: no root element');
     if (strict && (cur !== doc || doc.children.length !== 1)) throw new Error('XML parse error: incomplete document');
     return de;
-  };
+  }
 
   /**
    * Scan tags between [from, to): fn(local, kind, attrText, textBefore) where kind is 1 open, 2 close, 3 self-closing.

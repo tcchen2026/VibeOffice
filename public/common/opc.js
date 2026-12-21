@@ -1098,6 +1098,38 @@
   }
   const DIAGRAM_PART = /\/diagram(?:Data|Layout|QuickStyle|Colors)$/;
   const signatureRel = type => /^http:\/\/schemas\.openxmlformats\.org\/package\/2006\/relationships\/digital-signature\//.test(type || '');
+  const identityHint = /docPr|cNvPr|cTn|bookmark|permStart|permEnd|sldId|sldMasterId|sldLayoutId|sheetId|cacheId|numId|abstractNumId|PicBulletId|sdtPr|dxf|_x0000_|PrChange|numberingChange|cellIns|cellDel|cellMerge|<(?:[\w.-]+:)?(?:nsid|ins|del|moveFrom|moveTo)(?:Range(?:Start|End))?(?=[\s/>])/;
+  // A reader that scans a large body separately can mark its offsets in the immutable
+  // source. Never keep the decoded string (or a slice of it) in the model or package.
+  K.markBulkRange = function (pkg, part, from, to) {
+    const state = privateData.get(pkg);
+    if (state && to > from) (state.bulk ||= new Map()).set(pkg.find(part), { from, to });
+  };
+  function bulkIdentities(xml, name, range) {
+    const body = xml.slice(range.from, range.to);
+    // All attributes used by identity() end in id (any case), name, type or val.
+    // dxfs also reserves its children's positions. A prefix on an ordinary row, or
+    // a word like "dxf" in formula text, should not make us visit every cell.
+    if (!/(?:[iI][dD]|name|type|val)\s*=|dxfs/.test(body)) {
+      xml = xml.slice(0, range.from) + xml.slice(range.to);
+    }
+    // Deduplicate and detach attribute strings that could retain the entire input.
+    const found = new Set(), dxfs = new WeakMap();
+    const add = (scope, kind, id) => found.add(JSON.stringify([scope, kind, id]));
+    XML.visitElements(xml, el => {
+      const parent = el.parentNode;
+      if (parent.localName === 'dxfs' && parent.namespaceURI === NS.s) {
+        const index = dxfs.get(parent) || 0;
+        add('styles', 'dxf', index);
+        dxfs.set(parent, index + 1);
+      }
+      if (el.attrs) for (const a of attrs(el)) {
+        const ref = identity(el, a, name);
+        if (ref) add(ref.scope, ref.kind, ref.id);
+      }
+    });
+    return Array.from(found, key => JSON.parse(key));
+  }
   class Writer {
     constructor(pkg, options = {}) {
       this.pkg = pkg; this.doc = options.doc || {}; this.parts = new Map(); this.types = new Map();
@@ -1113,8 +1145,20 @@
       if (pkg) {
         for (const name of pkg.names) {
           this.mapping.set(this.key(pkg, name), name);
+          const range = privateData.get(pkg)?.bulk?.get(name);
+          if (range) {
+            // Commit reservations only after a complete parse. An unreadable original
+            // contributes no partial IDs. Reuse the small index on subsequent saves.
+            if (!range.ids) {
+              const text = pkg.text(name);
+              try { range.ids = identityHint.test(text) ? bulkIdentities(text, name, range) : []; }
+              catch (_) { range.ids = []; }
+            }
+            for (const [scope, kind, id] of range.ids) this.ids.reserve(scope, kind, id);
+            continue;
+          }
           const text = /\.(xml|vml)$/i.test(name) ? pkg.text(name) : null;
-          if (!text || !/docPr|cNvPr|cTn|bookmark|permStart|permEnd|sldId|sldMasterId|sldLayoutId|sheetId|cacheId|numId|abstractNumId|PicBulletId|sdtPr|dxf|_x0000_|PrChange|numberingChange|cellIns|cellDel|cellMerge|<(?:[\w.-]+:)?(?:nsid|ins|del|moveFrom|moveTo)(?:Range(?:Start|End))?(?=[\s/>])/.test(text)) continue;
+          if (!text || !identityHint.test(text)) continue;
           let tree; try { tree = K.parse(text); } catch (e) { continue; } // carried opaque if the original XML is malformed
           walk(tree, el => {
             if (el.localName === 'dxfs' && el.namespaceURI === NS.s) elements(el).forEach((e, i) => this.ids.reserve('styles', 'dxf', i));

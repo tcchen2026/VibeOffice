@@ -501,10 +501,13 @@
 
   /* ------------------------------------------------------------ worksheet */
   function sliceSheetData(text) {
-    const re = /<((?:[\w.-]+:)?)sheetData\b[^>]*?(\/?)>/g;
-    const m = re.exec(text);
+    // Comments and other non-element markup in retained properties can contain a
+    // literal <sheetData/>. Only a start tag delimits the rows.
+    const re = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<((?:[\w.-]+:)?)sheetData(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/g;
+    let m;
+    do { m = re.exec(text); } while (m && m[1] == null);
     if (!m) return { rest: text, from: 0, to: 0 };
-    if (m[2] === '/') return { rest: text.slice(0, m.index) + text.slice(re.lastIndex), from: 0, to: 0 };
+    if (m[0].endsWith('/>')) return { rest: text.slice(0, m.index) + text.slice(re.lastIndex), from: 0, to: 0 };
     const endTag = '</' + m[1] + 'sheetData>';
     const e = text.indexOf(endTag, re.lastIndex);
     const end = e < 0 ? text.length : e;
@@ -541,6 +544,7 @@
     const text = pkg.text(part);
     if (text == null) return;
     const sd = sliceSheetData(text);
+    K.markBulkRange(pkg, part, sd.from, sd.to);
     let el;
     try { el = XML.parse(sd.rest); } catch (e) { el = XML.parse(sd.rest.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')); }
     const preview2005 = el.namespaceURI === 'http://schemas.microsoft.com/office/excel/2005/8/worksheet';

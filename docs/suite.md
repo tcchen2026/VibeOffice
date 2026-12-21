@@ -402,6 +402,12 @@ for every removed declaration. Insertions at shared boundaries retain their orig
 relationship IDs and identity spaces before allocating new values. Master and layout IDs share one
 space; non-empty preset adjustment lists include every preset value in Office's order.
 
+Readers that scan a large XML body separately can mark its inner character range in the original
+decoded part with `L.opc.markBulkRange(pkg, part, from, to)`. ID reservation can then skip the body
+when it has no candidate attributes or indexed style definitions. If it might contain IDs, the XML
+visitor follows namespace bindings through the data while retaining only open ancestors. The package
+caches the original IDs after a complete scan. Each save still allocates its own IDs independently.
+
 GUID-bearing models opt into `duplicate` with `guidAttributes` and `guidFields`. Supply `guidValues`
 to identify definitions explicitly when some fields refer to shared people or other shared objects.
 `guidSources` includes definitions in separately written XML parts; `guidMap` receives their shared,

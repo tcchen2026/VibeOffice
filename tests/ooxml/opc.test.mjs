@@ -99,6 +99,38 @@ test('identity pre-scan ignores revision words in ordinary spreadsheet and slide
   } finally { K.parse = parse; }
 });
 
+test('bulk identity scans keep namespace scope without retaining completed siblings', async () => {
+  const name = 'cells.xml', start = '<root xmlns="' + N.s + '" xmlns:v="' + K.KNOWN_NS.v + '"><data>';
+  const body = '<row><v:shape id="_x0000_s1399"/></row><row xmlns:v="urn:other"><v:shape id="_x0000_s2000"/></row>';
+  const end = '</data><dxfs><dxf/><dxf/></dxfs><cfRule dxfId="5"/></root>';
+  const source = await pkg({ [name]: start + body + end });
+  K.markBulkRange(source, name, start.length, start.length + body.length);
+  const original = L.xmlTree.visitElements;
+  let scans = 0;
+  try {
+    L.xmlTree.visitElements = (text, visit) => {
+      scans++;
+      original(text, el => {
+        if (el.localName === 'row') assert.equal(el.parentNode.children.length, 0);
+        visit(el);
+      });
+    };
+    for (let i = 0; i < 2; i++) {
+      const ids = new K.Writer(source).ids;
+      assert.equal(ids.fresh(name, 'vml:_x0000_s'), '1400');
+      assert.deepEqual([...ids.space('styles', 'dxf').used], ['0', '1', '5']);
+    }
+    assert.equal(scans, 1, 'the immutable input is indexed once, each writer has its own allocations');
+  } finally { L.xmlTree.visitElements = original; }
+});
+
+test('a malformed bulk part contributes no partial identity reservations', async () => {
+  const name = 'cells.xml', text = '<root><data><cNvPr id="14"/></data></bad>';
+  const source = await pkg({ [name]: text });
+  K.markBulkRange(source, name, text.indexOf('<cNvPr'), text.indexOf('</data>'));
+  assert.equal(new K.Writer(source).ids.fresh(name, 'shape'), '1');
+});
+
 test('GUID copies remap selected definitions and references together, preserving user text and shared persons', () => {
   const a = '{12345678-1234-4234-8234-123456789ABC}', b = '{12345678-1234-4234-8234-123456789ABD}';
   const person = '{12345678-1234-4234-8234-123456789ABE}', guidMap = {};

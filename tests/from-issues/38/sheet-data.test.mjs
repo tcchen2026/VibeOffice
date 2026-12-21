@@ -73,4 +73,42 @@ test('Issue 38: preserve scoped namespaces on both sides of the rows through Str
   assert.equal(rows.length, 8);
   assert.equal(rows[0].children[0].firstElementChild.textContent, '42');
   assert.equal(rows[7].children[116].firstElementChild.textContent, '935');
+  const copy = await L.xlsxRead.read(bytes);
+  assert.equal(copy.sheets[0].get(7, 116)?.v, 935);
+});
+
+test('Issue 38: conditional formatting can reserve style IDs without parsing the original rows', async () => {
+  const wb = await input((name, data) => {
+    if (name === sheet) data = data.replace('</sheetData>', '</sheetData>' +
+      '<conditionalFormatting sqref="A1:A8"><cfRule type="cellIs" dxfId="0" priority="1" operator="greaterThan">' +
+      '<formula>1</formula></cfRule></conditionalFormatting>');
+    if (name === 'xl/styles.xml') data = data.replace(/<dxfs count="0"(?:\/>|><\/dxfs>)/,
+      '<dxfs count="1"><dxf><font><b/></font></dxf></dxfs>');
+    return { name, data: K.strictXML(data) };
+  });
+  wb.sheets[0].cell(1, 1).v = 99;
+  const saved = await saveWithoutRowTrees(wb);
+  const copy = await L.xlsxRead.read(saved);
+  assert.equal(copy.sheets[0].cf[0].rules[0].dxf, 0);
+  assert.equal(copy.sheets[0].get(1, 1).v, 99);
+  await saveWithoutRowTrees(copy);
+});
+
+test('Issue 38: ID keywords in a formula do not require a worksheet tree', async () => {
+  const wb = workbook();
+  wb.sheets[0].cell(0, 0).f = 'LEN("dxf sheetId xmlns Ignorable http://purl.oclc.org/ooxml/")';
+  const copy = await L.xlsxRead.read(await L.xlsxWrite.bytes(wb));
+  const saved = await saveWithoutRowTrees(copy);
+  assert.equal((await L.xlsxRead.read(saved)).sheets[0].get(0, 0).f, wb.sheets[0].get(0, 0).f);
+});
+
+test('Issue 38: an identity in a cell extension still reserves its original number', async () => {
+  const wb = await input((name, data) => {
+    if (name === sheet) data = data.replace('</c>', '<extLst><ext uri="urn:test">' +
+      '<xdr:cNvPr xmlns:xdr="' + K.KNOWN_NS.xdr + '" id="812" name="Preview"/></ext></extLst></c>');
+    return { name, data };
+  });
+  const pack = K.begin(wb, K.format(wb, 'xlsx'), L.preserve.ownership(wb));
+  assert.equal(pack.writer.ids.fresh(sheet, 'shape'), '813');
+  await saveWithoutRowTrees(wb);
 });
