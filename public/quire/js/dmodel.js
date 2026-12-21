@@ -468,8 +468,17 @@
       const def = D.defaultStyleId(doc, 'paragraph'), normal = doc.styles[def];
       if (ctx.tblPPr.jc && (sid === def || !doc.styles[sid]) && normal && normal.pPr && normal.pPr.jc === 'left' && (doc.settings.compat || 12) < 15 && !doc.settings.tblFsJcOverride) pPr = Object.assign({}, pPr, { jc: ctx.tblPPr.jc });
     } else pPr = D.styleProps(doc, sid).pPr;
-    const num = (p.pPr.num !== undefined ? p.pPr.num : pPr.num);
+    let num = p.pPr.num !== undefined ? p.pPr.num : pPr.num;
     if (num && num.id && num.id !== '0') {
+      /* A style can specify just the list. Its w:lvl/w:pStyle selects the level
+         (OOXML 17.9.24). A paragraph's own numbering still takes precedence. */
+      if (p.pPr.num === undefined) {
+        const levels = D.numDef(doc, num.id)?.abs?.levels;
+        for (let i = 0; i < 9; i++) if (levels?.[i]?.pStyle === sid) {
+          if (i !== num.lvl) num = { ...num, lvl: i };
+          break;
+        }
+      }
       const lv = D.numLevelDef(doc, num.id, num.lvl || 0);
       if (lv && lv.ind) {
         pPr = D.mergePPr(pPr, { ind: lv.ind });
@@ -1043,11 +1052,14 @@
   function finishHistory(t, sel, rev) {
     for (const [o, e] of t.objs) { if (e.k === 'p') o._v = (o._v || 0) + 1; if (e.k === 'tbl') o._v = (o._v || 0) + 1; }
     D.doc._idxDirty = true;
-    D.stylesChanged();
+    /* Undoing a run of typing or deletions touches the same paragraphs as the edit.
+       Keep the full refresh for changes to structure, styles or other document state. */
+    const local = !t.struct && !t.global && !t.full && t.paras.size > 0 && ['type', 'del', 'fdel'].includes(t.merge);
+    if (!local) D.stylesChanged();
     forcedCheck();
     H.rev = rev;
     D.doc.dirty = H.rev !== H.saved;
-    L.bus.emit('doc-changed', { history: true, full: true });
+    L.bus.emit('doc-changed', local ? { history: true, paras: t.paras } : { history: true, full: true });
     L.bus.emit('history', { sel });
   }
   /** a document just opened or made: the state it is in is the saved one */

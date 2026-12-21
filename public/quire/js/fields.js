@@ -278,7 +278,7 @@
         for (const it of b.p.runs) { if (o >= b.o && (it.t === 'fn' || it.t === 'en')) return fmt(LY.noteNum ? LY.noteNum(it) : '1'); o += D.ilen(it); }
         return 'Error! Not a valid footnote reference.';
       }
-      case 'STYLEREF': return styleRef(f, pos);
+      case 'STYLEREF': return styleRef(f, pos, instr);
       case '=': {
         try {
           const v = L.tables.evalFormula(f.expr, pos ? pos.p : null);
@@ -299,16 +299,16 @@
         return 'Error! Bookmark not defined.';
     }
   };
+  function paragraphNumber(p, f) {
+    const lb = LY.labels && LY.labels.get(p.id);
+    return lb ? applyGeneral(lb.text.replace(/[.)]\s*$/, ''), f.fmt) : '0';
+  }
   function refValue(f, pos) {
     const name = f.args[0];
     const b = F.bookmarks().get(name);
     if (!b) return 'Error! Reference source not found.';
     void pos;
-    if (f.sw['\\n'] || f.sw['\\r'] || f.sw['\\w']) {
-      const lb = LY.labels && LY.labels.get(b.p.id);
-      if (lb) return applyGeneral(lb.text.replace(/[.)]\s*$/, ''), f.fmt);
-      return '0';
-    }
+    if (f.sw['\\n'] || f.sw['\\r'] || f.sw['\\w']) return paragraphNumber(b.p, f);
     let t = O.textRange(D.pos(b.p, b.o), D.pos(b.endP, b.endO), ' ');
     t = t.replace(/[\r\n\v]+/g, ' ');
     if (f.sw['\\p'] && pos) { const here = LY.pageOf(pos), there = LY.pageOf(D.pos(b.p, b.o)); t += here >= 0 && there >= 0 ? (here === there ? (pos.p._o < b.p._o ? ' below' : ' above') : ' on page ' + (there + 1)) : ''; }
@@ -346,22 +346,21 @@
     if (f.sw['\\h']) return '';
     return applyGeneral(String(done), f.fmt.length ? f.fmt : []);
   }
-  function styleRef(f, pos) {
+  /* A running title can reference the same heading twice, once for its number and once for its text. */
+  F.styleRefText = (p, f) => f.sw['\\n'] ? paragraphNumber(p, f) : D.plainText(p).trim();
+  function styleRef(f, pos, instr) {
     const d = doc();
+    let p = pos && D.storyOf(d, pos.p) === d.main ? pos.p : null;
+    if (!p) {
+      const pg = LY.pages[LY.hfEdit ? LY.hfEdit.page : 0];
+      if (pg) return LY.styleRefOnPage(pg, instr);
+      p = D.firstPara(d.main.blocks);
+    }
     const name = (f.args[0] || '').toLowerCase();
     const st = D.findStyleByName(d, name) || d.styles[f.args[0]];
     const level = /^\d$/.test(name) ? +name : 0;
     const matches = (p) => (level ? D.headingLevel(d, p) === level : st && (p.pPr.style || 'Normal') === st.id);
-    let p = pos && D.storyOf(d, pos.p) === d.main ? pos.p : null;
-    if (!p) {
-      /* in headers: first matching paragraph on the page being edited, else the nearest before */
-      const pg = LY.hfEdit ? LY.pages[LY.hfEdit.page] : LY.pages[0];
-      if (pg) { const frags = pg.body.querySelectorAll('.p'); for (const fr of frags) { const q = D.byId(d, +fr.dataset.pid); if (q && matches(q)) return D.plainText(q).trim(); } }
-      p = d.main.paras && d.main.paras[0];
-    }
-    D.reindex(d);
-    let q = p;
-    while (q) { if (matches(q)) return D.plainText(q).trim(); q = D.prevPara(d, q); }
+    for (let q = p; q; q = D.prevPara(d, q)) if (matches(q)) return F.styleRefText(q, f);
     return 'Error! No text of specified style in document.';
   }
   function ifValue(f, pos) {
@@ -467,8 +466,6 @@
   F.beforeSave = function () {
     if (!(app() && app().opts.updateFieldsOnPrint)) return;
   };
-  /* dynamic fields in headers refresh after layout */
-  L.bus.on('layout-done', () => { if (LY.refreshDynamic) LY.refreshDynamic(); });
 
   /* ================= tables of contents, figures, index ================= */
   /** text width of the main section for right-aligned tab stops */

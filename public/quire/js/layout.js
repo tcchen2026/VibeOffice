@@ -1111,7 +1111,7 @@
       return (fromEnd ? spans[spans.length - 1] : spans[0]).join('').trim() || null;
     };
     /* a paragraph in the style is a hit even when empty: Word then shows nothing */
-    const hit = (q, from, to, fromEnd) => (isChar ? charHit(q, from, to == null ? D.plen(q) : to, fromEnd) : paraHit(q) ? D.plainText(q).trim() : null);
+    const hit = (q, from, to, fromEnd) => (isChar ? charHit(q, from, to == null ? D.plen(q) : to, fromEnd) : paraHit(q) ? L.fields.styleRefText(q, f) : null);
     let frags = Array.from(page.body.querySelectorAll('.p[data-pid]')).filter((e) => !e.closest('.shp, .frm-abs'));
     if (last) frags = frags.reverse();
     for (const e of frags) {
@@ -1121,8 +1121,8 @@
       const r = hit(q, +e.dataset.from || 0, isFinite(tt) ? tt : null, last);
       if (r != null) return r;
     }
-    /* not on this page: search back from its start, then forward from its end */
-    D.reindex(d);
+    /* Search back from the start, then forward from the end. D.byId and the paragraph
+       iterators refresh a stale index, so all pages can share the one built for pagination. */
     const firstE = frags.length ? (last ? frags[frags.length - 1] : frags[0]) : null;
     const lastE = frags.length ? (last ? frags[0] : frags[frags.length - 1]) : null;
     const firstQ = firstE && D.byId(d, +firstE.dataset.pid), lastQ = lastE && D.byId(d, +lastE.dataset.pid);
@@ -1305,17 +1305,35 @@
         pageIdx = fromPage; si = ps.si; st = { bi, sub: ps.sub }; numVal = ps.numVal; firstOfSection = ps.firstOfSection;
       } else fromPage = 0;
     } else fromPage = 0;
-    /* pages from fromPage are laid out again; the old ones stay in the DOM (behind the new ones) until we know
-       whether the layout re-joins them, so an edit early in a long document doesn't detach every later page */
+    /* An edit can start on page one and still rejoin the old layout. Keep the old pages
+       behind the new ones until we know which can be reused. */
     const keep = oldPages.slice(0, fromPage);
-    const resyncCandidates = oldPages.slice(fromPage);
-    if (!fromPage) { LY.root.textContent = ''; LY.insertAnchor = null; LY.tbChains = new Map(); }
+    const full = !fromPage && !LY.resyncOK;
+    const resyncCandidates = full ? [] : oldPages.slice(fromPage);
+    if (full) { LY.root.textContent = ''; LY.insertAnchor = null; LY.tbChains = new Map(); }
     else LY.insertAnchor = resyncCandidates.length ? resyncCandidates[0].el : null;
     LY.pages = keep;
     let page = null, region = null;
+    /* WebKit revisits earlier pages when measuring each new one. Keep completed pages
+       off the live tree for the full pass there. Reattaching them costs more in Chromium. */
+    const finished = full && navigator.vendor === 'Apple Computer, Inc.' ? document.createDocumentFragment() : null;
+    const deferred = [];
+    let moved = -1;
+    const refreshFields = (pages) => {
+      const k = LY.refreshDynamic(pages);
+      if (k >= 0 && (moved < 0 || k < moved)) moved = k;
+    };
     const carried = () => { const prev = LY.pages[LY.pages.length - 1]; return (prev && prev.notes && prev.notes.carry()) || null; };
     const startPage = (natural) => {
       const noteCarry = carried();
+      /* Stop at the first linked text box waiting to be filled by a later page. */
+      if (finished && page && !LY.tbChains.waiters) {
+        /* Measure tabs around running titles while only this page is live. A page
+           with totals needs its final field values before we can measure it. */
+        if (page.el.querySelector('.fdyn[data-fty="NUMPAGES"], .fdyn[data-fty="SECTIONPAGES"]')) deferred.push(page);
+        else refreshFields([page]);
+        finished.appendChild(page.el);
+      }
       page = newPage(sections, si, pageIdx, numVal, firstOfSection, ctx);
       page.start = { block: blocks[st.bi], sub: st.sub, si, numVal, firstOfSection, noteCarry, natural: !!natural };
       page.notes = d.fn && Object.keys(d.fn).length ? noteArea(page, ctx, noteCarry) : null;
@@ -1404,7 +1422,7 @@
          break that ended the paragraph before (in every layout mode: Word 2016's prints,
          tests/quire/page-breaks.test.mjs); Word 2013+ documents (compat 15) drop it wherever the break stood */
       const natural = res.stop === 'full' || !!res.pbb || (d.settings && d.settings.compat) >= 15 || (res.stop === 'page' && !st.sub);
-      if (fromPage && LY.resyncOK) {
+      if (LY.resyncOK) {
         const old = resyncCandidates.find((op) => op.idx === pageIdx && op.start && op.start.block === nextStart.block && JSON.stringify(op.start.sub) === JSON.stringify(nextStart.sub) && op.start.si === si && op.start.numVal === numVal && op.start.natural === natural && JSON.stringify(op.start.noteCarry || null) === JSON.stringify(carried()));
         if (old && LY.resyncOK(old, blocks.indexOf(old.start.block))) {
           for (const op of resyncCandidates) { if (op.idx >= old.idx) LY.pages.push(op); else op.el.remove(); }
@@ -1438,13 +1456,18 @@
         }
       }
     }
+    if (finished) {
+      /* The last page and any pages left live have not had their fields updated yet. */
+      for (let k = finished.childElementCount; k < LY.pages.length; k++) deferred.push(LY.pages[k]);
+      LY.root.prepend(finished);
+    }
     /* finish: page numbers that depend on the total */
     fieldCounts = { total: LY.pages.length, sections: [] };
     for (const p of LY.pages) fieldCounts.sections[p.si] = (fieldCounts.sections[p.si] || 0) + 1;
     // Fill in the totals. Pages are laid out again only from the first one where a new value
     // changes a paragraph's height (a line wraps differently, a header grows); a bounded number
     // of passes, as that can change the total again.
-    const moved = LY.refreshDynamic();
+    refreshFields(finished ? deferred : LY.pages);
     if (moved >= 0 && fieldPass < 3) {
       const resyncOK = LY.resyncOK;
       LY.resyncOK = null; // later pages were laid out against the old heights
@@ -1542,16 +1565,16 @@
       for (const r of p.regions) { r.el.style.top = r.y + off + 'px'; fixAbsFrames(r.el); }
     }
   }
-  /** update PAGE/NUMPAGES fields after layout; returns the index of the first page whose
+  /** Update dynamic fields on the given pages. Returns the index of the first page whose
       layout the new values change (a paragraph's height changed), or -1 */
-  LY.refreshDynamic = function () {
+  LY.refreshDynamic = function (pages = LY.pages) {
     const updates = [];
-    LY.pages.forEach((p, k) => {
+    for (const p of pages) {
       for (const f of p.el.querySelectorAll('.fdyn')) {
         const value = LY.dynField(f.dataset.fty, f.dataset.fmt, p, f.dataset.instr);
-        if (f.textContent !== value) updates.push([f, value, k]);
+        if (f.textContent !== value) updates.push([f, value, p.idx]);
       }
-    });
+    }
     if (!updates.length) return -1;
     /* read every height before the first write, so the browser lays out once before and once after */
     const frags = new Map();
@@ -1664,8 +1687,7 @@
     const ld = lastDirty;
     LY.resyncOK = (oldPage, bi) => bi > ld;
     R.clearCaches();
-    LY.paginate(fromPage);
-    LY.resyncOK = null;
+    try { LY.paginate(fromPage); } finally { LY.resyncOK = null; }
     LY.lastBlocks = blocks.slice();
     LY.lastLabels = LY.labels;
     LY.lastNotes = LY.noteNums;

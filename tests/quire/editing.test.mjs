@@ -360,6 +360,31 @@ test('a page break ends its paragraph: a heading applied after it leaves the tex
   assert.deepEqual(undone, [['', 'NoteNext'], ['', 'Tail']]);
 });
 
+test('STYLEREF can show the chapter number and title separately, also on later pages', async () => {
+  const result = await run(() => {
+    const { D, layout, fields } = L, d = D.newDoc();
+    // The C# specification's appendix styles share one list. Its levels name their styles.
+    const list = D.makeNumberAbs('upperLetter', '%1.'), id = D.addNum(d, list);
+    for (const [i, style] of ['Heading1', 'Heading2'].entries()) {
+      list.levels[i].pStyle = D.useStyle(d, style);
+      d.styles[style].pPr.num = { id, lvl: 0 };
+    }
+    const chapter = (name, num) => D.para([D.text(name)], { style: 'Heading1', num, pageBreakBefore: true });
+    d.main.blocks = [
+      chapter('Statements', { id: D.addNum(d, D.makeNumberAbs('decimal', '%1.')), lvl: 0 }),
+      D.para([D.text('Body')], { pageBreakBefore: true }), chapter('Documentation'),
+      D.para([D.text('Tags')], { style: 'Heading2' }), chapter('Grammar'),
+    ];
+    L.app.loadDoc(d, 'Chapters');
+    const title = 'STYLEREF "Heading 1"', number = title + '\\n \\* MERGEFORMAT';
+    return layout.pages.map((page) => [
+      layout.styleRefOnPage(page, number), layout.styleRefOnPage(page, title),
+      fields.evaluate(number, D.pos(page.start.block, 0)),
+    ]);
+  });
+  assert.deepEqual(result, [['1', 'Statements', '1'], ['1', 'Statements', '1'], ['A', 'Documentation', 'A'], ['B', 'Grammar', 'B']]);
+});
+
 test('a paragraph that leaves its list says nothing about numbering, unless its style numbers by itself', async () => {
   const result = await run(async () => {
     const { D, ed: E } = L, d = D.newDoc();

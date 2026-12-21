@@ -141,8 +141,9 @@ test('pct25 shading is a quarter of the pattern colour over the fill', async () 
   assert.deepEqual(r.cells[0], ['rgb(191, 191, 191)', 'rgb(0, 0, 0)']);
 });
 
+const fld = (instr) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>stale</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+
 test('STYLEREF: a style named with its aliases or by one; the first paragraph in it on the page, even empty', async () => {
-  const fld = (instr) => `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> ${instr} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>stale</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
   const t = (s) => `<w:r><w:t xml:space="preserve">${s}</w:t></w:r>`;
   const head = (s) => `<w:p><w:pPr><w:pStyle w:val="ProductHead"/></w:pPr>${s ? t(s) : ''}</w:p>`;
   const r = await open(head('') + head('Alpha') + p('Body') + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + p('More') + head('Beta'), {
@@ -151,6 +152,73 @@ test('STYLEREF: a style named with its aliases or by one; the first paragraph in
   });
   // Word 2016: nothing on the first page (its first Product Head paragraph is empty), Beta on the second
   assert.deepEqual(r.footers, ['A[] B[]', 'A[Beta] B[Beta]']);
+});
+
+test('STYLEREF reuses the paragraph index and updates running titles on unchanged pages', async () => {
+  const br = p('<w:r><w:br w:type="page"/></w:r>');
+  const heading = (s) => `<w:p><w:pPr><w:pStyle w:val="Chapter"/></w:pPr><w:r><w:t>${s}</w:t></w:r></w:p>`;
+  const body = p('Preface') + br + heading('Alpha') + br + p('Body') + br + heading('Beta') + br + p('End');
+  await open(body, {
+    styles: '<w:style w:type="paragraph" w:styleId="Chapter"><w:name w:val="Chapter"/><w:basedOn w:val="Normal"/></w:style>',
+    footer: fld('STYLEREF Chapter'),
+  });
+  const result = await page.evaluate(`(() => {
+    const { D, layout: ly, ed } = L, d = D.doc;
+    const titles = () => ly.pages.map((p) => p.ftr.querySelector('.fdyn').textContent);
+    const initial = titles();
+    const reindex = D.reindex;
+    let builds = 0;
+    D.reindex = (doc) => { builds++; return reindex(doc); };
+    try {
+      ly.refreshDynamic();
+      const clean = builds;
+      D.invalidate(d);
+      ly.refreshDynamic();
+      const dirty = builds - clean;
+      const heading = d.main.blocks.find((p) => p.pPr.style === 'Chapter');
+      const next = ly.pages[2];
+      ed.setSel(D.pos(heading, D.plen(heading)));
+      ed.typeText('!');
+      const edited = titles(), reused = ly.pages[2] === next;
+      D.undo();
+      const undo = titles(), undoReused = ly.pages[2] === next;
+      D.redo();
+      return { initial, clean, dirty, edited, reused, undo, undoReused, redo: titles(), redoReused: ly.pages[2] === next };
+    } finally { D.reindex = reindex; }
+  })()`);
+  assert.deepEqual(result.initial, ['Alpha', 'Alpha', 'Alpha', 'Beta', 'Beta']);
+  assert.equal(result.clean, 0, 'no rebuild per page without a heading');
+  assert.equal(result.dirty, 1, 'one rebuild when the index is stale');
+  assert.deepEqual(result.edited, ['Alpha!', 'Alpha!', 'Alpha!', 'Beta', 'Beta']);
+  assert.equal(result.reused, true, 'the next page keeps its layout');
+  assert.deepEqual(result.undo, result.initial);
+  assert.equal(result.undoReused, true, 'undo keeps the next page too');
+  assert.deepEqual(result.redo, result.edited);
+  assert.equal(result.redoReused, true, 'redo keeps the next page too');
+});
+
+test('WebKit pagination keeps completed pages out of measurements and fills in totals in page order', async () => {
+  const br = p('<w:r><w:br w:type="page"/></w:r>');
+  await open(p('A') + br + p('B', fld('NUMPAGES')) + br + p('C', fld('SECTIONPAGES')), { footer: fld('PAGE') });
+  const result = await page.evaluate(`(() => {
+    const { D, layout: ly } = L, flow = ly.flow;
+    const vendor = Object.getOwnPropertyDescriptor(navigator, 'vendor');
+    let peak = 0;
+    try {
+      Object.defineProperty(navigator, 'vendor', { configurable: true, value: 'Apple Computer, Inc.' });
+      ly.flow = (...args) => { peak = Math.max(peak, ly.root.childElementCount); return flow(...args); };
+      // Change the total since the previous layout. The two middle pages need the final count.
+      D.doc.main.blocks.push(D.para([D.text('D')], { pageBreakBefore: true }));
+      ly.render();
+      const pages = [...ly.root.querySelectorAll(':scope > .pg')];
+      return { peak, fields: pages.map((pg) => [...pg.querySelectorAll('.fdyn')].map((x) => x.textContent)) };
+    } finally {
+      ly.flow = flow;
+      if (vendor) Object.defineProperty(navigator, 'vendor', vendor); else delete navigator.vendor;
+    }
+  })()`);
+  assert.deepEqual(result.fields, [['1'], ['2', '4'], ['3', '4'], ['4']]);
+  assert.equal(result.peak, 1, 'only the page being measured stays attached');
 });
 
 test('each SmartArt diagram is drawn from its own drawing, its text with its bullets', async (t) => {

@@ -280,6 +280,16 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   paragraph's height (a line wraps, a footer grows), so a long document with "Page X of Y" opens in
   one layout pass (181 pages: 330 ms, was 600 ms with a second full pass). This handles changes such
   as 9 to 10 or 99 to 100 pages, including when deleting pages reduces the count again.
+- Running titles can show a heading's number (`STYLEREF "Heading 1" \n`) alongside its text
+  (`STYLEREF "Heading 1"`). A list level can [name the paragraph style it numbers](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.paragraphstyleidinlevel?view=openxml-3.0.1),
+  so a subheading such as A.1 leaves the next appendix at B. In Microsoft's
+  [C# Language Specification](https://www.microsoft.com/en-us/download/details.aspx?id=7029)
+  (527 pages in Chromium), editing the title of chapter 8 updated 15 running titles. Typing in
+  the body refreshed all 512 STYLEREF fields using the current paragraph index, avoiding 952
+  index rebuilds per keystroke. Typing on the first page, undoing and redoing can also reuse
+  subsequent pages once the page breaks match. During full pagination WebKit measures running
+  titles one page at a time and sets completed pages aside. Pages with document or section
+  totals get their fields updated once all pages are back in order.
 - Formatting symbols are drawn over the text without changing run shaping, line wrapping or
   paragraph heights. The symbols are omitted from PDF and print output. Showing hidden text can
   still reveal additional content and affect layout. Marks follow rotated text boxes, zoom,
@@ -628,6 +638,12 @@ The reproducible OOXML run uses the pinned LibreOffice, Apache POI and Open XML 
 and LibreOffice compare the saved file with its original. Page counts, Word's saved page-break markers
 and reference PDFs help diagnose layout. Missing fonts, tight wrapping around irregular pictures,
 vertical text and complex data bindings remain known differences.
+
+The 2026-12-20 STYLEREF check covered 77 Word-saved DOCX files with at least eight stored pages
+or a STYLEREF in a header or footer (17 files). All opened in Chromium with the same page counts
+as before the change, and 48 matched Word's stored count. In the C# specification, a body edit
+and a chapter rename survived save and reopen with all six STYLEREF instructions and 1,829
+bookmark names intact. LibreOffice also displayed the revised running title.
 
 The 2026-12-13 package comparison against `f4e2936` covered 2,902 documents and templates.
 Outcomes matched in all 20,314 save, repeat and edit attempts, including 147 existing failures
