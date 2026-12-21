@@ -1643,7 +1643,7 @@
    */
   LY.update = function (info) {
     const d = doc();
-    if (!LY.root) return;
+    if (!LY.root || info?.tx?.layoutReady) return;
     if (LY.view !== 'print' && LY.view !== 'reading' && LY.view !== 'preview' || !info || info.full || info.global || D.styleVer !== LY.lastStyleVer || !LY.pages.length) return LY.render();
     const blocks = d.main.blocks;
     /* first top-level index that changed */

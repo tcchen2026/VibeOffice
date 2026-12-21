@@ -580,55 +580,127 @@
     p.runs.splice(D.insertIndex(p, pos.o), 0, ...items);
     return D.pos(p, pos.o + (resultText ? String(resultText).length : 0));
   };
-  /** locate field parts within a story: returns {begin:{p,i,o}, sep, end} for fid */
-  O.findField = function (story, fid) {
+  /** Locate the delimiters and any fields nested in the result. A pasted copy
+      may have the same internal id, so use the actual begin run when known. */
+  O.findField = function (story, fid, begin) {
     const out = {};
     for (const p of story.paras || []) {
       let o = 0;
       for (let i = 0; i < p.runs.length; i++) {
-        const it = p.runs[i];
+        const it = p.runs[i], n = D.ilen(it);
         if (it.fid === fid) {
-          if (it.t === 'fb') out.begin = { p, i, o, it };
-          else if (it.t === 'fs') out.sep = { p, i, o, it };
-          else if (it.t === 'fe') out.end = { p, i, o, it };
+          if (it.t === 'fb' && (!begin || begin === it)) out.begin = { p, i, o, it };
+          else if (out.begin && it.t === 'fs') out.sep = { p, i, o, it };
+          else if (out.begin && it.t === 'fe') { out.end = { p, i, o, it }; return out; }
+        } else if (out.sep) {
+          if (it.t === 'fb') (out.nested ||= []).push(it);
+          else if (it.t === 'sdts' || it.t === 'sdte' || (n && !['text', 'tab', 'br', 'sym'].includes(it.t))) out.hasObjects = true;
         }
-        o += D.ilen(it);
+        /* Rebuilding the result must not silently accept a pending revision. */
+        if (out.begin && (it.rPr?.ins || it.rPr?.del || it.rPr?.chg || it.move)) out.revised = true;
+        o += n;
       }
+      if (out.sep && (p.mark || p.pPr.chg)) out.revised = true;
     }
     return out;
   };
-  /** replace a field's result with new blocks or text */
-  O.setFieldResult = function (story, fid, result) {
-    const d = doc();
-    const f = O.findField(story, fid);
-    if (!f.begin || !f.end) return;
-    if (!f.sep) {
-      /* field without separator: add one right before the end */
-      D.touch(f.end.p);
-      f.end.p.runs.splice(f.end.i, 0, D.item('fs', { fid }, L.clone(f.end.it.rPr)));
-      return O.setFieldResult(story, fid, result);
-    }
-    const a = D.pos(f.sep.p, f.sep.o), b = D.pos(f.end.p, f.end.o);
-    /* remove old result */
-    const trk = d.settings.track; d.settings.track = false;
-    try {
-      if (f.sep.p === f.end.p) {
-        /* single-paragraph result: drop the items between the markers, leaving both markers intact */
-        if (f.end.i > f.sep.i + 1) { D.touch(f.sep.p); f.sep.p.runs.splice(f.sep.i + 1, f.end.i - f.sep.i - 1); }
-      } else if (!D.eqPos(a, b)) O.deleteRange(a, b);
-      let g = O.findField(D.storyOf(d, f.sep.p) || story, fid);
-      if (g.begin && g.end && !g.sep) { D.touch(g.end.p); g.end.p.runs.splice(g.end.i, 0, D.item('fs', { fid }, L.clone(g.end.it.rPr))); g = O.findField(D.storyOf(d, g.end.p) || story, fid); }
-      if (!g.sep) return;
-      const at = D.pos(g.sep.p, g.sep.o);
-      if (typeof result === 'string') {
-        const rp = L.clone(g.begin.it.rPr || {});
-        const ins = D.splitAt(at.p, at.o);
-        void ins;
-        if (result) { D.touch(at.p); const i = at.p.runs.indexOf(g.sep.it) + 1; at.p.runs.splice(i, 0, D.text(result, rp)); D.normalize(at.p); }
-      } else if (Array.isArray(result)) {
-        O.insertBlocks(at, result, { keepFormat: true });
+  /* Keep bookmark, comment and permission boundaries at their entry offsets.
+     A shorter title can bring a mark up to the page field, never inside it. */
+  function keepResultMarks(old, rows, start, end, destinations) {
+    for (let i = 0; i < old.length; i++) {
+      const p = old[i], row = rows[destinations[i]], marks = [];
+      const stop = p === end.p ? end.i : p.runs.length;
+      let offset = 0;
+      for (let j = i ? 0 : start; j < stop; j++) {
+        const it = p.runs[j];
+        if (it.t === 'bs' || it.t === 'be' || it.t === 'cs' || it.t === 'ce' || it.t === 'perm') {
+          if (row) marks.push({ it, offset });
+          else rows.at(-1).runs.push(it);
+        }
+        offset += D.ilen(it);
       }
-    } finally { d.settings.track = trk; }
+      if (!marks.length) continue;
+      let limit = 0;
+      for (const it of row.runs) { if (it.t === 'fb') break; limit += D.ilen(it); }
+      for (const mark of marks.reverse()) row.runs.splice(D.splitAt(row, Math.min(mark.offset, limit)), 0, mark.it);
+    }
+  }
+  /** Field markers have zero width. Replace exactly the runs between the separator and
+      the end, even when the begin, separator and first result have the same offset. */
+  O.setFieldResult = function (story, fid, result, opts = {}) {
+    const { begin, sep, end } = opts.field || O.findField(story, fid);
+    if (!begin || !end) return false;
+    const first = (sep || end).p, start = sep ? sep.i + 1 : end.i;
+    const separator = sep ? [] : [D.item('fs', { fid }, L.clone(end.it.rPr))];
+    if (first === end.p && start > end.i) return false;
+    if (typeof result === 'string' && first === end.p) {
+      const runs = result ? [D.text(result, L.clone(begin.it.rPr))] : [];
+      D.touch(first).runs.splice(start, end.i - start, ...separator, ...runs);
+      return true;
+    }
+
+    /* Word often puts the end marker on the following paragraph, alongside a section
+       break, a bookmark or the next field. Leave that paragraph completely alone. */
+    const d = doc(), a = D.info(d, first), b = D.info(d, end.p);
+    if (!a || !b || a.cont !== b.cont || a.i > b.i) return false;
+    const separateEnd = first !== end.p && end.i === 0;
+    const old = a.cont.blocks.slice(a.i, b.i + (separateEnd ? 0 : 1));
+    const last = old.at(-1);
+    if (old.some(p => p.t !== 'p' || (p !== last && (p.sect || p.pPr.sdte)) || (p !== first && p.pPr.sdts))) return false;
+    const prefix = first.runs.slice(0, start).concat(separator);
+    const suffix = separateEnd ? [] : end.p.runs.slice(end.i);
+    const rows = typeof result === 'string' ? [D.para(result ? [D.text(result, L.clone(begin.it.rPr))] : [])] : result;
+    if (!rows.length || rows.some(p => p.t !== 'p')) return false;
+    /* Entries can move when headings are added or removed. Follow the target
+       bookmark for the caret and range markers, falling back to the row index. */
+    const byKey = new Map();
+    if (opts.rowKey) rows.forEach((p, i) => {
+      const key = opts.rowKey(p);
+      if (key) byKey.set(key, byKey.has(key) ? null : i);
+    });
+    const destinations = old.map((p, i) => byKey.get(opts.rowKey?.(p)) ?? i);
+    keepResultMarks(old, rows, start, end, destinations);
+
+    /* Reuse paragraph identities and direct formatting. Only a change in the number
+       of entries changes the block list. Keep the last paragraph mark with the end. */
+    const out = rows.map((row, i) => {
+      const p = old[i];
+      /* A preliminary pagination resolves page numbers. Include new entries in
+         the dirty range too, so their final numbers are painted on every page. */
+      if (!p) return D.touch(row);
+      D.touch(p);
+      p.runs = row.runs;
+      if (row.pPr.style && p.pPr.style !== row.pPr.style && !(i === 0 && sep?.o)) {
+        p.pPr = { ...p.pPr, ...row.pPr };
+      }
+      return p;
+    });
+    out[0].runs = prefix.concat(out[0].runs);
+    const tail = out.at(-1), resultEnd = D.plen(tail);
+    tail.runs = tail.runs.concat(suffix);
+    if (old.length !== out.length) {
+      for (const key of ['sect', 'mark']) if (last[key]) {
+        tail[key] = last[key];
+        if (out.length > old.length) delete last[key];
+      }
+      if (last.pPr.sdte) {
+        tail.pPr.sdte = last.pPr.sdte;
+        if (out.length > old.length) delete last.pPr.sdte;
+      }
+      D.touchList(a.cont).blocks.splice(a.i, old.length, ...out);
+    }
+    const sel = opts.selection;
+    if (sel) for (const key of ['a', 'f']) {
+      const pos = sel[key], i = old.indexOf(pos.p);
+      if (i < 0 || (pos.p === first && pos.o < sep?.o)) continue;
+      if (pos.p === end.p && pos.o > end.o) {
+        sel[key] = D.pos(tail, resultEnd + pos.o - end.o);
+      } else {
+        const p = out[Math.min(destinations[i], out.length - 1)];
+        sel[key] = D.pos(p, Math.min(D.plen(p), pos.o));
+      }
+    }
+    return true;
   };
   /** remove field markers whose partners are missing (after deletions) */
   O.repairFields = function (story) {

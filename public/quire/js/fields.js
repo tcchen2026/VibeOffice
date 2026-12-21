@@ -288,8 +288,8 @@
       case 'IF': return ifValue(f, pos);
       case 'MERGEFIELD': case 'MERGEREC': case 'MERGESEQ': case 'NEXT': case 'NEXTIF': case 'SKIPIF':
         return opts.mergeValue ?? L.mailmerge.previewField(opts.it || { instr }, pos);
-      case 'TOC': return opts.blocks ? F.buildTOC(f) : null;
-      case 'INDEX': return opts.blocks ? F.buildIndex(f) : null;
+      case 'TOC': return opts.blocks ? F.buildTOC(f, opts) : null;
+      case 'INDEX': return opts.blocks ? F.buildIndex(f, opts) : null;
       case 'LISTNUM': case 'AUTONUM': case 'AUTONUMLGL': case 'AUTONUMOUT': return null;
       case 'FILLIN': case 'ASK': return null;
       case 'HYPERLINK': case 'MACROBUTTON': case 'GOTOBUTTON': case 'INCLUDETEXT': case 'INCLUDEPICTURE': case 'LINK': case 'EMBED': case 'EQ': case 'ADVANCE': case 'XE': case 'TC': case 'RD': case 'TA': case 'PRIVATE': case 'ADDIN': case 'FORMTEXT': case 'FORMCHECKBOX': case 'FORMDROPDOWN': return null;
@@ -380,38 +380,56 @@
   };
 
   /* ================= update ================= */
+  function tocTarget(p) {
+    const ref = p.runs.find(it => it.t === 'fb' && D.fieldType(it.instr) === 'PAGEREF');
+    if (ref) return F.parse(ref.instr).args[0];
+    return p.runs.find(it => it.rPr?.link?.anchor)?.rPr.link.anchor;
+  }
   F.updateField = function (fieldRef, opts) {
     const { it, story } = fieldRef;
-    if (it.lock) return false;
-    const f = F.parse(it.instr);
-    if (it.ff) return false;
-    const g = O.findField(story, it.fid);
-    if (!g.begin) return false;
+    /* An earlier update in this selection may have replaced the containing TOC. */
+    if (doc()._idxDirty) D.reindex(doc());
+    const g = O.findField(story, it.fid, it);
+    if (!g.end) return false;
+    const type = D.fieldType(it.instr);
+    if (type === 'TOC' || type === 'INDEX') {
+      /* Ctrl+A, F9 also selects every old PAGEREF. Its parent either replaces
+         those runs or keeps the entire cached result, including locked fields. */
+      for (const child of g.nested || []) opts?.nested?.add(child);
+      if (g.hasObjects || g.revised || g.nested?.some(child => child.lock || D.fieldType(child.instr) !== 'PAGEREF')) return false;
+    }
+    if (it.lock || it.ff) return false;
     const pos = D.pos(g.begin.p, g.begin.o);
-    const res = F.evaluate(it.instr, pos, { ...opts, blocks: true, fid: it.fid, it });
+    const cached = g.sep && (g.sep.p !== g.end.p || g.end.i > g.sep.i + 1);
+    const res = F.evaluate(it.instr, pos, { ...opts, blocks: true, fid: it.fid, it, cached });
     if (res == null) return false;
-    if (Array.isArray(res)) { O.setFieldResult(story, it.fid, res); return true; }
-    /* keep the first result run's formatting (\* MERGEFORMAT behaviour) */
-    O.setFieldResult(story, it.fid, String(res));
-    void f; void opts;
-    return true;
-  };
-  F.updateSelection = function () {
-    let fields = F.inSelection();
-    if (!fields.length) { app().status('There are no fields in the selection.'); return; }
-    const hasToc = fields.some((x) => /^(TOC|INDEX)$/.test(F.parse(x.it.instr).type));
-    E.edit('Update Field', () => {
-      for (const fr of fields) F.updateField(fr);
-      if (hasToc) F.refreshTOCPages(fields);
-      return E.sel;
+    return O.setFieldResult(story, it.fid, Array.isArray(res) ? res : String(res), {
+      field: g, selection: E.sel, rowKey: type === 'TOC' ? tocTarget : null,
     });
+  };
+  function updateFields(fields) {
+    const pageRefs = [], indexes = [], nested = new Set();
+    let updated = false;
+    for (const fr of fields) {
+      if (nested.has(fr.it) || !F.updateField(fr, { pageRefs, nested })) continue;
+      updated = true;
+      if (D.fieldType(fr.it.instr) === 'INDEX') indexes.push(fr);
+    }
+    if (!updated) app().status('No fields were updated.');
+    refreshPages(pageRefs, indexes);
+    return E.sel;
+  }
+  F.updateSelection = function () {
+    const fields = F.inSelection();
+    if (!fields.length) { app().status('There are no fields in the selection.'); return; }
+    E.edit('Update Field', () => updateFields(fields));
   };
   F.updateAll = function (types) {
     const d = doc();
     const list = [];
     for (const st of D.stories(d)) D.walk(st, (b, c, i, story) => { if (b.t === 'p') for (const it of b.runs) if (it.t === 'fb' && (!types || types.includes(F.parse(it.instr).type))) list.push({ fid: it.fid, it, p: b, story }); });
     if (!list.length) return 0;
-    E.edit('Update Fields', () => { for (const fr of list) F.updateField(fr); F.refreshTOCPages(list); return E.sel; });
+    E.edit('Update Fields', () => updateFields(list));
     return list.length;
   };
   F.updateAllOfType = (type) => { const n = F.updateAll([type]); if (!n) app().status(type === 'TOC' ? 'There is no table of contents in this document.' : 'No fields were updated.'); };
@@ -420,20 +438,28 @@
     for (const st of [d.main]) for (const p of (D.reindex(d), st.paras)) { let o = 0; for (const it of p.runs) { if (it.t === 'fb' && F.parse(it.instr).type === type) { app().gotoPos(D.pos(p, o)); return; } o += D.ilen(it); } }
     app().status('There is no table of contents in this document.');
   };
-  /** after rebuilding TOC/INDEX blocks: paginate once more and refresh PAGEREF results */
-  F.refreshTOCPages = function (fields) {
-    const tocs = fields.filter((x) => /^(TOC|INDEX)$/.test(F.parse(x.it.instr).type));
-    if (!tocs.length) return;
+  /* The new entries can move their headings. Update just their page numbers,
+     using the original targets instead of looking up every PAGEREF in the file. */
+  function refreshPages(pageRefs, indexes) {
+    if (!pageRefs.length && !indexes.length) return;
+    let changed = indexes.length > 0;
     withPages(() => {
-      D.reindex(doc());
-      for (const st of D.stories(doc())) for (const p of st.paras || []) for (const it of p.runs) {
-        if (it.t !== 'fb') continue;
-        const t = F.parse(it.instr).type;
-        if (t === 'PAGEREF') F.updateField({ fid: it.fid, it, p, story: st });
+      for (const { target, run } of pageRefs) {
+        const text = pageText(target);
+        if (text !== run.text) { run.text = text; changed = true; }
       }
-      for (const t of tocs) if (F.parse(t.it.instr).type === 'INDEX') F.updateField(t);
+      for (const field of indexes) F.updateField(field);
     });
-  };
+    /* This is the last step of a field edit. Reuse the print layout when it
+       already shows the final values. A parent edit or control binding can
+       still change content. If another pass is needed, paginate from scratch
+       so WebKit does not measure thousands of runs beside the old pages. */
+    const tx = D.hist.cur;
+    if (tx && !D.hist.depth) {
+      if (!changed && LY.view === 'print' && !doc().keep?.controls) tx.layoutReady = true;
+      else tx.global = true;
+    }
+  }
   /** run fn with an up-to-date print layout (page numbers), restoring the current view */
   function withPages(fn) {
     const v = LY.view;
@@ -485,7 +511,14 @@
     const useOutline = f.sw['\\o'] != null;
     if (typeof f.sw['\\o'] === 'string') { const m = /(\d)\s*-\s*(\d)/.exec(f.sw['\\o']); if (m) { lo = +m[1]; hi = +m[2]; } }
     const styleMap = L.dict();
-    if (typeof f.sw['\\t'] === 'string') { const parts = f.sw['\\t'].split(/[,;]/); for (let i = 0; i + 1 < parts.length; i += 2) styleMap[parts[i].trim().toLowerCase()] = +parts[i + 1]; }
+    if (typeof f.sw['\\t'] === 'string') {
+      const parts = f.sw['\\t'].split(/[,;]/);
+      for (let i = 0; i + 1 < parts.length; i += 2) {
+        const name = parts[i].trim();
+        const style = D.findStyleByName(d, name) || D.findStyleByName(d, name.replace(/\s+/g, ''));
+        if (style) styleMap[style.id] = +parts[i + 1];
+      }
+    }
     const seqId = typeof f.sw['\\c'] === 'string' ? f.sw['\\c'].toUpperCase() : null;
     const tcId = typeof f.sw['\\f'] === 'string' ? f.sw['\\f'].toUpperCase() : f.sw['\\f'] ? '' : null;
     const lvlLimit = typeof f.sw['\\l'] === 'string' ? (/(\d)\s*-\s*(\d)/.exec(f.sw['\\l']) || []) : null;
@@ -513,21 +546,20 @@
         if ((g.sw['\\f'] || '').toUpperCase() === tcId || (!g.sw['\\f'] && tcId === '')) { const lv = +(g.sw['\\l'] || 1); if (!lvlLimit || (lv >= +lvlLimit[1] && lv <= +lvlLimit[2])) out.push({ p: b, level: lv, text: g.args.join(' ') }); }
       }
       if (!text.trim()) continue;
-      const sname = (D.styleDisplayName(d.styles[b.pPr.style || 'Normal']) || '').toLowerCase();
-      if (styleMap[sname]) { out.push({ p: b, level: styleMap[sname], text }); continue; }
+      const style = b.pPr.style || 'Normal';
+      if (styleMap[style]) { out.push({ p: b, level: styleMap[style], text, numbered: true }); continue; }
       if (useOutline || f.sw['\\u']) {
-        const lv = f.sw['\\u'] && b.pPr.outline != null ? b.pPr.outline + 1 : D.headingLevel(d, b);
-        if (lv && lv >= lo && lv <= hi) out.push({ p: b, level: lv, text });
+        /* \o uses the style's outline level. \u also takes direct paragraph levels. */
+        const lv = f.sw['\\u'] ? D.headingLevel(d, b) : (D.styleProps(d, style).pPr.outline ?? 9) + 1;
+        if (lv >= lo && lv <= hi) out.push({ p: b, level: lv, text, numbered: true });
       }
     }
     return out;
   };
-  const tocFids = new Set();
   function tocText(p) { return D.plainText(p, { skipDeleted: true }).replace(/[\t\n]+/g, ' ').replace(/\s+$/, ''); }
   function stripLabel(t) { return t.replace(/^\S+\s+[\dA-Za-z.-]+[:.]?\s*/, ''); }
-  F.buildTOC = function (f) {
+  F.buildTOC = function (f, opts = {}) {
     const d = doc();
-    for (const p of D.allParas(d)) for (const it of p.runs) if (it.t === 'fb' && /^(TOC|INDEX)$/.test(F.parse(it.instr).type)) tocFids.add(it.fid);
     const entries = F.tocEntries(f);
     const links = f.sw['\\h'];
     const tw = textWidth();
@@ -536,29 +568,34 @@
     const isFig = typeof f.sw['\\c'] === 'string';
     const blocks = [];
     if (!entries.length) {
+      /* A document can contain the cached TOC without its source headings. */
+      if (opts.cached) return null;
       blocks.push(D.para([D.text(isFig ? 'No table of figures entries found.' : 'No table of contents entries found.', { b: true })]));
       return blocks;
     }
+    const labels = D.computeLists(d);
     for (const e of entries) {
-      const bm = F.ensureParaBookmark(e.p, '_Toc');
-      const style = isFig ? D.useStyle(d, 'TableofFigures') : tocStyle(e.level);
-      const rp = links ? { style: D.useStyle(d, 'Hyperlink'), link: { anchor: bm } } : {};
-      /* TOC hyperlinks keep the TOC style's look (Word uses \h without visible link formatting) */
-      if (links) delete rp.style;
-      const runs = [D.text(e.text, rp)];
       const showPg = !(noPg && e.level >= +noPg[1] && e.level <= +noPg[2]);
+      const bm = (links || showPg) && F.ensureParaBookmark(e.p, '_Toc');
+      const style = isFig ? D.useStyle(d, 'TableofFigures') : tocStyle(e.level);
+      /* TOC hyperlinks keep the TOC style's look (Word uses \h without visible link formatting) */
+      const rp = links ? { link: { anchor: bm } } : {};
+      const label = e.numbered && labels.get(e.p.id);
+      const prefix = label && label.lv.fmt !== 'bullet' && label.text ? label.text + (label.lv.suff === 'nothing' ? '' : ' ') : '';
+      const runs = [D.text(prefix + e.text, rp)];
       if (showPg) {
-        runs.push(sepTab ? D.item('tab', null, links ? { link: { anchor: bm } } : {}) : D.text(String(f.sw['\\p']), rp));
+        runs.push(sepTab ? D.item('tab', null, L.clone(rp)) : D.text(String(f.sw['\\p']), L.clone(rp)));
         const fid = D.newFid();
-        const base = links ? { link: { anchor: bm } } : {};
-        runs.push(D.item('fb', { fid, instr: ` PAGEREF ${bm} \\h ` }, L.clone(base)), D.item('fs', { fid }, L.clone(base)), D.text(pageText(e.p), L.clone(base)), D.item('fe', { fid }, L.clone(base)));
+        const run = D.text(pageText(e.p), L.clone(rp));
+        opts.pageRefs?.push({ target: e.p, run });
+        runs.push(D.item('fb', { fid, instr: ` PAGEREF ${bm} \\h ` }, L.clone(rp)), D.item('fs', { fid }, L.clone(rp)), run, D.item('fe', { fid }, L.clone(rp)));
       }
       blocks.push(D.para(runs, { style, tabs: sepTab && showPg ? [{ pos: L.round(tw, 2), al: 'right', leader: 'dot' }] : undefined }));
     }
     return blocks;
   };
   /** XE entries → index paragraphs */
-  F.buildIndex = function (f) {
+  F.buildIndex = function (f, opts = {}) {
     const d = doc();
     const entries = new Map(); /* main → {pages:Set, subs: Map} */
     const sepPages = typeof f.sw['\\l'] === 'string' ? f.sw['\\l'] : ', ';
@@ -588,7 +625,7 @@
       }
     }
     const blocks = [];
-    if (!entries.size) { blocks.push(D.para([D.text('No index entries found.', { b: true })])); return blocks; }
+    if (!entries.size) return opts.cached ? null : [D.para([D.text('No index entries found.', { b: true })])];
     const ensure = (id) => D.useStyle(d, id);
     const pageRuns = (list) => { const out = []; list.forEach((pg, i) => { if (i) out.push(D.text(sepPages)); out.push(D.text(pg.see ? pg.s : pg.s, { b: pg.b || undefined, i: pg.i || pg.see || undefined })); }); return out; };
     const keys = Array.from(entries.keys()).sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
@@ -619,7 +656,6 @@
   F.insertGenerated = function (instr, opts) {
     opts = opts || {};
     const f = F.parse(instr);
-    let inserted;
     E.edit(f.type === 'INDEX' ? 'Insert Index' : 'Insert Table of Contents', () => {
       let pos = E.deleteSelection();
       /* fields producing paragraphs start at the beginning of a paragraph */
@@ -629,17 +665,16 @@
       D.touch(pos.p);
       const p = pos.p;
       p.runs.unshift(D.item('fb', { fid, instr: ' ' + instr.trim() + ' ' }), D.item('fs', { fid }), D.item('fe', { fid }));
-      tocFids.add(fid);
       const story = D.storyOf(doc(), p);
-      inserted = { it: p.runs[0], story };
+      const inserted = { it: p.runs[0], story }, pageRefs = [];
       D.reindex(doc());
-      const blocks = f.type === 'INDEX' ? F.buildIndex(f) : F.buildTOC(f);
-      O.setFieldResult(story, fid, blocks);
+      const blocks = f.type === 'INDEX' ? F.buildIndex(f) : F.buildTOC(f, { pageRefs });
+      O.setFieldResult(story, fid, blocks, { field: O.findField(story, fid, inserted.it) });
       if (opts.columns > 1 && f.type === 'INDEX') {
         /* Word surrounds a multi-column index with continuous section breaks */
         const d = doc();
         D.reindex(d);
-        const g = O.findField(story, fid);
+        const g = O.findField(story, fid, inserted.it);
         const tb0 = D.topBlock(d, g.begin.p), tb1 = D.topBlock(d, g.end.p);
         const cont = D.touchList(d.main);
         const before = D.para([], {});
@@ -654,9 +689,9 @@
         cont.blocks.splice(tb0.i, 0, before);
         d._idxDirty = true;
       }
-      return E.sel;
+      refreshPages(pageRefs, f.type === 'INDEX' ? [inserted] : []);
+      return D.pos(p, 0);
     });
-    if (inserted) E.edit('Update Page Numbers', () => { F.refreshTOCPages([inserted]); return E.sel; }, { merge: null });
   };
 
   /* ================= captions & cross-references ================= */

@@ -68,6 +68,18 @@ Copying a footnote, endnote or comment includes its text and formatting. Paste a
 
 In one Insert File sample with two commented endnote references, Word 2016 printed both endnote texts. LibreOffice Writer printed only their numbers. In a comparison copy with the comment markers removed, Writer printed both texts.
 
+To refresh a table of contents, click inside an entry's title and press F9. **Update TOC**
+refreshes the tables of contents in the document. Quire reads the heading numbers and
+recalculates page numbers after laying out the new entries. The caret follows the entry's
+bookmark when earlier headings move it. One Undo restores the previous table.
+For selection by style, `\o` uses the [style's outline level](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-oi29500/68f1577f-0efe-453b-bad9-cfd69f740b30).
+The `\u` switch also includes levels set on individual paragraphs.
+
+Quire keeps a saved table when it cannot find matching entries, when the table is locked
+or when the result includes content it cannot regenerate, such as pending revisions,
+footnotes or chapter sequence fields. If no selected field could be updated, the status
+bar says so.
+
 Find and Highlight All follow the revision view. Final hides deletions and Original hides insertions. Replace edits live text and preserves any tracked deletion between matching characters. File ▸ Print ▸ Selection prints the selected text, including its footnotes and selected portions of table cells. Document showing markup includes the revisions visible in that selection.
 
 Mail merge previews and merged documents advance to the next included recipient at a NEXT field. NEXTIF advances when its comparison succeeds. SKIPIF omits that template copy. Fields beyond the last recipient are empty. In table formulas, a cell containing `20.00%` contributes `0.2`. Word's numeric field picture `0%` appends a percent sign to the result.
@@ -640,6 +652,17 @@ The reproducible OOXML run uses the pinned LibreOffice, Apache POI and Open XML 
 and LibreOffice compare the saved file with its original. Page counts, Word's saved page-break markers
 and reference PDFs help diagnose layout. Missing fonts, tight wrapping around irregular pictures,
 vertical text and complex data bindings remain known differences.
+
+The 2026-12-21 table of contents check used F9 inside an entry in 60 corpus DOCX files
+and Update TOC in five more. Before the fix, 53 lost a table when updated and saved.
+After the fix, Quire rebuilt tables in 46 files and kept the saved results in 19. Fifteen
+had no matching source entries, two had pending revisions, one used chapter sequences
+and one was protected. All 71 TOC fields survived save and reopen. The Open XML SDK found
+no new diagnostics against unedited saves. LibreOffice opened all 65 and exported them
+to PDF. Six had duplicate shape IDs both before and after the update.
+In the C# specification, refreshing the 656 saved entries produced 667 entries from the
+current headings. All 667 pointed to the expected headings and page numbers in Chromium.
+See `tests/quire/toc.test.mjs` for repeated updates, nested fields, history and save/reopen.
 
 The 2026-12-20 STYLEREF check covered 77 Word-saved DOCX files with at least eight stored pages
 or a STYLEREF in a header or footer (17 files). All opened in Chromium with the same page counts

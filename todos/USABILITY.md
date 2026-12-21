@@ -1,5 +1,30 @@
 # VibeOffice usability
 
+## Quire field updates and note numbering (2026-12-21)
+
+Verified in Chromium 156 on Linux. The checks are in `tests/quire/toc.test.mjs`
+and `tests/quire/editing.test.mjs`.
+
+- [x] **P0. Update an imported table of contents.** Rename a heading, put
+  the caret inside a TOC entry's title and press F9 twice. Check the
+  page numbers, undo, redo and reopen a saved copy. The field markers, nested
+  page references, bookmarks, section break and surrounding text survive.
+  The caret follows the same entry when a new heading moves it down the page.
+  In the C# specification, chapter 8 moves from the cached page 231 to the
+  current page 233. Before the fix, updating erased the table and all 656 page
+  references. In the corpus, 53 of the 60 tables reached with F9 lost their
+  field before the fix and none afterward.
+- [x] **Insert a table of contents.** Start with one Heading 1 paragraph.
+  Add two headings, update the table, remove the headings and update again.
+  A single entry replaces the previous result and a multi-page table shows
+  its final page numbers immediately. The TOC encloses its entries in the DOCX.
+- [x] **Keep saved results that cannot be rebuilt.** Try Ctrl+A and F9
+  with locked tables, pending revisions, missing source styles and nested sequence fields.
+  The existing results stay intact while other selected fields can update.
+- [x] **Renumber notes.** Delete the first or third of five footnotes or
+  endnotes on separate pages. Later references and note bodies match a fresh
+  layout after Delete, Undo and Redo.
+
 ## Chart data and filtered paste (2026-12-20)
 
 Three P0 issues reproduced on `59dab76` in Chromium 156 on Linux.
