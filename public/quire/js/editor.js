@@ -850,6 +850,26 @@
 
   /* ---------- clipboard ---------- */
   E.clip = null; /* internal clipboard: {blocks, text} */
+  // A cut and its first paste are two history entries. Undoing either
+  // restores the clipboard's meaning without changing the system clipboard.
+  E.cutSelection = function () {
+    E.edit(L.N('Cut'), () => {
+      if (E.clip?.id && !O.tracking()) D.hist.cur.cutId = E.clip.id;
+      return E.deleteSelection({ wholeTable: true });
+    });
+  };
+  function cutSource(id) {
+    if (!id || O.tracking()) return null;
+    for (let i = D.hist.undo.length - 1; i >= 0; i--) {
+      const tx = D.hist.undo[i];
+      if (tx.pasteId === id) return null;
+      if (tx.cutId === id) {
+        const p = D.byId(doc(), tx.selAfter?.a?.pid);
+        return p && D.storyOf(doc(), p);
+      }
+    }
+    return null;
+  }
   function onCopy(e, cut) {
     if (!E.sel || E.collapsed()) { if (!E.objSel && !E.cellSel) return; }
     e.preventDefault();
@@ -858,10 +878,10 @@
     try {
       e.clipboardData.setData('text/plain', data.text);
       e.clipboardData.setData('text/html', data.html);
-      e.clipboardData.setData('application/x-quire', JSON.stringify({ blocks: data.blocks, media: data.media, bodies: data.bodies, preserved: data.preserved }));
+      e.clipboardData.setData('application/x-quire', JSON.stringify({ id: data.id, blocks: data.blocks, media: data.media, bodies: data.bodies, preserved: data.preserved }));
     } catch (err) { /* ignore */ }
     E.clip = data;
-    if (cut) E.edit(L.N('Cut'), () => E.deleteSelection({ wholeTable: true }));
+    if (cut) E.cutSelection();
   }
   E.copyData = function () {
     if (!E.sel) return null;
@@ -901,6 +921,10 @@
     if (q) {
       try {
         let payload = JSON.parse(q);
+        if (payload.id === E.clip?.id && cutSource(payload.id)) {
+          E.pasteBlocks(E.clip.blocks, { bodies: E.clip.bodies });
+          return;
+        }
         if (payload.preserved) {
           payload = L.opc.remapSources({ blocks: payload.blocks, bodies: payload.bodies }, L.opc.import(payload.preserved));
           const parts = Object.values(payload.bodies || {}).flatMap(store => Object.values(store).flatMap(body => body.blocks));
@@ -926,6 +950,10 @@
   E.pasteBlocks = function (blocks, opts) {
     if (!blocks || !blocks.length) return;
     opts = { bodies: undefined, ...opts };
+    if (blocks === E.clip?.blocks) {
+      opts.moveFrom = cutSource(E.clip.id);
+      if (opts.moveFrom) opts.cutId = E.clip.id;
+    }
     if (E.cellSel && blocks.some(b => b.t === 'tbl')) {
       // The HTML importer appends a caret paragraph after a final table.
       const grid = blocks[0].t === 'tbl' && (blocks.length === 1 ||
@@ -965,7 +993,8 @@
     const d = doc();
     if (D.cmp(d, target, a) > 0 && D.cmp(d, target, b) < 0) return false;
     const blocks = O.copyRange(a, b);
-    const options = copy ? { bodies: O.copyBodies(blocks, d) } : undefined;
+    const options = { bodies: O.copyBodies(blocks, d) };
+    if (!copy && !O.tracking()) options.moveFrom = D.storyOf(d, a.p);
     const one = D.info(d, a.p).cont === D.info(d, b.p).cont;
     E.clearObjSel();
     return E.edit(copy ? 'Drag and Drop' : L.N('Move'), () => {
@@ -973,7 +1002,7 @@
       if (!copy) {
         if (D.cmp(d, target, b) >= 0 && !one) {
           /* across a table: insert first, so the positions stay valid */
-          const end = O.insertBlocks(target, blocks);
+          const end = O.insertBlocks(target, blocks, options);
           O.deleteRange(a, b);
           return end;
         }
@@ -1055,10 +1084,6 @@
         }
       }
     }
-    /* Ctrl+click selects a sentence */
-    if (e.ctrlKey && !e.shiftKey && !(t.closest && t.closest('[data-link]'))) {
-      setTimeout(() => { E.syncSel(); if (E.sel) { const s = O.sentenceExtent(E.sel.f); E.setSel(s[0], s[1]); } }, 0);
-    }
   }
   function posAtPoint(x, y) {
     let node = null, off = 0;
@@ -1115,6 +1140,11 @@
       e.preventDefault();
       E.followLink(ln.dataset.link);
       return;
+    }
+    // Wait for a click. A Ctrl+drag copies the original selection.
+    if (e.ctrlKey && !e.shiftKey && !E.objSel && !offLimits(t) && t.closest?.('.p')) {
+      const pos = posAtPoint(e.clientX, e.clientY);
+      if (pos) { const [a, b] = O.sentenceExtent(pos); E.setSel(a, b); }
     }
     const nr = t.closest && t.closest('.nref');
     if (nr && L.app && L.app.gotoNote && e.detail === 2) L.app.gotoNote(nr.dataset.note);

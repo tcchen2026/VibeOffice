@@ -422,9 +422,10 @@
   };
   // Called after cloning the pasted blocks and inside the insertion's transaction.
   // Each footnote reference owns a separate body. A comment range's two ends share an ID.
-  function pasteBodies(blocks, bodies, d) {
+  function pasteBodies(blocks, bodies, d, moving) {
     const comments = new Map(), active = new Set(), missing = new Set(), next = {};
     function copyBody(kind, old) {
+      if (moving && (kind !== 'comments' || moving.has('c' + old)) && d[kind][old]) return old;
       if (kind === 'comments' && comments.has(old)) return comments.get(old);
       const src = bodies?.[kind] && Object.hasOwn(bodies[kind], old) && bodies[kind][old], key = kind + ':' + old;
       if (!src?.blocks || active.has(key)) { missing.add(kind); return null; }
@@ -502,11 +503,49 @@
     }
     return out.join(sep == null ? '\r\n' : sep);
   };
+  // A cut leaves bookmarks and comments at the deletion point until the
+  // text is pasted. Transfer complete pairs only. An intervening edit can
+  // give the old range new text, in which case it must stay where it is.
+  function moveRanges(blocks, source, dragging) {
+    const first = new Map(), moving = new Set();
+    const key = it => it.t === 'bs' || it.t === 'be' ? 'b' + it.id : it.t === 'cs' || it.t === 'ce' ? 'c' + it.id : null;
+    const fragment = { blocks };
+    D.walk(fragment, (p, cont, i, story) => {
+      if (story !== fragment || p.t !== 'p') return;
+      for (const it of p.runs) {
+        if (it.t === 'bs' || it.t === 'cs') first.set(key(it), it);
+        if ((it.t === 'be' || it.t === 'ce') && first.has(key(it))) moving.add(key(it));
+      }
+    });
+    if (!moving.size) return moving;
+    const anchors = new Map(), affected = new Set();
+    D.walk(source, (p, cont, i, story) => {
+      if (story !== source || p.t !== 'p') return;
+      let o = 0;
+      for (const it of p.runs) {
+        const id = key(it);
+        if (id && moving.has(id)) {
+          const start = anchors.get(id);
+          if (it.t === 'bs' && first.get(id).name !== it.name) moving.delete(id);
+          else if (start && !dragging && (start.p !== p || start.o !== o)) moving.delete(id);
+          else { anchors.set(id, { p, o }); affected.add(p); }
+        }
+        o += D.ilen(it);
+      }
+    });
+    for (const p of affected) {
+      const runs = p.runs.filter(it => !moving.has(key(it)));
+      if (runs.length !== p.runs.length) { D.touch(p).runs = runs; D.normalize(p); }
+    }
+    return moving;
+  }
   // Prepare a whole paste once, even when its contents go into separate cells.
   O.preparePaste = function (blocks, opts) {
     const d = doc();
-    blocks = D.cloneBlocks(blocks);
-    if (opts && 'bodies' in opts) pasteBodies(blocks, opts.bodies, d);
+    if (opts?.cutId) D.hist.cur.pasteId = opts.cutId;
+    const moving = opts?.moveFrom ? moveRanges(blocks, opts.moveFrom, !opts.cutId) : null;
+    blocks = D.cloneBlocks(blocks, moving);
+    if (opts && 'bodies' in opts) pasteBodies(blocks, opts.bodies, d, moving);
     if (L.preserve?.controls({ main: { blocks }, hf: {}, fn: {}, en: {}, comments: {} }).records.size) { D.touchKey(d, 'keep'); d.keep = d.keep || {}; d.keep.controls = true; }
     if (O.tracking()) {
       const st = O.revStamp();

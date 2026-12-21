@@ -84,6 +84,11 @@ fields within the selection. If the selection includes an entire bookmark
 and a direct REF, PAGEREF or NOTEREF to it, the pasted reference follows the
 new bookmark. A reference copied alone keeps its original target.
 
+With Track Changes off, moving text within a document by dragging or by
+Cut and Paste moves its complete bookmarks and comments. Existing references
+follow the move. Pasting again makes a copy, as does holding Ctrl while
+dragging the selected text. A Ctrl+click selects a sentence.
+
 To refresh a table of contents, click inside an entry's title and press F9. **Update TOC**
 refreshes the tables of contents in the document. Quire reads the heading numbers and
 recalculates page numbers after laying out the new entries. The caret follows the entry's

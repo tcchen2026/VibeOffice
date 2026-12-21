@@ -35,6 +35,17 @@ Reproduced on `4af7857` in Chromium on Linux. The regression checks are in
   "Values of expressions" in the C# specification kept both full-title
   bookmarks around the replacement. A bookmark covering just the deleted
   prefix collapsed to the start. See `tests/quire/range-editing.test.mjs`.
+- [x] **P0. Move a heading.** Cut a bookmarked and commented heading, add
+  a paragraph, paste, undo and redo. The original cross-reference follows
+  the heading and the comment appears once. Pasting twice or undoing the
+  cut before pasting creates an independent copy. Moving "Values of
+  expressions" kept all 1,829 bookmarks in the C# specification and moved
+  the three on that heading. Previously the originals collapsed to points
+  and the document gained three new bookmarks.
+- [x] **Drag a selection.** Dragging the whole annotated phrase moves its
+  comment. Dragging part keeps a complete comment range at each location.
+  Ctrl+drag copies just the selection. Ctrl+click still selects a sentence.
+  See `tests/ui/quire.test.mjs`.
 
 ## Quire field updates and note numbering (2026-12-21)
 

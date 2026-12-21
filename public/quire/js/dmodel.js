@@ -900,8 +900,8 @@
     return blocks;
   };
   /** deep clone of blocks with fresh ids */
-  D.cloneBlocks = function (blocks) {
-    const c = L.preserve ? L.preserve.duplicateControls(L.clone(blocks)) : L.clone(blocks);
+  D.cloneBlocks = function (blocks, moving) {
+    const c = L.preserve ? L.preserve.duplicateControls(L.clone(blocks), moving) : L.clone(blocks);
     /* a copy keeps the editing sessions (w:rsid*) but not the paragraph and row ids (w14:paraId, textId): the original keeps those */
     const own = (o) => { if (!o.ids) return; const ids = Object.fromEntries(Object.entries(o.ids).filter(([k]) => !k.startsWith('w14:'))); if (Object.keys(ids).length) o.ids = ids; else delete o.ids; };
     const fresh = (bl) => {

@@ -856,7 +856,7 @@
       run.text = run.text.slice(0, Math.max(0, start - from)) + part + run.text.slice(end - from);
     }
   }
-  P.duplicateControls = function (blocks) {
+  P.duplicateControls = function (blocks, moving) {
     const copy = K.duplicate(blocks), scan = P.controls({ main: { blocks: copy }, hf: {}, fn: {}, en: {}, comments: {} }, false), ids = new Map(), stores = new Map();
     for (const [key, r] of scan.records) {
       if (!r.complete) continue; // its markers go in the loop below, once
@@ -900,6 +900,7 @@
     });
     const names = new Map();
     for (const pair of bookmarks.values()) if (pair.bs && pair.be) {
+      if (pair.bs.t === 'bs' && moving?.has('b' + pair.bs.id)) { pair.id = pair.bs.id; continue; }
       pair.id = 'copy' + D.nid();
       if (pair.bs.t === 'bs') {
         const name = (pair.bs.name || 'Bookmark').slice(0, 24) + '_' + pair.id;
@@ -909,7 +910,7 @@
     for (const p of paragraphs) p.runs = p.runs.filter(it => {
       if (it.move) return false; // a copy of moved text is an ordinary deletion or insertion, outside the move's ranges
       if (['bs', 'be', 'perm'].includes(it.t)) {
-        const pair = bookmarks.get((it.t === 'perm' ? 'perm:' : 'bm:') + it.id); if (!pair.id) return false; it.id = pair.id;
+        const pair = bookmarks.get((it.t === 'perm' ? 'perm:' : 'bm:') + it.id); if (pair.id == null) return false; it.id = pair.id;
       }
       if (it.rPr?.link?.anchor && names.has(it.rPr.link.anchor)) it.rPr.link.anchor = names.get(it.rPr.link.anchor);
       if (it.t === 'fb') copyReference(it, names);

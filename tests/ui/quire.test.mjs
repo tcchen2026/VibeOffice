@@ -526,6 +526,12 @@ test('Q17a with "Drag-and-drop text editing" off, a drag from selected text sele
   assert.deepEqual(await body(u), DND, 'nothing moves');
   assert.ok((await selected(u)).endsWith('Third '), 'a new selection, to where the mouse was let go');
 }));
+test('Ctrl+drag copies just the selection, leaving Ctrl+click to select a sentence', () => inQuire(PARAS(DND), async (u) => {
+  await u.drag(await atB(u, 0, 6), await atB(u, 0, 10), 4);
+  assert.equal(await selected(u), 'beta');
+  await u.drag(await atB(u, 0, 7), await atB(u, 2, 6), 10, { ctrl: true });
+  assert.deepEqual(await body(u), [DND[0], DND[1], 'Third betaparagraph.']);
+}));
 test('Q17b an inline picture dragged to another place in the text moves there', () => inQuire(PARAS(PIC) + PICTURE(1, 5), async (u) => {
   const pic = await u.el('#pages .img');
   await u.click(pic);

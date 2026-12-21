@@ -126,3 +126,45 @@ test('a cross-paragraph replacement clips surviving ranges even when their endpo
   });
   assert.deepEqual(result, [['ta', 'Al'], ['old Beta', 'Alpha old'], ['ta', 'Al']]);
 });
+
+test('cut and paste moves the bookmark and comment once, with both steps undoable', async () => {
+  const states = await run(async ({ D, ed, fields, make, check, select, reopen }) => {
+    const p = make(), last = D.doc.main.paras[2];
+    select(p, 4, 15); ed.focus(); L.ui.exec('cut');
+    const clip = ed.clip;
+    const paste = () => ed.pasteData({ text: clip.text, html: clip.html });
+    const counts = () => [fields.bookmarks().size, Object.keys(D.doc.comments).length];
+    select(last, 0); await paste();
+    const moved = [check(), counts()];
+    D.undo(); const cut = D.ptext(last);
+    D.undo(); const original = check();
+    D.redo(); D.redo(); const redone = [check(), counts()];
+    select(last, D.plen(last)); ed.typeText(' / '); await paste();
+    const copied = counts();
+    select(last, 2); ed.typeText('20');
+    await reopen(); select(D.doc.main.paras[1], 2); fields.updateSelection();
+    return [moved, cut, original, redone, copied, fields.bookmarkText('Title'), D.ptext(D.doc.main.paras[1]), counts()];
+  });
+  const original = ['FY25 budget', 'FY25 budget'], moved = [original, [1, 1]];
+  assert.deepEqual(states, [moved, '', original, moved, [2, 2], 'FY2025 budget', 'FY2025 budget', [2, 2]]);
+});
+
+test('a cut survives adding a destination paragraph, but undoing the cut makes the next paste a copy', async () => {
+  const states = await run(async ({ D, ed, fields, make, select }) => {
+    const results = [];
+    for (const mode of ['paragraph', 'undone', 'another document']) {
+      const p = make();
+      select(p, 4, 15); ed.focus(); L.ui.exec('cut');
+      const clip = ed.clip;
+      if (mode === 'undone') D.undo();
+      if (mode === 'another document') make();
+      select(D.doc.main.paras.at(-1), 0);
+      if (mode === 'paragraph') ed.enter();
+      await ed.pasteData({ text: clip.text, html: clip.html });
+      const target = fields.bookmarks().get('Title');
+      results.push([fields.bookmarks().size, Object.keys(D.doc.comments).length, target.p === D.doc.main.paras.at(-1), fields.bookmarkText('Title')]);
+    }
+    return results;
+  });
+  assert.deepEqual(states, [[1, 1, true, 'FY25 budget'], [2, 2, false, 'FY25 budget'], [2, 2, false, 'FY25 budget']]);
+});
