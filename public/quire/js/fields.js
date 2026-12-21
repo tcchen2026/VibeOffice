@@ -223,6 +223,7 @@
   /* ================= evaluation ================= */
   const docProp = (k) => { const d = doc(); const v = d.props[k]; return v == null ? '' : String(v); };
   const user = () => L.store.get('userName', 'Quire User');
+  const targets = opts => opts?.getBookmarks ? opts.getBookmarks() : F.bookmarks();
   function missingBookmark(opts, error) {
     if (!opts?.cached || !opts.onMissingBookmark) return error;
     opts.onMissingBookmark();
@@ -270,7 +271,7 @@
       case 'SEQ': return seqValue(f, pos, opts);
       case 'REF': case '': return refValue(f, pos, opts);
       case 'PAGEREF': {
-        const b = F.bookmarks().get(f.args[0]);
+        const b = targets(opts).get(f.args[0]);
         if (!b) return missingBookmark(opts, 'Error! Bookmark not defined.');
         const pg = LY.pageOf(D.pos(b.p, b.o));
         if (pg < 0) return null;
@@ -280,7 +281,7 @@
         return fmt(s);
       }
       case 'NOTEREF': {
-        const b = F.bookmarks().get(f.args[0]);
+        const b = targets(opts).get(f.args[0]);
         if (!b) return missingBookmark(opts, 'Error! Bookmark not defined.');
         let o = 0;
         for (const it of b.p.runs) { if (o >= b.o && (it.t === 'fn' || it.t === 'en')) return fmt(LY.noteNum ? LY.noteNum(it) : '1'); o += D.ilen(it); }
@@ -305,7 +306,7 @@
         // A bare bookmark name behaves like REF. An unsupported instruction
         // (e.g. SET or DOCVARIABLE) may have a perfectly good saved result.
         const name = instr.trim().split(/\s+/)[0];
-        if (!f.args.length && name && F.bookmarks().has(name)) return refValue({ args: [name], sw: f.sw, fmt: f.fmt }, pos);
+        if (!f.args.length && name && targets(opts).has(name)) return refValue({ args: [name], sw: f.sw, fmt: f.fmt }, pos, opts);
         return opts.it ? null : 'Error! Bookmark not defined.';
     }
   };
@@ -315,7 +316,7 @@
   }
   function refValue(f, pos, opts) {
     const name = f.args[0];
-    const b = F.bookmarks().get(name);
+    const b = targets(opts).get(name);
     if (!b) return missingBookmark(opts, 'Error! Reference source not found.');
     void pos;
     if (f.sw['\\n'] || f.sw['\\r'] || f.sw['\\w']) return paragraphNumber(b.p, f);
@@ -410,7 +411,7 @@
     const { it, story } = fieldRef;
     /* An earlier update in this selection may have replaced the containing TOC. */
     if (doc()._idxDirty) D.reindex(doc());
-    const g = O.findField(story, it.fid, it);
+    const g = O.findField(story, it.fid, it, fieldRef.p);
     if (!g.end) return false;
     const type = D.fieldType(it.instr);
     if (type === 'TOC' || type === 'INDEX') {
@@ -429,15 +430,23 @@
     const res = F.evaluate(it.instr, pos, { ...opts, blocks: true, fid: it.fid, it, cached });
     if (res == null) return false;
     return O.setFieldResult(story, it.fid, Array.isArray(res) ? res : String(res), {
-      field: g, selection: E.sel, rowKey: type === 'TOC' ? tocTarget : null,
+      field: g, selection: E.sel, rowKey: type === 'TOC' ? tocTarget : null, onChange: opts?.onChange,
     });
   };
   function updateFields(fields) {
     const pageRefs = [], indexes = [], nested = new Set();
-    let updated = false, missing = 0;
-    const onMissingBookmark = () => { missing++; };
+    let updated = false, missing = 0, bookmarks;
+    // The map stores positions, not result text. A change to a paragraph
+    // without bookmark markers leaves those positions valid. Rebuild after
+    // moving an endpoint or replacing whole paragraphs (e.g. a TOC).
+    const options = {
+      pageRefs, nested,
+      onMissingBookmark() { missing++; },
+      getBookmarks() { return bookmarks ||= F.bookmarks(); },
+      onChange(p) { if (bookmarks && (!p || p.runs.some(it => it.t === 'bs' || it.t === 'be'))) bookmarks = null; },
+    };
     for (const fr of fields) {
-      if (nested.has(fr.it) || !F.updateField(fr, { pageRefs, nested, onMissingBookmark })) continue;
+      if (nested.has(fr.it) || !F.updateField(fr, options)) continue;
       updated = true;
       if (D.fieldType(fr.it.instr) === 'INDEX') indexes.push(fr);
     }
@@ -507,7 +516,7 @@
     if (!fields.length) return;
     E.edit('Unlink Fields', () => {
       for (const fr of fields) {
-        const g = O.findField(fr.story, fr.fid, fr.it);
+        const g = O.findField(fr.story, fr.fid, fr.it, fr.p);
         for (const part of [g.begin, g.sep, g.end]) if (part) { D.touch(part.p); part.p.runs = part.p.runs.filter(x => x !== part.it); }
       }
       return E.sel;

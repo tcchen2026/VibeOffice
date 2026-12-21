@@ -9992,7 +9992,7 @@
  "Convert Notes": {
   "where": [
    "quire/js/dialogs2.js:206",
-   "quire/js/fields.js:867"
+   "quire/js/fields.js:876"
   ]
  },
  "Convert Table to Text": {
@@ -12801,7 +12801,7 @@
  },
  "Edit Field": {
   "where": [
-   "quire/js/fields.js:523"
+   "quire/js/fields.js:532"
   ]
  },
  "Edit Hyperlink": {
@@ -13408,31 +13408,31 @@
  },
  "Error! Bookmark not defined.": {
   "where": [
-   "quire/js/fields.js:274",
-   "quire/js/fields.js:284",
-   "quire/js/fields.js:309"
+   "quire/js/fields.js:275",
+   "quire/js/fields.js:285",
+   "quire/js/fields.js:310"
   ]
  },
  "Error! No text of specified style in document.": {
   "where": [
-   "quire/js/fields.js:374",
+   "quire/js/fields.js:375",
    "quire/js/layout.js:1101",
    "quire/js/layout.js:1141"
   ]
  },
  "Error! Not a valid footnote reference.": {
   "where": [
-   "quire/js/fields.js:287"
+   "quire/js/fields.js:288"
   ]
  },
  "Error! Reference source not found.": {
   "where": [
-   "quire/js/fields.js:319"
+   "quire/js/fields.js:320"
   ]
  },
  "Error! Unknown document property name.": {
   "where": [
-   "quire/js/fields.js:266"
+   "quire/js/fields.js:267"
   ]
  },
  "Errors": {
@@ -16705,7 +16705,7 @@
  },
  "Insert Caption": {
   "where": [
-   "quire/js/fields.js:738",
+   "quire/js/fields.js:747",
    "quire/js/ribbon.js:52"
   ]
  },
@@ -16771,7 +16771,7 @@
  },
  "Insert Cross-reference": {
   "where": [
-   "quire/js/fields.js:797"
+   "quire/js/fields.js:806"
   ]
  },
  "Insert Date": {
@@ -16802,7 +16802,7 @@
  "Insert Endnote": {
   "where": [
    "quire/js/commands.js:305",
-   "quire/js/fields.js:834"
+   "quire/js/fields.js:843"
   ]
  },
  "Insert Equation": {
@@ -16824,7 +16824,7 @@
  "Insert Footnote": {
   "where": [
    "quire/js/commands.js:304",
-   "quire/js/fields.js:834",
+   "quire/js/fields.js:843",
    "quire/js/ribbon.js:51"
   ]
  },
@@ -16852,7 +16852,7 @@
  },
  "Insert Index": {
   "where": [
-   "quire/js/fields.js:693"
+   "quire/js/fields.js:702"
   ]
  },
  "Insert IntelliArt": {
@@ -16998,7 +16998,7 @@
  },
  "Insert Table of Contents": {
   "where": [
-   "quire/js/fields.js:693"
+   "quire/js/fields.js:702"
   ]
  },
  "Insert Text Box": {
@@ -17548,7 +17548,7 @@
  },
  "Kept 1 reference with a missing bookmark.": {
   "where": [
-   "quire/js/fields.js:446"
+   "quire/js/fields.js:455"
   ]
  },
  "Kept by VibeOffice on this computer.": {
@@ -17563,7 +17563,7 @@
  },
  "Kept {0} references with missing bookmarks.": {
   "where": [
-   "quire/js/fields.js:446"
+   "quire/js/fields.js:455"
   ]
  },
  "Key assignments": {
@@ -18605,7 +18605,7 @@
  "Lock Fields": {
   "where": [
    "quire/js/commands.js:410",
-   "quire/js/fields.js:519"
+   "quire/js/fields.js:528"
   ]
  },
  "Locked": {
@@ -20127,8 +20127,8 @@
  },
  "No fields were updated.": {
   "where": [
-   "quire/js/fields.js:453",
-   "quire/js/fields.js:469"
+   "quire/js/fields.js:462",
+   "quire/js/fields.js:478"
   ]
  },
  "No header ro&w": {
@@ -20145,7 +20145,7 @@
  },
  "No index entries found.": {
   "where": [
-   "quire/js/fields.js:662"
+   "quire/js/fields.js:671"
   ]
  },
  "No invalid data on this sheet.": {
@@ -20195,12 +20195,12 @@
  },
  "No table of contents entries found.": {
   "where": [
-   "quire/js/fields.js:607"
+   "quire/js/fields.js:616"
   ]
  },
  "No table of figures entries found.": {
   "where": [
-   "quire/js/fields.js:607"
+   "quire/js/fields.js:616"
   ]
  },
  "No table was found in that file.": {
@@ -20343,7 +20343,7 @@
  },
  "Note Options": {
   "where": [
-   "quire/js/fields.js:861"
+   "quire/js/fields.js:870"
   ]
  },
  "Notes": {
@@ -20373,7 +20373,7 @@
  },
  "Notes can only be inserted in the main document.": {
   "where": [
-   "quire/js/fields.js:832"
+   "quire/js/fields.js:841"
   ]
  },
  "Notes without a matching slide were not kept": {
@@ -29135,7 +29135,7 @@
  },
  "Syntax Error": {
   "where": [
-   "quire/js/fields.js:294",
+   "quire/js/fields.js:295",
    "quire/js/tables.js:971",
    "quire/js/tables.js:977",
    "quire/js/tables.js:978"
@@ -30932,7 +30932,7 @@
  },
  "There are no fields in the selection.": {
   "where": [
-   "quire/js/fields.js:458"
+   "quire/js/fields.js:467"
   ]
  },
  "There are no items of that kind in this document.": {
@@ -31002,8 +31002,8 @@
  },
  "There is no table of contents in this document.": {
   "where": [
-   "quire/js/fields.js:469",
-   "quire/js/fields.js:473"
+   "quire/js/fields.js:478",
+   "quire/js/fields.js:482"
   ]
  },
  "There isn't enough space on the disk to save “{0}”. Your file hasn't changed.": {
@@ -32485,7 +32485,7 @@
  "Unlink Fields": {
   "where": [
    "quire/js/commands.js:409",
-   "quire/js/fields.js:508"
+   "quire/js/fields.js:517"
   ]
  },
  "Unlink fields": {
@@ -32496,7 +32496,7 @@
  "Unlock Fields": {
   "where": [
    "quire/js/commands.js:411",
-   "quire/js/fields.js:519"
+   "quire/js/fields.js:528"
   ]
  },
  "Unlocked": {
@@ -32650,17 +32650,17 @@
  },
  "Update Captions": {
   "where": [
-   "quire/js/fields.js:774"
+   "quire/js/fields.js:783"
   ]
  },
  "Update Field": {
   "where": [
-   "quire/js/fields.js:459"
+   "quire/js/fields.js:468"
   ]
  },
  "Update Fields": {
   "where": [
-   "quire/js/fields.js:466"
+   "quire/js/fields.js:475"
   ]
  },
  "Update Style": {
@@ -34339,7 +34339,7 @@
  },
  "title": {
   "where": [
-   "quire/js/fields.js:266"
+   "quire/js/fields.js:267"
   ]
  },
  "to the right of": {

@@ -682,11 +682,13 @@
     p.runs.splice(insertIndex(pos), 0, ...items);
     return afterInsert(pos, p, pos.o + (resultText ? String(resultText).length : 0));
   };
-  /** Locate the delimiters and any fields nested in the result. A pasted copy
-      may have the same internal id, so use the actual begin run when known. */
-  O.findField = function (story, fid, begin) {
-    const out = {};
-    for (const p of story.paras || []) {
+  /** Start at the known begin paragraph when possible. An earlier update
+      may have moved the field, so verify that the run is still there. */
+  O.findField = function (story, fid, begin, paragraph) {
+    const out = {}, paras = story.paras || [];
+    const start = paragraph && begin && paras[paragraph._o] === paragraph && paragraph.runs.includes(begin) ? paragraph._o : 0;
+    for (let k = start; k < paras.length; k++) {
+      const p = paras[k];
       let o = 0;
       for (let i = 0; i < p.runs.length; i++) {
         const it = p.runs[i], n = D.ilen(it);
@@ -733,7 +735,7 @@
   function updateInlineResult(p, start, end, result, base, separator, selection) {
     const part = { runs: p.runs.slice(start, end.i) };
     const old = D.ptext(part);
-    if (old === result && !separator.length) return;
+    if (old === result && !separator.length) return false;
     let a = 0, b = old.length, c = result.length;
     while (a < b && a < c && old[a] === result[a]) a++;
     if (a && /[\uD800-\uDBFF]/.test(old[a - 1])) a--;
@@ -749,6 +751,7 @@
       if (pos.p !== p || pos.o < offset + a) continue;
       selection[key] = D.pos(p, pos.o >= offset + b ? pos.o + c - b : Math.min(pos.o, offset + c));
     }
+    return true;
   }
   /** Field markers have zero width. Replace exactly the runs between the separator and
       the end, even when the begin, separator and first result have the same offset. */
@@ -759,7 +762,7 @@
     const separator = sep ? [] : [D.item('fs', { fid }, L.clone(end.it.rPr))];
     if (first === end.p && start > end.i) return false;
     if (typeof result === 'string' && first === end.p) {
-      updateInlineResult(first, start, end, result, begin.it.rPr, separator, opts.selection);
+      if (updateInlineResult(first, start, end, result, begin.it.rPr, separator, opts.selection)) opts.onChange?.(first);
       return true;
     }
 
@@ -814,6 +817,7 @@
       D.touchList(a.cont).blocks.splice(a.i, old.length, ...out);
     }
     const sel = opts.selection;
+    opts.onChange?.();
     if (sel) for (const key of ['a', 'f']) {
       const pos = sel[key], i = old.indexOf(pos.p);
       if (i < 0 || (pos.p === first && pos.o < sep?.o)) continue;

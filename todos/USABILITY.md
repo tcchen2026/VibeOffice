@@ -65,6 +65,10 @@ Reproduced on `4af7857` in Chromium on Linux. The regression checks are in
   have saved section numbers but point to three missing bookmarks. Ctrl+A,
   F9 keeps the numbers and reports the number of references it could not
   refresh. On a narrow window the notice appears above the status bar.
+- [x] **Refresh a long document.** Watch for references that move a later
+  bookmark as their results grow. The next reference reads the new location.
+  With the 527-page C# specification selected, the median F9 time fell from
+  11.12 to 5.99 seconds. All 43 parts of the two saved packages matched.
 
 ## Quire field updates and note numbering (2026-12-21)
 

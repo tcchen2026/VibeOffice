@@ -242,3 +242,31 @@ test('F9 warns about missing bookmarks, preserves saved references and still upd
   assert.match(result[2], /2 references.*missing bookmarks/i);
   assert.equal(result[3], 'Error! Reference source not found.');
 });
+
+test('a batch of references shares its bookmark lookup and sees positions shifted by earlier results', async () => {
+  const states = await run(({ D, ed, fields, load, field, select }) => {
+    const d = D.newDoc();
+    const bookmark = (id, name, text) => [D.item('bs', { id, name }), D.text(text), D.item('be', { id })];
+    const ref = name => field('REF ' + name, [D.text('?')]);
+    const first = D.para(bookmark('1', 'Heading', 'Quarterly report'));
+    const second = D.para([...ref('Heading'), D.text(' '), ...bookmark('2', 'Month', 'April')]);
+    const copies = Array.from({ length: 40 }, () => D.para(ref('Month')));
+    d.main.blocks = [first, second, ...copies];
+    load(d);
+    const original = fields.bookmarks;
+    let scans = 0;
+    fields.bookmarks = () => { scans++; return original(); };
+    function refresh() {
+      scans = 0;
+      ed.selectAll(); fields.updateSelection();
+      return [scans, D.ptext(second), [...new Set(copies.map(p => D.ptext(p)))]];
+    }
+    try {
+      const initial = refresh(), again = refresh();
+      select(second, D.plen(second) - 5, D.plen(second)); ed.typeText('June');
+      return [initial, again, refresh()];
+    } finally { fields.bookmarks = original; }
+  });
+  assert.deepEqual(states, [[2, 'Quarterly report April', ['April']], [1, 'Quarterly report April', ['April']],
+    [1, 'Quarterly report June', ['June']]]);
+});

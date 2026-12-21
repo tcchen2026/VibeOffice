@@ -708,6 +708,13 @@ as before the change, and 48 matched Word's stored count. In the C# specificatio
 and a chapter rename survived save and reopen with all six STYLEREF instructions and 1,829
 bookmark names intact. LibreOffice also displayed the revised running title.
 
+With the whole 527-page C# specification selected and its table of contents
+already updated, F9 took a median 5.99 seconds, down from 11.12 seconds on `6b79bbc`
+(three alternating runs per version in Chromium 156 on Linux). The 1,281
+references shared one bookmark lookup. Quire rebuilds it when an update
+can move a bookmark. All 667 table entries matched their headings and page
+numbers. In a separate save comparison, all 43 package parts matched.
+
 The 2026-12-21 tracked-field check compared unedited saves against `7b13e10`
 on 2,902 Word documents and templates. Both versions saved 2,881 inputs and
 had the same 21 read failures, including nine password prompts. Of the saved
