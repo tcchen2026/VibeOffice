@@ -84,6 +84,12 @@ replacement, even if you select the entire title. Typing beside the range
 leaves its boundaries alone. If you replace a larger passage, a range
 covering just part of it keeps the surviving text.
 
+F9 keeps comments, bookmarks and formatting on unchanged portions of a
+reference. If a bookmark is missing, Quire keeps the saved reference text
+and reports how many references could not be refreshed. Check those values
+before relying on them. Quire also keeps saved results for instructions it
+cannot evaluate, including a condition that embeds another field or picture.
+
 Copying an entire field gives each pasted instance an independent field.
 Copying part of its result copies just that text, including any complete
 fields within the selection. If the selection includes an entire bookmark

@@ -45,7 +45,11 @@ function helpers() {
     return [fields.bookmarkText('Title'), ranges.length === 2 && L.O.textRange(...ranges, ' ')];
   }
   const select = (p, a, b = a) => ed.setSel(D.pos(p, a), D.pos(p, b));
-  return { D, ed, fields, make, check, select, reopen };
+  const field = (instr, runs) => {
+    const fid = D.newFid();
+    return [D.item('fb', { fid, instr }), D.item('fs', { fid }), ...runs, D.item('fe', { fid })];
+  };
+  return { D, ed, fields, make, check, select, reopen, load, field };
 }
 
 test('typing over a bookmarked and commented title retains every keystroke, undo, redo and F9', async () => {
@@ -167,4 +171,74 @@ test('a cut survives adding a destination paragraph, but undoing the cut makes t
     return results;
   });
   assert.deepEqual(states, [[1, 1, true, 'FY25 budget'], [2, 2, false, 'FY25 budget'], [2, 2, false, 'FY25 budget']]);
+});
+
+test('F9 keeps a bookmarked result and the comment on its formatted suffix when the title grows', async () => {
+  const result = await run(async ({ D, ed, fields, make, select, check, reopen }) => {
+    const title = make(), p = D.doc.main.paras[1];
+    title.runs = title.runs.filter(it => it.t !== 'cs' && it.t !== 'ce');
+    p.runs.splice(2, 1, D.item('bs', { id: '4', name: 'Citation' }), D.text('FY25 ', { b: true }),
+      D.item('cs', { id: '1' }), D.text('budget', { i: true }), D.item('ce', { id: '1' }), D.item('be', { id: '4' }));
+    const state = () => {
+      const line = D.doc.main.paras[1], text = D.ptext(line);
+      return [text, fields.bookmarkText('Citation'), check()[1], !!D.itemAfter(line, 0)?.rPr.b, !!D.itemBefore(line, text.length)?.rPr.i];
+    };
+    ed.selectAll(); fields.updateSelection();
+    const same = state(), clean = !D.doc.dirty;
+    select(title, 6); ed.typeText('20');
+    ed.selectAll(); fields.updateSelection();
+    const updated = state();
+    D.undo(); const undo = state();
+    D.redo(); await reopen();
+    return [same, clean, updated, undo, state()];
+  });
+  const row = s => [s, s, 'budget', true, true];
+  assert.deepEqual(result, [row('FY25 budget'), true, row('FY2025 budget'), row('FY25 budget'), row('FY2025 budget')]);
+});
+
+test('F9 keeps the bookmark end inside a SEQ result when the number grows from one to two digits', async () => {
+  const result = await run(async ({ D, ed, fields, load, field, reopen }) => {
+    const d = D.newDoc();
+    d.main.blocks = [D.para([D.item('bs', { id: '1', name: 'Label' }), D.text('Figure '),
+      ...field('SEQ Figure \\r 10', [D.text('9'), D.item('be', { id: '1' })]), D.text(' below')])];
+    load(d); ed.selectAll(); fields.updateSelection(); await reopen();
+    return [D.ptext(D.doc.main.paras[0]), fields.bookmarkText('Label')];
+  });
+  assert.deepEqual(result, ['Figure 10 below', 'Figure 10']);
+});
+
+test('F9 keeps unsupported cached results, nested fields and objects while updating a bare bookmark reference', async () => {
+  const result = await run(async ({ D, ed, fields, load, field, reopen }) => {
+    const d = D.newDoc();
+    d.fn['1'] = { kind: 'fn', id: '1', blocks: [D.para([D.text('Source')])] };
+    d.main.blocks = [
+      D.para(field('SET Client "Eva"', [D.item('bs', { id: '1', name: 'Client' }), D.text('Eva'), D.item('be', { id: '1' })])),
+      D.para(field('DOCVARIABLE Region', [D.text('Europe')])),
+      D.para(field('Client', [D.text('Old')])),
+      D.para(field('REF Client', [D.text('Nested '), ...field('REF Client', [D.text('Old')])])),
+      D.para(field('REF Client', [D.text('Cited'), D.item('fn', { id: '1' })])),
+    ];
+    load(d);
+    ed.selectAll(); fields.updateSelection(); await reopen();
+    return [D.doc.main.paras.map(p => D.plainText(p).replace('\uFFFC', '')), D.fields(D.doc).length,
+      fields.bookmarkText('Client'), D.doc.main.paras.at(-1).runs.some(it => it.t === 'fn')];
+  });
+  assert.deepEqual(result, [['Eva', 'Europe', 'Eva', 'Nested Eva', 'Cited'], 6, 'Eva', true]);
+});
+
+test('F9 warns about missing bookmarks, preserves saved references and still updates live ones', async () => {
+  const result = await run(async ({ D, ed, fields, load, field, reopen }) => {
+    const d = D.newDoc();
+    d.main.blocks = [D.para([D.item('bs', { id: '1', name: 'Label' }), D.text('New'), D.item('be', { id: '1' })]),
+      D.para([...field('REF Gone \\r \\h', [D.text('10.14')]), D.text(' on page '),
+        ...field('PAGEREF Gone', [D.text('31')]), D.text(' / '), ...field('REF Label', [D.text('Old')])])];
+    load(d);
+    ed.selectAll(); fields.updateSelection();
+    const message = L.app.sb.msg.textContent || document.querySelector('.toast:not([hidden])')?.textContent;
+    await reopen();
+    return [D.ptext(D.doc.main.paras[1]), D.fields(D.doc).length, message, fields.evaluate('REF Gone')];
+  });
+  assert.deepEqual(result.slice(0, 2), ['10.14 on page 31 / New', 3]);
+  assert.match(result[2], /2 references.*missing bookmarks/i);
+  assert.equal(result[3], 'Error! Reference source not found.');
 });

@@ -54,6 +54,17 @@ Reproduced on `4af7857` in Chromium on Linux. The regression checks are in
   rejecting restores the live field in both Quire and LibreOffice.
   Rejecting a saved deletion of an IF field also restores the nested PAGE
   field and its image bytes. See `tests/quire/field-instructions.test.mjs`.
+- [x] **P0. Refresh a field with annotations.** Change the year in a title,
+  then refresh a reference with mixed formatting and a comment on its last
+  word. The comment follows the word and the bookmark still covers the
+  result. In 29 external documents, F9 used to lose bookmark endpoints or
+  nested fields in eight and introduce 19 bookmark errors in seven.
+  Neither happened after the fix. Four inputs already had unmatched bookmark
+  starts, which were also absent after an unedited save.
+- [x] **Missing reference targets.** Eight references in the C# specification
+  have saved section numbers but point to three missing bookmarks. Ctrl+A,
+  F9 keeps the numbers and reports the number of references it could not
+  refresh. On a narrow window the notice appears above the status bar.
 
 ## Quire field updates and note numbering (2026-12-21)
 

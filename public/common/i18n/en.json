@@ -1,7 +1,7 @@
 {
  "\"&Straight quotes\" with “smart quotes”": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "\"Irregardless\" is nonstandard.": {
@@ -72,7 +72,7 @@
  },
  "&About This Sentence": {
   "where": [
-   "quire/js/spell.js:293"
+   "quire/js/spell.js:291"
   ]
  },
  "&Accept All": {
@@ -117,12 +117,12 @@
   "where": [
    "common/dialogs.js:241",
    "common/dialogs.js:252",
-   "quire/js/spell.js:285"
+   "quire/js/spell.js:283"
   ]
  },
  "&Add to Document": {
   "where": [
-   "quire/js/dialogs3.js:418"
+   "quire/js/dialogs3.js:417"
   ]
  },
  "&Add to template": {
@@ -137,7 +137,7 @@
  },
  "&Address:": {
   "where": [
-   "quire/js/dialogs3.js:416"
+   "quire/js/dialogs3.js:415"
   ]
  },
  "&Adjust to:": {
@@ -267,12 +267,12 @@
  },
  "&Attach...": {
   "where": [
-   "quire/js/dialogs3.js:519"
+   "quire/js/dialogs3.js:518"
   ]
  },
  "&Attention Line": {
   "where": [
-   "quire/js/autocorrect.js:310"
+   "quire/js/autocorrect.js:320"
   ]
  },
  "&Author:": {
@@ -287,7 +287,7 @@
  },
  "&AutoCorrect": {
   "where": [
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "&AutoCorrect Options...": {
@@ -355,7 +355,7 @@
  },
  "&Automatically hyphenate document": {
   "where": [
-   "quire/js/dialogs3.js:390"
+   "quire/js/dialogs3.js:389"
   ]
  },
  "&Available formats:": {
@@ -376,7 +376,7 @@
  },
  "&Background colors and images": {
   "where": [
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:579"
   ]
  },
  "&Background...": {
@@ -467,7 +467,7 @@
  },
  "&Blue background, white text": {
   "where": [
-   "quire/js/dialogs3.js:578"
+   "quire/js/dialogs3.js:577"
   ]
  },
  "&Blue:": {
@@ -684,7 +684,7 @@
  },
  "&Closing": {
   "where": [
-   "quire/js/autocorrect.js:310"
+   "quire/js/autocorrect.js:320"
   ]
  },
  "&Color": {
@@ -842,7 +842,7 @@
  },
  "&Create a new document and put the summary there": {
   "where": [
-   "quire/js/dialogs3.js:330"
+   "quire/js/dialogs3.js:329"
   ]
  },
  "&Create...": {
@@ -872,7 +872,7 @@
  },
  "&Custom Dictionaries...": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "&Custom Header...": {
@@ -936,7 +936,7 @@
  },
  "&Date line:": {
   "where": [
-   "quire/js/dialogs3.js:464"
+   "quire/js/dialogs3.js:463"
   ]
  },
  "&Date:": {
@@ -1039,7 +1039,7 @@
  },
  "&Delivery address:": {
   "where": [
-   "quire/js/dialogs3.js:415"
+   "quire/js/dialogs3.js:414"
   ]
  },
  "&Dependents": {
@@ -1138,7 +1138,7 @@
  },
  "&Drawing objects": {
   "where": [
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:579"
   ]
  },
  "&Drop Cap...": {
@@ -1254,7 +1254,7 @@
  },
  "&Envelopes": {
   "where": [
-   "quire/js/dialogs3.js:415",
+   "quire/js/dialogs3.js:414",
    "quire/js/mailmerge.js:354"
   ]
  },
@@ -1295,7 +1295,7 @@
  },
  "&Exceptions...": {
   "where": [
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "&Exclude label from caption": {
@@ -1325,7 +1325,7 @@
  },
  "&Field shading:": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "&Field...": {
@@ -1360,7 +1360,7 @@
   "where": [
    "lectern/js/dialogs.js:846",
    "ledger/js/dialogs.js:522",
-   "quire/js/find.js:375"
+   "quire/js/find.js:382"
   ]
  },
  "&Find...": {
@@ -1517,7 +1517,7 @@
  },
  "&Fractions (1/2) with fraction character (½)": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "&Freeze Panes": {
@@ -1545,7 +1545,7 @@
  },
  "&Full page of the same label": {
   "where": [
-   "quire/js/dialogs3.js:411"
+   "quire/js/dialogs3.js:410"
   ]
  },
  "&Function...": {
@@ -1589,7 +1589,7 @@
  "&Go To": {
   "where": [
    "quire/js/dialogs2.js:395",
-   "quire/js/find.js:388"
+   "quire/js/find.js:395"
   ]
  },
  "&Go To...": {
@@ -1621,7 +1621,7 @@
  },
  "&Grammar...": {
   "where": [
-   "quire/js/spell.js:293"
+   "quire/js/spell.js:291"
   ]
  },
  "&Grayscale": {
@@ -1699,7 +1699,7 @@
  },
  "&Header/Footer": {
   "where": [
-   "quire/js/autocorrect.js:310"
+   "quire/js/autocorrect.js:320"
   ]
  },
  "&Heading Rows Repeat": {
@@ -1742,7 +1742,7 @@
  },
  "&Hidden text": {
   "where": [
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:579"
   ]
  },
  "&Hide": {
@@ -1765,23 +1765,23 @@
  },
  "&Hide spelling and grammar errors in this document": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "&Highlight": {
   "where": [
-   "quire/js/dialogs3.js:577",
-   "quire/js/find.js:430"
+   "quire/js/dialogs3.js:576",
+   "quire/js/find.js:437"
   ]
  },
  "&Highlight all items found in:": {
   "where": [
-   "quire/js/find.js:351"
+   "quire/js/find.js:358"
   ]
  },
  "&Highlight key points": {
   "where": [
-   "quire/js/dialogs3.js:330"
+   "quire/js/dialogs3.js:329"
   ]
  },
  "&Highlighter": {
@@ -1841,13 +1841,13 @@
  "&Hyphens (--) with dash (—)": {
   "where": [
    "quire/js/dialogs3.js:188",
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "&Ignore Once": {
   "where": [
    "common/dialogs.js:250",
-   "quire/js/spell.js:293"
+   "quire/js/spell.js:291"
   ]
  },
  "&In-cell dropdown": {
@@ -1887,7 +1887,7 @@
  },
  "&Initials:": {
   "where": [
-   "quire/js/dialogs3.js:585"
+   "quire/js/dialogs3.js:584"
   ]
  },
  "&Input message:": {
@@ -1905,7 +1905,7 @@
  },
  "&Insert an executive summary or abstract at the top of the document": {
   "where": [
-   "quire/js/dialogs3.js:330"
+   "quire/js/dialogs3.js:329"
   ]
  },
  "&Insert...": {
@@ -1921,12 +1921,12 @@
  },
  "&Insertions color:": {
   "where": [
-   "quire/js/dialogs3.js:584"
+   "quire/js/dialogs3.js:583"
   ]
  },
  "&Internet and network paths with hyperlinks": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "&Internet paths with hyperlinks": {
@@ -1996,7 +1996,7 @@
  },
  "&Labels": {
   "where": [
-   "quire/js/dialogs3.js:416"
+   "quire/js/dialogs3.js:415"
   ]
  },
  "&Landscape": {
@@ -2008,7 +2008,7 @@
  "&Language": {
   "where": [
    "quire/js/app.js:80",
-   "quire/js/spell.js:287"
+   "quire/js/spell.js:285"
   ]
  },
  "&Language...": {
@@ -2028,7 +2028,7 @@
  },
  "&Lay out this document as if created in:": {
   "where": [
-   "quire/js/dialogs3.js:586"
+   "quire/js/dialogs3.js:585"
   ]
  },
  "&Layout": {
@@ -2102,7 +2102,7 @@
  },
  "&Limit consecutive hyphens to:": {
   "where": [
-   "quire/js/dialogs3.js:394"
+   "quire/js/dialogs3.js:393"
   ]
  },
  "&Line": {
@@ -2170,7 +2170,7 @@
  },
  "&Look Up...": {
   "where": [
-   "quire/js/spell.js:289"
+   "quire/js/spell.js:287"
   ]
  },
  "&Look in:": {
@@ -2212,7 +2212,7 @@
  },
  "&Mailing Instructions": {
   "where": [
-   "quire/js/autocorrect.js:310"
+   "quire/js/autocorrect.js:320"
   ]
  },
  "&Major gridlines (Value axis)": {
@@ -2232,7 +2232,7 @@
  },
  "&Manual...": {
   "where": [
-   "quire/js/dialogs3.js:394"
+   "quire/js/dialogs3.js:393"
   ]
  },
  "&Manually": {
@@ -2242,7 +2242,7 @@
  },
  "&Many pages": {
   "where": [
-   "quire/js/dialogs3.js:661"
+   "quire/js/dialogs3.js:660"
   ]
  },
  "&Margins": {
@@ -2279,7 +2279,7 @@
  },
  "&Measurement units:": {
   "where": [
-   "quire/js/dialogs3.js:578"
+   "quire/js/dialogs3.js:577"
   ]
  },
  "&Merge Cells": {
@@ -2326,7 +2326,7 @@
  },
  "&More >>": {
   "where": [
-   "quire/js/find.js:359"
+   "quire/js/find.js:366"
   ]
  },
  "&More AutoShapes...": {
@@ -2492,7 +2492,7 @@
    "lectern/js/app.js:213",
    "lectern/js/commands.js:52",
    "ledger/js/commands.js:80",
-   "quire/js/autocorrect.js:336"
+   "quire/js/autocorrect.js:346"
   ]
  },
  "&Normal font": {
@@ -2553,7 +2553,7 @@
  },
  "&Omit": {
   "where": [
-   "quire/js/dialogs3.js:406"
+   "quire/js/dialogs3.js:405"
   ]
  },
  "&One Page": {
@@ -2613,12 +2613,12 @@
  "&Ordinals (1st) with superscript": {
   "where": [
    "quire/js/dialogs3.js:188",
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "&Organizer...": {
   "where": [
-   "quire/js/dialogs3.js:519"
+   "quire/js/dialogs3.js:518"
   ]
  },
  "&Other": {
@@ -2676,7 +2676,7 @@
  },
  "&Overtype mode": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "&Page Border": {
@@ -2706,7 +2706,7 @@
  },
  "&Page width": {
   "where": [
-   "quire/js/dialogs3.js:661"
+   "quire/js/dialogs3.js:660"
   ]
  },
  "&Paper": {
@@ -2764,7 +2764,7 @@
  },
  "&Paste:": {
   "where": [
-   "quire/js/dialogs3.js:747"
+   "quire/js/dialogs3.js:746"
   ]
  },
  "&Pattern": {
@@ -2790,7 +2790,7 @@
  },
  "&Percent of original:": {
   "where": [
-   "quire/js/dialogs3.js:333"
+   "quire/js/dialogs3.js:332"
   ]
  },
  "&Percent:": {
@@ -2867,7 +2867,7 @@
  },
  "&Print (PDF)...": {
   "where": [
-   "quire/js/dialogs3.js:418"
+   "quire/js/dialogs3.js:417"
   ]
  },
  "&Print Layout": {
@@ -2930,7 +2930,7 @@
  },
  "&Recently used file list:": {
   "where": [
-   "quire/js/dialogs3.js:578"
+   "quire/js/dialogs3.js:577"
   ]
  },
  "&Rectangle": {
@@ -2964,12 +2964,12 @@
  },
  "&Reference Initials": {
   "where": [
-   "quire/js/autocorrect.js:310"
+   "quire/js/autocorrect.js:320"
   ]
  },
  "&Reference Line": {
   "where": [
-   "quire/js/autocorrect.js:311"
+   "quire/js/autocorrect.js:321"
   ]
  },
  "&Reference:": {
@@ -3039,7 +3039,7 @@
  },
  "&Rename...": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "&Repeat {0}": {
@@ -3056,7 +3056,7 @@
   "where": [
    "lectern/js/dialogs.js:848",
    "ledger/js/dialogs.js:520",
-   "quire/js/find.js:376"
+   "quire/js/find.js:383"
   ]
  },
  "&Replace It": {
@@ -3103,7 +3103,7 @@
  },
  "&Return address:": {
   "where": [
-   "quire/js/dialogs3.js:415"
+   "quire/js/dialogs3.js:414"
   ]
  },
  "&Reviewers": {
@@ -3192,7 +3192,7 @@
  },
  "&Salutation": {
   "where": [
-   "quire/js/autocorrect.js:311"
+   "quire/js/autocorrect.js:321"
   ]
  },
  "&Save": {
@@ -3270,7 +3270,7 @@
  "&Set Language...": {
   "where": [
    "quire/js/commands.js:416",
-   "quire/js/spell.js:287"
+   "quire/js/spell.js:285"
   ]
  },
  "&Set Print Area": {
@@ -3346,7 +3346,7 @@
  },
  "&Signature": {
   "where": [
-   "quire/js/autocorrect.js:311"
+   "quire/js/autocorrect.js:321"
   ]
  },
  "&Size:": {
@@ -3384,7 +3384,7 @@
  },
  "&Smart cut and paste": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "&Snap objects to grid": {
@@ -3449,7 +3449,7 @@
   "where": [
    "lectern/js/commands.js:136",
    "ledger/js/commands.js:193",
-   "quire/js/spell.js:288"
+   "quire/js/spell.js:286"
   ]
  },
  "&Split": {
@@ -3515,7 +3515,7 @@
  "&Startup Task Pane": {
   "where": [
    "ledger/js/dialogs.js:765",
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "&Status Bar": {
@@ -3546,7 +3546,7 @@
  "&Style...": {
   "where": [
    "ledger/js/commands.js:152",
-   "quire/js/find.js:429"
+   "quire/js/find.js:436"
   ]
  },
  "&Style:": {
@@ -3567,7 +3567,7 @@
  },
  "&Subject Line": {
   "where": [
-   "quire/js/autocorrect.js:311"
+   "quire/js/autocorrect.js:321"
   ]
  },
  "&Subject:": {
@@ -3651,7 +3651,7 @@
  },
  "&Tables": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "&Tables and Borders": {
@@ -3696,7 +3696,7 @@
  },
  "&Text width": {
   "where": [
-   "quire/js/dialogs3.js:661"
+   "quire/js/dialogs3.js:660"
   ]
  },
  "&Text:": {
@@ -3828,7 +3828,7 @@
  },
  "&Typing replaces selection": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "&UPPERCASE": {
@@ -3920,7 +3920,7 @@
  },
  "&Update document statistics": {
   "where": [
-   "quire/js/dialogs3.js:332"
+   "quire/js/dialogs3.js:331"
   ]
  },
  "&Update to Match Selection": {
@@ -4071,7 +4071,7 @@
  },
  "&Whole page": {
   "where": [
-   "quire/js/dialogs3.js:661"
+   "quire/js/dialogs3.js:660"
   ]
  },
  "&Widow/Orphan control": {
@@ -4281,7 +4281,7 @@
  },
  "(no spelling suggestions)": {
   "where": [
-   "quire/js/spell.js:282"
+   "quire/js/spell.js:280"
   ]
  },
  "(no style)": {
@@ -4306,7 +4306,7 @@
  },
  "(single space)": {
   "where": [
-   "quire/js/spell.js:369"
+   "quire/js/spell.js:367"
   ]
  },
  "(the result is produced when the field is inserted or updated)": {
@@ -4327,7 +4327,7 @@
  },
  "*&Bold* and _italic_ with real formatting": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "- (hyphen)": {
@@ -4347,7 +4347,7 @@
  },
  "- PAGE -": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  ". (period)": {
@@ -4357,7 +4357,7 @@
  },
  "0 or More Characters": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "1 Spoke": {
@@ -4417,7 +4417,7 @@
  },
  "10 sentences": {
   "where": [
-   "quire/js/dialogs3.js:331"
+   "quire/js/dialogs3.js:330"
   ]
  },
  "10-Point Star": {
@@ -4427,7 +4427,7 @@
  },
  "100 words or less": {
   "where": [
-   "quire/js/dialogs3.js:331"
+   "quire/js/dialogs3.js:330"
   ]
  },
  "100% Stacked Area": {
@@ -4498,7 +4498,7 @@
  },
  "20 sentences": {
   "where": [
-   "quire/js/dialogs3.js:331"
+   "quire/js/dialogs3.js:330"
   ]
  },
  "24-Point Star": {
@@ -4588,7 +4588,7 @@
  },
  "500 words or less": {
   "where": [
-   "quire/js/dialogs3.js:331"
+   "quire/js/dialogs3.js:330"
   ]
  },
  "6-Point Star": {
@@ -4634,12 +4634,12 @@
  },
  "<- &Copy": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "<< &Less": {
   "where": [
-   "quire/js/find.js:359"
+   "quire/js/find.js:366"
   ]
  },
  "<<Selection in Document>>": {
@@ -4740,7 +4740,7 @@
  },
  "A comment marker was removed because its comment was missing from the clipboard.": {
   "where": [
-   "quire/js/ops.js:421"
+   "quire/js/ops.js:484"
   ]
  },
  "A comment on a deleted object is now attached to its slide.": {
@@ -4912,12 +4912,12 @@
  },
  "A footnote marker was removed because its note was missing from the clipboard.": {
   "where": [
-   "quire/js/ops.js:419"
+   "quire/js/ops.js:482"
   ]
  },
  "A footnote marker was removed because the document contained no footnote for it.": {
   "where": [
-   "quire/js/docx-read.js:2232"
+   "quire/js/docx-read.js:2231"
   ]
  },
  "A form control was kept only as a drawing object": {
@@ -5213,7 +5213,7 @@
  },
  "A word processor that runs entirely in your browser. Documents are read and written as Office Open XML (.docx, .docm), RTF, HTML, text and Markdown; nothing is uploaded.": {
   "where": [
-   "quire/js/dialogs3.js:755"
+   "quire/js/dialogs3.js:754"
   ]
  },
  "A workbook must contain at least one visible worksheet.": {
@@ -5250,12 +5250,12 @@
  "A&ll": {
   "where": [
    "quire/js/dialogs.js:329",
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "A&nimated text": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "A&utoShapes": {
@@ -5365,7 +5365,7 @@
  "Accept Change": {
   "where": [
    "quire/js/commands.js:492",
-   "quire/js/review.js:131"
+   "quire/js/review.js:138"
   ]
  },
  "Accept la&bels in formulas": {
@@ -5551,7 +5551,7 @@
  },
  "Add Envelope": {
   "where": [
-   "quire/js/dialogs3.js:422"
+   "quire/js/dialogs3.js:421"
   ]
  },
  "Add Row": {
@@ -5863,7 +5863,7 @@
   "where": [
    "lectern/js/diagram.js:361",
    "ledger/js/fninfo.js:536",
-   "quire/js/find.js:355"
+   "quire/js/find.js:362"
   ]
  },
  "All Borders": {
@@ -5891,7 +5891,7 @@
  "All caps": {
   "where": [
    "quire/js/panes.js:482",
-   "quire/js/review.js:429"
+   "quire/js/review.js:436"
   ]
  },
  "All caps / Small caps": {
@@ -5911,7 +5911,7 @@
  },
  "All pages in range": {
   "where": [
-   "quire/js/dialogs3.js:671"
+   "quire/js/dialogs3.js:670"
   ]
  },
  "All r&eferences:": {
@@ -5921,7 +5921,7 @@
  },
  "All stories (headers, notes, comments)": {
   "where": [
-   "quire/js/find.js:352"
+   "quire/js/find.js:359"
   ]
  },
  "All styles": {
@@ -6027,8 +6027,8 @@
  },
  "Always": {
   "where": [
-   "quire/js/dialogs3.js:563",
-   "quire/js/dialogs3.js:571"
+   "quire/js/dialogs3.js:562",
+   "quire/js/dialogs3.js:570"
   ]
  },
  "Amber": {
@@ -6158,12 +6158,12 @@
  },
  "An endnote marker was removed because its note was missing from the clipboard.": {
   "where": [
-   "quire/js/ops.js:420"
+   "quire/js/ops.js:483"
   ]
  },
  "An endnote marker was removed because the document contained no endnote for it.": {
   "where": [
-   "quire/js/docx-read.js:2233"
+   "quire/js/docx-read.js:2232"
   ]
  },
  "An invalid formatting value was replaced": {
@@ -6247,18 +6247,18 @@
  },
  "Any Character": {
   "where": [
-   "quire/js/find.js:438",
-   "quire/js/find.js:439"
+   "quire/js/find.js:445",
+   "quire/js/find.js:446"
   ]
  },
  "Any Digit": {
   "where": [
-   "quire/js/find.js:439"
+   "quire/js/find.js:446"
   ]
  },
  "Any Letter": {
   "where": [
-   "quire/js/find.js:439"
+   "quire/js/find.js:446"
   ]
  },
  "Any value": {
@@ -6347,7 +6347,7 @@
  },
  "Apply as you type": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "Apply numbering to text, then use Update to Match Selection to add it to the style.": {
@@ -6606,12 +6606,12 @@
  },
  "Attaching a template with \"Automatically update document styles\" copies its styles into this document.": {
   "where": [
-   "quire/js/dialogs3.js:519"
+   "quire/js/dialogs3.js:518"
   ]
  },
  "Attention:": {
   "where": [
-   "quire/js/autocorrect.js:299"
+   "quire/js/autocorrect.js:309"
   ]
  },
  "Aurora": {
@@ -6621,7 +6621,7 @@
  },
  "Author, Page #, Date": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Auto": {
@@ -6661,12 +6661,12 @@
  },
  "Auto&Text": {
   "where": [
-   "quire/js/dialogs3.js:546"
+   "quire/js/dialogs3.js:545"
   ]
  },
  "Auto&Text...": {
   "where": [
-   "quire/js/autocorrect.js:333"
+   "quire/js/autocorrect.js:343"
   ]
  },
  "AutoCo&rrect": {
@@ -6676,7 +6676,7 @@
  },
  "AutoComplete": {
   "where": [
-   "quire/js/autocorrect.js:285"
+   "quire/js/autocorrect.js:296"
   ]
  },
  "AutoContent Wizard": {
@@ -6686,7 +6686,7 @@
  },
  "AutoCorr&ect": {
   "where": [
-   "quire/js/spell.js:286"
+   "quire/js/spell.js:284"
   ]
  },
  "AutoCorrect": {
@@ -6697,14 +6697,14 @@
  },
  "AutoCorrect Exceptions": {
   "where": [
-   "quire/js/dialogs3.js:539"
+   "quire/js/dialogs3.js:538"
   ]
  },
  "AutoCorrect: English (U.S.)": {
   "where": [
    "lectern/js/dialogs.js:1110",
    "ledger/js/dialogs.js:824",
-   "quire/js/dialogs3.js:548"
+   "quire/js/dialogs3.js:547"
   ]
  },
  "AutoFill": {
@@ -6770,7 +6770,7 @@
  },
  "AutoFormat As You T&ype": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "AutoFormat and &review each change": {
@@ -6797,7 +6797,7 @@
  },
  "AutoRecover keeps a copy in this browser only; it is offered when Quire opens after an unexpected close.": {
   "where": [
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "AutoSha&pe...": {
@@ -6828,20 +6828,20 @@
  },
  "AutoSummarize": {
   "where": [
-   "quire/js/dialogs3.js:333"
+   "quire/js/dialogs3.js:332"
   ]
  },
  "AutoText": {
   "where": [
-   "quire/js/autocorrect.js:319",
-   "quire/js/autocorrect.js:320",
-   "quire/js/autocorrect.js:321",
-   "quire/js/autocorrect.js:350"
+   "quire/js/autocorrect.js:329",
+   "quire/js/autocorrect.js:330",
+   "quire/js/autocorrect.js:331",
+   "quire/js/autocorrect.js:360"
   ]
  },
  "AutoText entries": {
   "where": [
-   "quire/js/dialogs3.js:670"
+   "quire/js/dialogs3.js:669"
   ]
  },
  "Automatic": {
@@ -6854,12 +6854,12 @@
  },
  "Automatic &numbered lists": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "Automatic b&ulleted lists": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "Automatic except &tables": {
@@ -6874,7 +6874,7 @@
  },
  "Automatically &update document styles": {
   "where": [
-   "quire/js/dialogs3.js:517"
+   "quire/js/dialogs3.js:516"
   ]
  },
  "Automatically after": {
@@ -6926,42 +6926,42 @@
  },
  "Avery 5160 – Address": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Avery 5161 – Address": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Avery 5162 – Address": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Avery 5163 – Shipping": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Avery 5164 – Shipping": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Avery 5167 – Return Address": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Avery 5395 – Name Badge": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Avery L7160 (A4) – Address": {
   "where": [
-   "quire/js/dialogs3.js:398"
+   "quire/js/dialogs3.js:397"
   ]
  },
  "Axis Title": {
@@ -7011,7 +7011,7 @@
  },
  "Back&ground repagination": {
   "where": [
-   "quire/js/dialogs3.js:578"
+   "quire/js/dialogs3.js:577"
   ]
  },
  "Background": {
@@ -7034,7 +7034,7 @@
  },
  "Balloons": {
   "where": [
-   "quire/js/dialogs3.js:584"
+   "quire/js/dialogs3.js:583"
   ]
  },
  "Banner": {
@@ -7143,7 +7143,7 @@
  },
  "Beginning of Word": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "Behind Text": {
@@ -7178,12 +7178,12 @@
  },
  "Best regards,": {
   "where": [
-   "quire/js/autocorrect.js:300"
+   "quire/js/autocorrect.js:310"
   ]
  },
  "Best wishes,": {
   "where": [
-   "quire/js/autocorrect.js:300"
+   "quire/js/autocorrect.js:310"
   ]
  },
  "Bevel": {
@@ -7222,7 +7222,7 @@
  "Blank Document": {
   "where": [
    "common/suite.js:361",
-   "quire/js/dialogs3.js:764"
+   "quire/js/dialogs3.js:763"
   ]
  },
  "Blank Presentation": {
@@ -7310,7 +7310,7 @@
    "common/ui.js:1293",
    "lectern/js/slideshow.js:944",
    "quire/js/app.js:186",
-   "quire/js/dialogs3.js:570"
+   "quire/js/dialogs3.js:569"
   ]
  },
  "Blue tissue paper": {
@@ -7374,7 +7374,7 @@
  },
  "Boo&kmarks": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Book": {
@@ -7431,7 +7431,7 @@
  },
  "Border &lines": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "Border Color": {
@@ -7720,7 +7720,7 @@
  },
  "Built-in Heading st&yles": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "Bulle&ted": {
@@ -7801,7 +7801,7 @@
  },
  "By author": {
   "where": [
-   "quire/js/dialogs3.js:570"
+   "quire/js/dialogs3.js:569"
   ]
  },
  "C&ell": {
@@ -7908,7 +7908,7 @@
  },
  "C5 (162 x 229 mm)": {
   "where": [
-   "quire/js/dialogs3.js:407"
+   "quire/js/dialogs3.js:406"
   ]
  },
  "CAPS": {
@@ -7923,7 +7923,7 @@
  },
  "CUSTOM.DIC": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Caching resources for offline use": {
@@ -8133,13 +8133,13 @@
  },
  "Capitalization:": {
   "where": [
-   "quire/js/spell.js:300"
+   "quire/js/spell.js:298"
   ]
  },
  "Capitalize &names of days": {
   "where": [
    "ledger/js/dialogs.js:825",
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "Capitalize first letter of &sentences": {
@@ -8147,12 +8147,12 @@
    "lectern/js/dialogs.js:1079",
    "lectern/js/dialogs.js:1105",
    "ledger/js/dialogs.js:825",
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "Capitalize first letter of table &cells": {
   "where": [
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "Capsule": {
@@ -8197,8 +8197,8 @@
  },
  "Caret Character": {
   "where": [
-   "quire/js/find.js:437",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:446"
   ]
  },
  "Case &sensitive": {
@@ -8275,7 +8275,7 @@
    "lectern/js/dialogs.js:1089",
    "ledger/js/dialogs.js:668",
    "ledger/js/dialogs.js:894",
-   "quire/js/dialogs3.js:597"
+   "quire/js/dialogs3.js:596"
   ]
  },
  "Ce&lls...": {
@@ -8418,7 +8418,7 @@
  },
  "Centimeters": {
   "where": [
-   "quire/js/dialogs3.js:564"
+   "quire/js/dialogs3.js:563"
   ]
  },
  "Century Gothic": {
@@ -8556,7 +8556,7 @@
   "where": [
    "quire/js/dialogs.js:894",
    "quire/js/dialogs3.js:61",
-   "quire/js/dialogs3.js:719"
+   "quire/js/dialogs3.js:718"
   ]
  },
  "Character formatting could not be read": {
@@ -8566,27 +8566,27 @@
  },
  "Character in Range": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "Characters (no spaces)": {
   "where": [
-   "quire/js/dialogs3.js:321"
+   "quire/js/dialogs3.js:320"
   ]
  },
  "Characters (with spaces)": {
   "where": [
-   "quire/js/dialogs3.js:321"
+   "quire/js/dialogs3.js:320"
   ]
  },
  "Characters (with spaces):": {
   "where": [
-   "quire/js/dialogs3.js:636"
+   "quire/js/dialogs3.js:635"
   ]
  },
  "Characters:": {
   "where": [
-   "quire/js/dialogs3.js:636"
+   "quire/js/dialogs3.js:635"
   ]
  },
  "Chart": {
@@ -8726,7 +8726,7 @@
  },
  "Check Box": {
   "where": [
-   "quire/js/editor.js:1131"
+   "quire/js/editor.js:1155"
   ]
  },
  "Check for updates": {
@@ -8736,12 +8736,12 @@
  },
  "Check grammar as you type": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Check grammar with spelling": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Check mark": {
@@ -8756,7 +8756,7 @@
  },
  "Check spelling as you t&ype": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Check that your firewall (such as ufw or firewalld) allows the TV to connect to VibeOffice.": {
@@ -9236,7 +9236,7 @@
  },
  "Clipboard Contents": {
   "where": [
-   "quire/js/find.js:437"
+   "quire/js/find.js:444"
   ]
  },
  "Clock": {
@@ -9281,7 +9281,7 @@
  },
  "Close Reviewing Pane": {
   "where": [
-   "quire/js/review.js:397"
+   "quire/js/review.js:404"
   ]
  },
  "Close pane": {
@@ -9512,7 +9512,7 @@
  },
  "Colu&mn:": {
   "where": [
-   "quire/js/dialogs3.js:416"
+   "quire/js/dialogs3.js:415"
   ]
  },
  "Colu&mns": {
@@ -9537,9 +9537,9 @@
  },
  "Column Break": {
   "where": [
-   "quire/js/editor.js:386",
-   "quire/js/find.js:437",
-   "quire/js/find.js:439",
+   "quire/js/editor.js:384",
+   "quire/js/find.js:444",
+   "quire/js/find.js:446",
    "quire/js/render.js:611"
   ]
  },
@@ -9670,7 +9670,7 @@
  "Comment": {
   "where": [
    "ledger/js/dialogs.js:734",
-   "quire/js/find.js:293",
+   "quire/js/find.js:300",
    "quire/js/panes.js:107",
    "quire/js/ribbon.js:35"
   ]
@@ -9687,22 +9687,22 @@
  },
  "Comment [{0}{1}]": {
   "where": [
-   "quire/js/review.js:415"
+   "quire/js/review.js:422"
   ]
  },
  "Comment [{0}{1}] (reply):": {
   "where": [
-   "quire/js/review.js:335"
+   "quire/js/review.js:342"
   ]
  },
  "Comment [{0}{1}] — {2}": {
   "where": [
-   "quire/js/review.js:248"
+   "quire/js/review.js:255"
   ]
  },
  "Comment [{0}{1}]:": {
   "where": [
-   "quire/js/review.js:335"
+   "quire/js/review.js:342"
   ]
  },
  "Comment replies were kept as separate comments": {
@@ -9712,7 +9712,7 @@
  },
  "Comment {0}: {1}": {
   "where": [
-   "quire/js/dialogs3.js:727"
+   "quire/js/dialogs3.js:726"
   ]
  },
  "Comments": {
@@ -9743,7 +9743,7 @@
  },
  "Commonly Confused Words:": {
   "where": [
-   "quire/js/spell.js:299"
+   "quire/js/spell.js:297"
   ]
  },
  "Company Name": {
@@ -9759,7 +9759,7 @@
  },
  "Compare Documents": {
   "where": [
-   "quire/js/review.js:497"
+   "quire/js/review.js:504"
   ]
  },
  "Compare and Merge &Documents...": {
@@ -9769,7 +9769,7 @@
  },
  "Comparing documents...": {
   "where": [
-   "quire/js/review.js:448"
+   "quire/js/review.js:455"
   ]
  },
  "Compass": {
@@ -9779,7 +9779,7 @@
  },
  "Compatibility": {
   "where": [
-   "quire/js/dialogs3.js:586"
+   "quire/js/dialogs3.js:585"
   ]
  },
  "Compatibility Checker": {
@@ -9795,7 +9795,7 @@
  },
  "Complimentary closing:": {
   "where": [
-   "quire/js/dialogs3.js:485"
+   "quire/js/dialogs3.js:484"
   ]
  },
  "Computer": {
@@ -9869,7 +9869,7 @@
  },
  "Confidential, Page #, Date": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Confirm Password": {
@@ -9877,7 +9877,7 @@
    "lectern/js/dialogs.js:1089",
    "ledger/js/dialogs.js:668",
    "ledger/js/dialogs.js:894",
-   "quire/js/dialogs3.js:597"
+   "quire/js/dialogs3.js:596"
   ]
  },
  "Confirmation password is not identical.": {
@@ -9992,7 +9992,7 @@
  "Convert Notes": {
   "where": [
    "quire/js/dialogs2.js:206",
-   "quire/js/fields.js:833"
+   "quire/js/fields.js:867"
   ]
  },
  "Convert Table to Text": {
@@ -10239,7 +10239,7 @@
  },
  "Copy Style": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "Copy Styles": {
@@ -10274,7 +10274,7 @@
  },
  "Correct TWo INitial &CApitals": {
   "where": [
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "Correct TWo INitial CApitals": {
@@ -10285,7 +10285,7 @@
  },
  "Correct accidental usage of cAPS &LOCK key": {
   "where": [
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "Correct accidental use of cAPS &LOCK key": {
@@ -10361,13 +10361,13 @@
   "where": [
    "common/core.js:702",
    "common/core.js:791",
-   "quire/js/autocorrect.js:230",
+   "quire/js/autocorrect.js:240",
    "quire/js/dialogs.js:424"
   ]
  },
  "Courtesy copies (cc):": {
   "where": [
-   "quire/js/dialogs3.js:484"
+   "quire/js/dialogs3.js:483"
   ]
  },
  "Cover Down": {
@@ -10466,7 +10466,7 @@
  },
  "Created by": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Created by {0} on {1}": {
@@ -10476,15 +10476,15 @@
  },
  "Created on": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Created:": {
   "where": [
    "lectern/js/dialogs.js:1121",
    "ledger/js/dialogs.js:694",
-   "quire/js/dialogs3.js:632",
-   "quire/js/dialogs3.js:635"
+   "quire/js/dialogs3.js:631",
+   "quire/js/dialogs3.js:634"
   ]
  },
  "Creates a cell reference as text, given specified row and column numbers.": {
@@ -11042,8 +11042,7 @@
  },
  "Cut": {
   "where": [
-   "quire/js/commands.js:257",
-   "quire/js/editor.js:870"
+   "quire/js/editor.js:856"
   ]
  },
  "Cut Through Black": {
@@ -11053,7 +11052,7 @@
  },
  "Cut and paste options": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "Cut, Copy, Paste": {
@@ -11132,7 +11131,7 @@
  },
  "DL (110 x 220 mm)": {
   "where": [
-   "quire/js/dialogs3.js:407"
+   "quire/js/dialogs3.js:406"
   ]
  },
  "DRAFT": {
@@ -11439,13 +11438,13 @@
  },
  "Dear Mother and Father,": {
   "where": [
-   "quire/js/autocorrect.js:305"
+   "quire/js/autocorrect.js:315"
   ]
  },
  "Dear Sir or Madam:": {
   "where": [
-   "quire/js/autocorrect.js:305",
-   "quire/js/dialogs3.js:470"
+   "quire/js/autocorrect.js:315",
+   "quire/js/dialogs3.js:469"
   ]
  },
  "Decagon": {
@@ -11598,7 +11597,7 @@
  },
  "Delete All Comments": {
   "where": [
-   "quire/js/review.js:224"
+   "quire/js/review.js:231"
   ]
  },
  "Delete All Comments Shown": {
@@ -11650,7 +11649,7 @@
  "Delete Comment": {
   "where": [
    "ledger/js/commands.js:118",
-   "quire/js/review.js:213"
+   "quire/js/review.js:220"
   ]
  },
  "Delete Conditional Format": {
@@ -11705,7 +11704,7 @@
  },
  "Delete Styles": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "Delete Table": {
@@ -11740,8 +11739,8 @@
  },
  "Deleted": {
   "where": [
-   "quire/js/dialogs3.js:719",
-   "quire/js/review.js:389"
+   "quire/js/dialogs3.js:718",
+   "quire/js/review.js:396"
   ]
  },
  "Delimiters": {
@@ -11751,7 +11750,7 @@
  },
  "Delivery address:": {
   "where": [
-   "quire/js/dialogs3.js:483"
+   "quire/js/dialogs3.js:482"
   ]
  },
  "Del|key": {
@@ -12225,14 +12224,14 @@
  },
  "Document": {
   "where": [
-   "quire/js/dialogs3.js:670",
+   "quire/js/dialogs3.js:669",
    "quire/js/layout.js:34",
    "lite.html:65"
   ]
  },
  "Document &properties": {
   "where": [
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:579"
   ]
  },
  "Document (inserted as text)": {
@@ -12274,17 +12273,17 @@
  },
  "Document properties": {
   "where": [
-   "quire/js/dialogs3.js:670"
+   "quire/js/dialogs3.js:669"
   ]
  },
  "Document showing markup": {
   "where": [
-   "quire/js/dialogs3.js:670"
+   "quire/js/dialogs3.js:669"
   ]
  },
  "Document template": {
   "where": [
-   "quire/js/dialogs3.js:519"
+   "quire/js/dialogs3.js:518"
   ]
  },
  "Documents": {
@@ -12306,7 +12305,7 @@
  },
  "Don't capitalize after:": {
   "where": [
-   "quire/js/dialogs3.js:539"
+   "quire/js/dialogs3.js:538"
   ]
  },
  "Don't show on title &slide": {
@@ -12448,7 +12447,7 @@
    "lectern/js/slideshow.js:12",
    "lectern/js/slideshow.js:29",
    "ledger/js/dialogs.js:776",
-   "quire/js/find.js:355"
+   "quire/js/find.js:362"
   ]
  },
  "Down Arrow": {
@@ -12489,7 +12488,7 @@
  },
  "Drag and Drop": {
   "where": [
-   "quire/js/editor.js:977"
+   "quire/js/editor.js:1000"
   ]
  },
  "Drag in the worksheet to insert the AutoShape. Press Esc to cancel.": {
@@ -12534,7 +12533,7 @@
  },
  "Drag-and-&drop text editing": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "Draw": {
@@ -12712,7 +12711,7 @@
  },
  "E-mail Message": {
   "where": [
-   "quire/js/dialogs3.js:764"
+   "quire/js/dialogs3.js:763"
   ]
  },
  "E-mail addre&ss:": {
@@ -12771,7 +12770,7 @@
    "lectern/js/dialogs.js:1079",
    "lectern/js/model.js:847",
    "ledger/js/dialogs.js:805",
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "Edit Chart Data...": {
@@ -12797,12 +12796,12 @@
  "Edit Comment": {
   "where": [
    "ledger/js/dialogs.js:750",
-   "quire/js/review.js:250"
+   "quire/js/review.js:257"
   ]
  },
  "Edit Field": {
   "where": [
-   "quire/js/fields.js:489"
+   "quire/js/fields.js:523"
   ]
  },
  "Edit Hyperlink": {
@@ -12917,7 +12916,7 @@
  },
  "Editing options": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "Edit|mode": {
@@ -12979,8 +12978,8 @@
   "where": [
    "common/dialogs.js:14",
    "quire/js/commands.js:401",
-   "quire/js/find.js:437",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:446"
   ]
  },
  "Em Space": {
@@ -13025,8 +13024,8 @@
   "where": [
    "common/dialogs.js:14",
    "quire/js/commands.js:402",
-   "quire/js/find.js:437",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:446"
   ]
  },
  "En Space": {
@@ -13051,7 +13050,7 @@
  },
  "Enclosures:": {
   "where": [
-   "quire/js/dialogs3.js:485"
+   "quire/js/dialogs3.js:484"
   ]
  },
  "End Show": {
@@ -13067,7 +13066,7 @@
  },
  "End of Word": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "End of document": {
@@ -13093,7 +13092,7 @@
  "Endnote": {
   "where": [
    "quire/js/dialogs2.js:243",
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Endnote number": {
@@ -13155,12 +13154,12 @@
  },
  "Enter + and − to move relative to the current location. Example: +4 will move forward four items.": {
   "where": [
-   "quire/js/find.js:370"
+   "quire/js/find.js:377"
   ]
  },
  "Enter AutoText entries here:": {
   "where": [
-   "quire/js/dialogs3.js:546"
+   "quire/js/dialogs3.js:545"
   ]
  },
  "Enter a number between 10 and 400.": {
@@ -13185,47 +13184,47 @@
  },
  "Enter bookmark name:": {
   "where": [
-   "quire/js/find.js:293"
+   "quire/js/find.js:300"
   ]
  },
  "Enter comment number:": {
   "where": [
-   "quire/js/find.js:293"
+   "quire/js/find.js:300"
   ]
  },
  "Enter endnote number:": {
   "where": [
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Enter equation number:": {
   "where": [
-   "quire/js/find.js:295"
+   "quire/js/find.js:302"
   ]
  },
  "Enter field number:": {
   "where": [
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Enter footnote number:": {
   "where": [
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Enter graphic number:": {
   "where": [
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Enter heading number:": {
   "where": [
-   "quire/js/find.js:295"
+   "quire/js/find.js:302"
   ]
  },
  "Enter line number:": {
   "where": [
-   "quire/js/find.js:293"
+   "quire/js/find.js:300"
   ]
  },
  "Enter new password (optional):": {
@@ -13235,8 +13234,8 @@
  },
  "Enter page number:": {
   "where": [
-   "quire/js/find.js:293",
-   "quire/js/find.js:362"
+   "quire/js/find.js:300",
+   "quire/js/find.js:369"
   ]
  },
  "Enter page numbers and/or page ranges separated by commas. For example, 1,3,5–12": {
@@ -13251,7 +13250,7 @@
  },
  "Enter section number:": {
   "where": [
-   "quire/js/find.js:293"
+   "quire/js/find.js:300"
   ]
  },
  "Enter slide numbers and/or slide ranges separated by commas. For example, 1,3,5–12": {
@@ -13261,7 +13260,7 @@
  },
  "Enter table number:": {
   "where": [
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Enter values for each of the changing cells.": {
@@ -13340,7 +13339,7 @@
  },
  "Envelope si&ze:": {
   "where": [
-   "quire/js/dialogs3.js:415"
+   "quire/js/dialogs3.js:414"
   ]
  },
  "Envelopes": {
@@ -13350,7 +13349,7 @@
  },
  "Envelopes and Labels": {
   "where": [
-   "quire/js/dialogs3.js:418"
+   "quire/js/dialogs3.js:417"
   ]
  },
  "Equal": {
@@ -13362,7 +13361,7 @@
   "where": [
    "quire/js/dialogs2.js:456",
    "quire/js/dialogs2.js:474",
-   "quire/js/find.js:295"
+   "quire/js/find.js:302"
   ]
  },
  "Equations and Formulas": {
@@ -13409,31 +13408,31 @@
  },
  "Error! Bookmark not defined.": {
   "where": [
-   "quire/js/fields.js:266",
-   "quire/js/fields.js:276",
-   "quire/js/fields.js:299"
+   "quire/js/fields.js:274",
+   "quire/js/fields.js:284",
+   "quire/js/fields.js:309"
   ]
  },
  "Error! No text of specified style in document.": {
   "where": [
-   "quire/js/fields.js:364",
+   "quire/js/fields.js:374",
    "quire/js/layout.js:1101",
    "quire/js/layout.js:1141"
   ]
  },
  "Error! Not a valid footnote reference.": {
   "where": [
-   "quire/js/fields.js:279"
+   "quire/js/fields.js:287"
   ]
  },
  "Error! Reference source not found.": {
   "where": [
-   "quire/js/fields.js:309"
+   "quire/js/fields.js:319"
   ]
  },
  "Error! Unknown document property name.": {
   "where": [
-   "quire/js/fields.js:258"
+   "quire/js/fields.js:266"
   ]
  },
  "Errors": {
@@ -13531,7 +13530,7 @@
  },
  "Even pages": {
   "where": [
-   "quire/js/dialogs3.js:671"
+   "quire/js/dialogs3.js:670"
   ]
  },
  "Event Announcement": {
@@ -13677,7 +13676,7 @@
  },
  "Expression": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "Extend Selection": {
@@ -13772,7 +13771,7 @@
   "where": [
    "quire/js/dialogs.js:932",
    "quire/js/dialogs.js:936",
-   "quire/js/find.js:356"
+   "quire/js/find.js:363"
   ]
  },
  "F&ormat:": {
@@ -13892,7 +13891,7 @@
   "where": [
    "lectern/js/dialogs.js:834",
    "ledger/js/dialogs.js:514",
-   "quire/js/find.js:367"
+   "quire/js/find.js:374"
   ]
  },
  "Fi&rst page number:": {
@@ -13918,13 +13917,13 @@
  "Field": {
   "where": [
    "quire/js/dialogs2.js:158",
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Field &codes": {
   "where": [
-   "quire/js/dialogs3.js:577",
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:576",
+   "quire/js/dialogs3.js:579"
   ]
  },
  "Field codes:": {
@@ -13978,7 +13977,7 @@
    "common/core.js:394",
    "lectern/js/dialogs.js:1140",
    "ledger/js/dialogs.js:672",
-   "quire/js/dialogs3.js:742"
+   "quire/js/dialogs3.js:741"
   ]
  },
  "File &origin:": {
@@ -13993,7 +13992,7 @@
  },
  "File encryption options for this document": {
   "where": [
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "File encryption settings for this document": {
@@ -14028,12 +14027,12 @@
  },
  "Filename": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Filename and path": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Files": {
@@ -14154,7 +14153,7 @@
  },
  "Fin&d": {
   "where": [
-   "quire/js/find.js:386"
+   "quire/js/find.js:393"
   ]
  },
  "Final": {
@@ -14212,17 +14211,17 @@
  },
  "Find Style": {
   "where": [
-   "quire/js/find.js:429"
+   "quire/js/find.js:436"
   ]
  },
  "Find What Expression": {
   "where": [
-   "quire/js/find.js:437"
+   "quire/js/find.js:444"
   ]
  },
  "Find What Text": {
   "where": [
-   "quire/js/find.js:437"
+   "quire/js/find.js:444"
   ]
  },
  "Find a command by name": {
@@ -14237,14 +14236,14 @@
  },
  "Find all &word forms (English)": {
   "where": [
-   "quire/js/find.js:354"
+   "quire/js/find.js:361"
   ]
  },
  "Find and Replace": {
   "where": [
    "ledger/js/dialogs.js:517",
    "quire/js/app.js:1500",
-   "quire/js/find.js:410"
+   "quire/js/find.js:417"
   ]
  },
  "Find and replace": {
@@ -14254,7 +14253,7 @@
  },
  "Find whole words onl&y": {
   "where": [
-   "quire/js/find.js:354"
+   "quire/js/find.js:361"
   ]
  },
  "Find, Replace": {
@@ -14665,7 +14664,7 @@
  },
  "Font color": {
   "where": [
-   "quire/js/review.js:429"
+   "quire/js/review.js:436"
   ]
  },
  "Font color:": {
@@ -14681,8 +14680,8 @@
  },
  "Font color: {0}": {
   "where": [
-   "quire/js/find.js:420",
-   "quire/js/review.js:431"
+   "quire/js/find.js:427",
+   "quire/js/review.js:438"
   ]
  },
  "Font dialog": {
@@ -14699,7 +14698,7 @@
  },
  "Font size": {
   "where": [
-   "quire/js/review.js:429"
+   "quire/js/review.js:436"
   ]
  },
  "Font size ±1 point": {
@@ -14709,7 +14708,7 @@
  },
  "Font size: {0} pt": {
   "where": [
-   "quire/js/review.js:431"
+   "quire/js/review.js:438"
   ]
  },
  "Font st&yle:": {
@@ -14727,8 +14726,8 @@
  "Font: {0}": {
   "where": [
    "quire/js/dialogs.js:917",
-   "quire/js/find.js:420",
-   "quire/js/review.js:431"
+   "quire/js/find.js:427",
+   "quire/js/review.js:438"
   ]
  },
  "Fonts on This Computer": {
@@ -14766,7 +14765,7 @@
  "Footnote": {
   "where": [
    "quire/js/dialogs2.js:243",
-   "quire/js/find.js:294"
+   "quire/js/find.js:301"
   ]
  },
  "Footnote / Endnote": {
@@ -15021,28 +15020,28 @@
  },
  "Format: {0}": {
   "where": [
-   "quire/js/find.js:350"
+   "quire/js/find.js:357"
   ]
  },
  "Formatted": {
   "where": [
-   "quire/js/dialogs3.js:719",
-   "quire/js/review.js:389"
+   "quire/js/dialogs3.js:718",
+   "quire/js/review.js:396"
   ]
  },
  "Formatted Text (RTF)": {
   "where": [
-   "quire/js/dialogs3.js:745"
+   "quire/js/dialogs3.js:744"
   ]
  },
  "Formatted text keeps fonts and formatting; unformatted text takes the formatting of the destination.": {
   "where": [
-   "quire/js/dialogs3.js:747"
+   "quire/js/dialogs3.js:746"
   ]
  },
  "Formatted: {0}": {
   "where": [
-   "quire/js/review.js:433"
+   "quire/js/review.js:440"
   ]
  },
  "Formatting": {
@@ -15080,7 +15079,7 @@
  },
  "Formatting marks": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Formatting of selected text": {
@@ -15381,7 +15380,7 @@
  },
  "Full block": {
   "where": [
-   "quire/js/dialogs3.js:466"
+   "quire/js/dialogs3.js:465"
   ]
  },
  "Full version:": {
@@ -15418,7 +15417,7 @@
  },
  "G&o to what:": {
   "where": [
-   "quire/js/find.js:370"
+   "quire/js/find.js:377"
   ]
  },
  "G&uides": {
@@ -15528,8 +15527,8 @@
  },
  "Go &To": {
   "where": [
-   "quire/js/find.js:361",
-   "quire/js/find.js:365"
+   "quire/js/find.js:368",
+   "quire/js/find.js:372"
   ]
  },
  "Go Back": {
@@ -15646,9 +15645,9 @@
  "Grammar": {
   "where": [
    "common/dialogs.js:257",
-   "quire/js/dialogs3.js:583",
-   "quire/js/spell.js:293",
-   "quire/js/spell.js:360"
+   "quire/js/dialogs3.js:582",
+   "quire/js/spell.js:291",
+   "quire/js/spell.js:358"
   ]
  },
  "Grammar Change": {
@@ -15668,8 +15667,8 @@
  },
  "Graphic": {
   "where": [
-   "quire/js/find.js:294",
-   "quire/js/find.js:439"
+   "quire/js/find.js:301",
+   "quire/js/find.js:446"
   ]
  },
  "Graphite": {
@@ -15717,7 +15716,7 @@
    "common/ui.js:1293",
    "lectern/js/slideshow.js:944",
    "quire/js/app.js:187",
-   "quire/js/dialogs3.js:570"
+   "quire/js/dialogs3.js:569"
   ]
  },
  "Green marble": {
@@ -15836,7 +15835,7 @@
  },
  "H&idden text": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "H&orizontal": {
@@ -15856,7 +15855,7 @@
  },
  "HTML Format": {
   "where": [
-   "quire/js/dialogs3.js:745"
+   "quire/js/dialogs3.js:744"
   ]
  },
  "Hairline": {
@@ -15976,7 +15975,7 @@
  "Heading": {
   "where": [
    "quire/js/dialogs2.js:243",
-   "quire/js/find.js:295"
+   "quire/js/find.js:302"
   ]
  },
  "Heading 1": {
@@ -16037,7 +16036,7 @@
    "ledger/js/ribbon.js:54",
    "ledger/js/ribbon.js:77",
    "quire/js/dialogs2.js:418",
-   "quire/js/dialogs3.js:637"
+   "quire/js/dialogs3.js:636"
   ]
  },
  "Heart": {
@@ -16095,7 +16094,7 @@
  },
  "Hide &everything but the summary without leaving the original document": {
   "where": [
-   "quire/js/dialogs3.js:330"
+   "quire/js/dialogs3.js:329"
   ]
  },
  "Hide / unhide columns": {
@@ -16145,7 +16144,7 @@
    "quire/js/app.js:202",
    "quire/js/app.js:1478",
    "quire/js/commands.js:365",
-   "quire/js/find.js:422"
+   "quire/js/find.js:429"
   ]
  },
  "Highlight:": {
@@ -16155,12 +16154,12 @@
  },
  "Highlight: {0}": {
   "where": [
-   "quire/js/review.js:431"
+   "quire/js/review.js:438"
   ]
  },
  "Highlighting is not supported in this browser.": {
   "where": [
-   "quire/js/find.js:395"
+   "quire/js/find.js:402"
   ]
  },
  "History is a reserved name.": {
@@ -16296,24 +16295,24 @@
  },
  "Hyphenate words in &CAPS": {
   "where": [
-   "quire/js/dialogs3.js:391"
+   "quire/js/dialogs3.js:390"
   ]
  },
  "Hyphenation": {
   "where": [
-   "quire/js/dialogs3.js:394"
+   "quire/js/dialogs3.js:393"
   ]
  },
  "Hyphenation &zone:": {
   "where": [
-   "quire/js/dialogs3.js:394"
+   "quire/js/dialogs3.js:393"
   ]
  },
  "I&gnore All": {
   "where": [
    "common/dialogs.js:240",
    "common/dialogs.js:251",
-   "quire/js/spell.js:284"
+   "quire/js/spell.js:282"
   ]
  },
  "I&n front of text": {
@@ -16361,7 +16360,7 @@
  },
  "Ignore Internet and &file addresses": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Ignore R&ule": {
@@ -16372,7 +16371,7 @@
  "Ignore words in &UPPERCASE": {
   "where": [
    "ledger/js/dialogs.js:796",
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Ignore words with &numbers": {
@@ -16382,7 +16381,7 @@
  },
  "Ignore words with num&bers": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Illustrations": {
@@ -16425,7 +16424,7 @@
  },
  "In (no file):": {
   "where": [
-   "quire/js/dialogs3.js:528"
+   "quire/js/dialogs3.js:527"
   ]
  },
  "In Front of Text": {
@@ -16460,8 +16459,8 @@
  },
  "In reply to:": {
   "where": [
-   "quire/js/autocorrect.js:304",
-   "quire/js/dialogs3.js:471"
+   "quire/js/autocorrect.js:314",
+   "quire/js/dialogs3.js:470"
   ]
  },
  "In this document": {
@@ -16481,7 +16480,7 @@
  },
  "In {0}:": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "In&dex and Tables...": {
@@ -16491,7 +16490,7 @@
  },
  "Inches": {
   "where": [
-   "quire/js/dialogs3.js:564"
+   "quire/js/dialogs3.js:563"
   ]
  },
  "Inches/cm": {
@@ -16511,7 +16510,7 @@
  },
  "Include &footnotes and endnotes": {
   "where": [
-   "quire/js/dialogs3.js:311"
+   "quire/js/dialogs3.js:310"
   ]
  },
  "Include above/&below": {
@@ -16541,7 +16540,7 @@
  },
  "Include with document": {
   "where": [
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:579"
   ]
  },
  "Increase": {
@@ -16597,8 +16596,8 @@
  },
  "Indent": {
   "where": [
-   "quire/js/editor.js:433",
-   "quire/js/editor.js:540",
+   "quire/js/editor.js:431",
+   "quire/js/editor.js:534",
    "quire/js/panes.js:381"
   ]
  },
@@ -16706,7 +16705,7 @@
  },
  "Insert Caption": {
   "where": [
-   "quire/js/fields.js:704",
+   "quire/js/fields.js:738",
    "quire/js/ribbon.js:52"
   ]
  },
@@ -16767,12 +16766,12 @@
   "where": [
    "ledger/js/dialogs.js:750",
    "quire/js/commands.js:302",
-   "quire/js/review.js:174"
+   "quire/js/review.js:181"
   ]
  },
  "Insert Cross-reference": {
   "where": [
-   "quire/js/fields.js:763"
+   "quire/js/fields.js:797"
   ]
  },
  "Insert Date": {
@@ -16803,7 +16802,7 @@
  "Insert Endnote": {
   "where": [
    "quire/js/commands.js:305",
-   "quire/js/fields.js:800"
+   "quire/js/fields.js:834"
   ]
  },
  "Insert Equation": {
@@ -16825,7 +16824,7 @@
  "Insert Footnote": {
   "where": [
    "quire/js/commands.js:304",
-   "quire/js/fields.js:800",
+   "quire/js/fields.js:834",
    "quire/js/ribbon.js:51"
   ]
  },
@@ -16853,7 +16852,7 @@
  },
  "Insert Index": {
   "where": [
-   "quire/js/fields.js:659"
+   "quire/js/fields.js:693"
   ]
  },
  "Insert IntelliArt": {
@@ -16999,7 +16998,7 @@
  },
  "Insert Table of Contents": {
   "where": [
-   "quire/js/fields.js:659"
+   "quire/js/fields.js:693"
   ]
  },
  "Insert Text Box": {
@@ -17114,8 +17113,8 @@
  },
  "Inserted": {
   "where": [
-   "quire/js/dialogs3.js:719",
-   "quire/js/review.js:389"
+   "quire/js/dialogs3.js:718",
+   "quire/js/review.js:396"
   ]
  },
  "Inserts a mail merge field": {
@@ -17493,7 +17492,7 @@
  },
  "Job title:": {
   "where": [
-   "quire/js/dialogs3.js:485"
+   "quire/js/dialogs3.js:484"
   ]
  },
  "Joins several text strings into one text string.": {
@@ -17547,6 +17546,11 @@
    "quire/js/panes.js:485"
   ]
  },
+ "Kept 1 reference with a missing bookmark.": {
+  "where": [
+   "quire/js/fields.js:446"
+  ]
+ },
  "Kept by VibeOffice on this computer.": {
   "where": [
    "start.js:275"
@@ -17557,9 +17561,14 @@
    "start.js:275"
   ]
  },
+ "Kept {0} references with missing bookmarks.": {
+  "where": [
+   "quire/js/fields.js:446"
+  ]
+ },
  "Key assignments": {
   "where": [
-   "quire/js/dialogs3.js:670"
+   "quire/js/dialogs3.js:669"
   ]
  },
  "Keyboard Shortcuts": {
@@ -17619,7 +17628,7 @@
  },
  "Label &product:": {
   "where": [
-   "quire/js/dialogs3.js:416"
+   "quire/js/dialogs3.js:415"
   ]
  },
  "Label options...": {
@@ -17634,8 +17643,8 @@
  },
  "Ladies and Gentlemen:": {
   "where": [
-   "quire/js/autocorrect.js:305",
-   "quire/js/dialogs3.js:470"
+   "quire/js/autocorrect.js:315",
+   "quire/js/dialogs3.js:469"
   ]
  },
  "Lagoon": {
@@ -17732,23 +17741,23 @@
  },
  "Last printed": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Last printed:": {
   "where": [
-   "quire/js/dialogs3.js:632"
+   "quire/js/dialogs3.js:631"
   ]
  },
  "Last saved by": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Last saved by:": {
   "where": [
    "ledger/js/dialogs.js:694",
-   "quire/js/dialogs3.js:635"
+   "quire/js/dialogs3.js:634"
   ]
  },
  "Last sheet": {
@@ -18075,7 +18084,7 @@
  },
  "Length of summary": {
   "where": [
-   "quire/js/dialogs3.js:333"
+   "quire/js/dialogs3.js:332"
   ]
  },
  "Less Brightness": {
@@ -18104,7 +18113,7 @@
  },
  "Letter Format": {
   "where": [
-   "quire/js/dialogs3.js:482"
+   "quire/js/dialogs3.js:481"
   ]
  },
  "Letter Paper (8.5x11 in)": {
@@ -18114,7 +18123,7 @@
  },
  "Letter Wizard": {
   "where": [
-   "quire/js/dialogs3.js:487"
+   "quire/js/dialogs3.js:486"
   ]
  },
  "Letterlike Symbols": {
@@ -18352,7 +18361,7 @@
  },
  "Line Break": {
   "where": [
-   "quire/js/editor.js:382"
+   "quire/js/editor.js:380"
   ]
  },
  "Line Color": {
@@ -18432,12 +18441,12 @@
  "Lines": {
   "where": [
    "lectern/js/dialogs.js:172",
-   "quire/js/dialogs3.js:321"
+   "quire/js/dialogs3.js:320"
   ]
  },
  "Lines:": {
   "where": [
-   "quire/js/dialogs3.js:636"
+   "quire/js/dialogs3.js:635"
   ]
  },
  "Line|chart": {
@@ -18539,7 +18548,7 @@
  },
  "List of markup": {
   "where": [
-   "quire/js/dialogs3.js:670"
+   "quire/js/dialogs3.js:669"
   ]
  },
  "Lists (tables)": {
@@ -18573,7 +18582,7 @@
    "lectern/js/dialogs.js:714",
    "ledger/js/spell.js:71",
    "ledger/js/spell.js:127",
-   "quire/js/spell.js:312"
+   "quire/js/spell.js:310"
   ]
  },
  "Loan Amortization": {
@@ -18596,7 +18605,7 @@
  "Lock Fields": {
   "where": [
    "quire/js/commands.js:410",
-   "quire/js/fields.js:485"
+   "quire/js/fields.js:519"
   ]
  },
  "Locked": {
@@ -18735,7 +18744,7 @@
  },
  "MMMM d, yyyy": {
   "where": [
-   "quire/js/dialogs3.js:465",
+   "quire/js/dialogs3.js:464",
    "quire/js/fields.js:98"
   ]
  },
@@ -18786,7 +18795,7 @@
  },
  "Macro name:": {
   "where": [
-   "quire/js/dialogs3.js:513"
+   "quire/js/dialogs3.js:512"
   ]
  },
  "Macro-Enabled Presentation (*.pptm)": {
@@ -18812,13 +18821,13 @@
  "Macros": {
   "where": [
    "ledger/js/ribbon.js:80",
-   "quire/js/dialogs3.js:513",
+   "quire/js/dialogs3.js:512",
    "quire/js/ribbon.js:78"
   ]
  },
  "Macros are not run in Quire. VBA projects in .docm files are kept when the document is saved as .docm by Word, but Quire saves the document text only.": {
   "where": [
-   "quire/js/dialogs3.js:513"
+   "quire/js/dialogs3.js:512"
   ]
  },
  "Made possible by open source software: {0}.": {
@@ -18879,7 +18888,7 @@
  },
  "Mailing address:": {
   "where": [
-   "quire/js/dialogs3.js:585"
+   "quire/js/dialogs3.js:584"
   ]
  },
  "Main &entry:": {
@@ -18889,12 +18898,12 @@
  },
  "Main Document": {
   "where": [
-   "quire/js/find.js:352"
+   "quire/js/find.js:359"
   ]
  },
  "Main document changes and comments": {
   "where": [
-   "quire/js/review.js:398"
+   "quire/js/review.js:405"
   ]
  },
  "Main document setup": {
@@ -18914,21 +18923,21 @@
  },
  "Manual Line Break": {
   "where": [
-   "quire/js/find.js:437",
-   "quire/js/find.js:438",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:445",
+   "quire/js/find.js:446"
   ]
  },
  "Manual Page Break": {
   "where": [
-   "quire/js/find.js:437",
-   "quire/js/find.js:438",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:445",
+   "quire/js/find.js:446"
   ]
  },
  "Manual hyphenation: place the insertion point inside a long word and press Ctrl+- to insert an optional hyphen.": {
   "where": [
-   "quire/js/dialogs3.js:394"
+   "quire/js/dialogs3.js:393"
   ]
  },
  "Mar": {
@@ -19013,12 +19022,12 @@
  },
  "Marked {0} difference as tracked changes.": {
   "where": [
-   "quire/js/review.js:454"
+   "quire/js/review.js:461"
   ]
  },
  "Marked {0} differences as tracked changes.": {
   "where": [
-   "quire/js/review.js:454"
+   "quire/js/review.js:461"
   ]
  },
  "Marks a table of contents entry": {
@@ -19033,7 +19042,7 @@
  },
  "Markup": {
   "where": [
-   "quire/js/dialogs3.js:584"
+   "quire/js/dialogs3.js:583"
   ]
  },
  "Master Views": {
@@ -19044,7 +19053,7 @@
  "Matc&h case": {
   "where": [
    "lectern/js/dialogs.js:832",
-   "quire/js/find.js:354"
+   "quire/js/find.js:361"
   ]
  },
  "Match &case": {
@@ -19213,27 +19222,27 @@
  },
  "Microsoft Word 2003": {
   "where": [
-   "quire/js/dialogs3.js:572"
+   "quire/js/dialogs3.js:571"
   ]
  },
  "Microsoft Word 2007": {
   "where": [
-   "quire/js/dialogs3.js:572"
+   "quire/js/dialogs3.js:571"
   ]
  },
  "Microsoft Word 2010": {
   "where": [
-   "quire/js/dialogs3.js:572"
+   "quire/js/dialogs3.js:571"
   ]
  },
  "Microsoft Word 2013 and later": {
   "where": [
-   "quire/js/dialogs3.js:572"
+   "quire/js/dialogs3.js:571"
   ]
  },
  "Microsoft Word Document": {
   "where": [
-   "quire/js/dialogs3.js:632"
+   "quire/js/dialogs3.js:631"
   ]
  },
  "Microsoft YaHei": {
@@ -19259,7 +19268,7 @@
  },
  "Millimeters": {
   "where": [
-   "quire/js/dialogs3.js:564"
+   "quire/js/dialogs3.js:563"
   ]
  },
  "Min": {
@@ -19321,14 +19330,14 @@
  },
  "Modified block": {
   "where": [
-   "quire/js/dialogs3.js:466"
+   "quire/js/dialogs3.js:465"
   ]
  },
  "Modified:": {
   "where": [
    "ledger/js/dialogs.js:694",
-   "quire/js/dialogs3.js:632",
-   "quire/js/dialogs3.js:635"
+   "quire/js/dialogs3.js:631",
+   "quire/js/dialogs3.js:634"
   ]
  },
  "Modify Effect": {
@@ -19360,7 +19369,7 @@
  },
  "Monarch (3 7/8 x 7 1/2 in)": {
   "where": [
-   "quire/js/dialogs3.js:407"
+   "quire/js/dialogs3.js:406"
   ]
  },
  "Money": {
@@ -19462,7 +19471,7 @@
  "Move": {
   "where": [
    "ledger/js/clipboard.js:493",
-   "quire/js/editor.js:977"
+   "quire/js/editor.js:1000"
   ]
  },
  "Move &but don't size with cells": {
@@ -19622,7 +19631,7 @@
  },
  "N&o Formatting": {
   "where": [
-   "quire/js/find.js:356"
+   "quire/js/find.js:363"
   ]
  },
  "N&o watermark": {
@@ -19720,8 +19729,8 @@
  },
  "Never": {
   "where": [
-   "quire/js/dialogs3.js:563",
-   "quire/js/dialogs3.js:571"
+   "quire/js/dialogs3.js:562",
+   "quire/js/dialogs3.js:570"
   ]
  },
  "Never saved": {
@@ -19739,7 +19748,7 @@
  },
  "New &Document": {
   "where": [
-   "quire/js/dialogs3.js:418"
+   "quire/js/dialogs3.js:417"
   ]
  },
  "New Address List": {
@@ -19880,7 +19889,7 @@
  },
  "New name:": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "New page": {
@@ -19932,9 +19941,9 @@
  },
  "Nex&t": {
   "where": [
-   "quire/js/find.js:361",
-   "quire/js/find.js:364",
-   "quire/js/find.js:365"
+   "quire/js/find.js:368",
+   "quire/js/find.js:371",
+   "quire/js/find.js:372"
   ]
  },
  "Next": {
@@ -20118,8 +20127,8 @@
  },
  "No fields were updated.": {
   "where": [
-   "quire/js/fields.js:418",
-   "quire/js/fields.js:435"
+   "quire/js/fields.js:453",
+   "quire/js/fields.js:469"
   ]
  },
  "No header ro&w": {
@@ -20136,7 +20145,7 @@
  },
  "No index entries found.": {
   "where": [
-   "quire/js/fields.js:628"
+   "quire/js/fields.js:662"
   ]
  },
  "No invalid data on this sheet.": {
@@ -20146,7 +20155,7 @@
  },
  "No limit": {
   "where": [
-   "quire/js/dialogs3.js:393"
+   "quire/js/dialogs3.js:392"
   ]
  },
  "No list was found. Select a cell within your list.": {
@@ -20166,7 +20175,7 @@
  },
  "No one has tracked changes or comments yet.": {
   "where": [
-   "quire/js/review.js:438"
+   "quire/js/review.js:445"
   ]
  },
  "No picture selected": {
@@ -20186,12 +20195,12 @@
  },
  "No table of contents entries found.": {
   "where": [
-   "quire/js/fields.js:573"
+   "quire/js/fields.js:607"
   ]
  },
  "No table of figures entries found.": {
   "where": [
-   "quire/js/fields.js:573"
+   "quire/js/fields.js:607"
   ]
  },
  "No table was found in that file.": {
@@ -20206,7 +20215,7 @@
  },
  "No underline": {
   "where": [
-   "quire/js/find.js:420"
+   "quire/js/find.js:427"
   ]
  },
  "No unsaved versions are waiting.": {
@@ -20228,15 +20237,15 @@
   "where": [
    "common/dialogs.js:14",
    "quire/js/commands.js:400",
-   "quire/js/find.js:437",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:446"
   ]
  },
  "Nonbreaking Space": {
   "where": [
    "common/dialogs.js:15",
-   "quire/js/find.js:437",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:446"
   ]
  },
  "Nonbreaking space": {
@@ -20282,24 +20291,24 @@
  },
  "Not": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "Not Bold": {
   "where": [
    "quire/js/dialogs.js:917",
-   "quire/js/find.js:420"
+   "quire/js/find.js:427"
   ]
  },
  "Not Highlight": {
   "where": [
-   "quire/js/find.js:422"
+   "quire/js/find.js:429"
   ]
  },
  "Not Italic": {
   "where": [
    "quire/js/dialogs.js:917",
-   "quire/js/find.js:420"
+   "quire/js/find.js:427"
   ]
  },
  "Not in Dictionary": {
@@ -20324,7 +20333,7 @@
  },
  "Not {0}": {
   "where": [
-   "quire/js/review.js:432"
+   "quire/js/review.js:439"
   ]
  },
  "Notched Right Arrow": {
@@ -20334,7 +20343,7 @@
  },
  "Note Options": {
   "where": [
-   "quire/js/fields.js:827"
+   "quire/js/fields.js:861"
   ]
  },
  "Notes": {
@@ -20364,7 +20373,7 @@
  },
  "Notes can only be inserted in the main document.": {
   "where": [
-   "quire/js/fields.js:798"
+   "quire/js/fields.js:832"
   ]
  },
  "Notes without a matching slide were not kept": {
@@ -20445,7 +20454,7 @@
  },
  "Num Occurrences": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "Number": {
@@ -20666,7 +20675,7 @@
  },
  "Odd pages": {
   "where": [
-   "quire/js/dialogs3.js:671"
+   "quire/js/dialogs3.js:670"
   ]
  },
  "Off (English mode)": {
@@ -20774,7 +20783,7 @@
  },
  "Only for comments/formatting": {
   "where": [
-   "quire/js/dialogs3.js:571"
+   "quire/js/dialogs3.js:570"
   ]
  },
  "Only label and number": {
@@ -20797,7 +20806,7 @@
  },
  "Open &File...": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "Open Arrow": {
@@ -20900,8 +20909,8 @@
   "where": [
    "common/dialogs.js:14",
    "quire/js/commands.js:399",
-   "quire/js/find.js:437",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:446"
   ]
  },
  "Options": {
@@ -20946,7 +20955,7 @@
  },
  "Organizer": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "Orientation": {
@@ -21003,7 +21012,7 @@
  },
  "Other Elements": {
   "where": [
-   "quire/js/dialogs3.js:484"
+   "quire/js/dialogs3.js:483"
   ]
  },
  "Other Layouts": {
@@ -21221,7 +21230,7 @@
  },
  "P&rint:": {
   "where": [
-   "quire/js/dialogs3.js:674"
+   "quire/js/dialogs3.js:673"
   ]
  },
  "PDF (*.pdf)": {
@@ -21310,7 +21319,7 @@
  },
  "Page Break": {
   "where": [
-   "quire/js/editor.js:385",
+   "quire/js/editor.js:383",
    "quire/js/render.js:611"
   ]
  },
@@ -21395,13 +21404,13 @@
   "where": [
    "quire/js/app.js:278",
    "quire/js/commands.js:292",
-   "quire/js/dialogs3.js:664",
+   "quire/js/dialogs3.js:663",
    "quire/js/panes.js:617"
   ]
  },
  "Page X of Y": {
   "where": [
-   "quire/js/autocorrect.js:301"
+   "quire/js/autocorrect.js:311"
   ]
  },
  "Page brea&ks": {
@@ -21431,7 +21440,7 @@
  },
  "Page design / Letter style:": {
   "where": [
-   "quire/js/dialogs3.js:482"
+   "quire/js/dialogs3.js:481"
   ]
  },
  "Page number": {
@@ -21472,12 +21481,12 @@
    "common/dialogs.js:363",
    "ledger/js/dialogs3.js:444",
    "quire/js/dialogs.js:688",
-   "quire/js/dialogs3.js:321"
+   "quire/js/dialogs3.js:320"
   ]
  },
  "Pages:": {
   "where": [
-   "quire/js/dialogs3.js:636"
+   "quire/js/dialogs3.js:635"
   ]
  },
  "Pagination": {
@@ -21545,14 +21554,14 @@
  },
  "Paragraph Formatting": {
   "where": [
-   "quire/js/editor.js:618"
+   "quire/js/editor.js:612"
   ]
  },
  "Paragraph Mark": {
   "where": [
-   "quire/js/find.js:437",
-   "quire/js/find.js:438",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:445",
+   "quire/js/find.js:446"
   ]
  },
  "Paragraph Style:": {
@@ -21598,7 +21607,7 @@
  "Paragraphs": {
   "where": [
    "quire/js/dialogs2.js:743",
-   "quire/js/dialogs3.js:321"
+   "quire/js/dialogs3.js:320"
   ]
  },
  "Paragraphs, tabs and indents": {
@@ -21608,7 +21617,7 @@
  },
  "Paragraphs:": {
   "where": [
-   "quire/js/dialogs3.js:636"
+   "quire/js/dialogs3.js:635"
   ]
  },
  "Parallelogram": {
@@ -21648,7 +21657,7 @@
  },
  "Password to open:": {
   "where": [
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "Password to unprotect sheet:": {
@@ -21693,7 +21702,7 @@
  },
  "Paste &link:": {
   "where": [
-   "quire/js/dialogs3.js:747"
+   "quire/js/dialogs3.js:746"
   ]
  },
  "Paste &name": {
@@ -21851,7 +21860,7 @@
  },
  "Percen&t:": {
   "where": [
-   "quire/js/dialogs3.js:664"
+   "quire/js/dialogs3.js:663"
   ]
  },
  "Percent": {
@@ -21914,7 +21923,7 @@
  },
  "Picas": {
   "where": [
-   "quire/js/dialogs3.js:564"
+   "quire/js/dialogs3.js:563"
   ]
  },
  "Pick From Drop-down &List...": {
@@ -22157,7 +22166,7 @@
  "Points": {
   "where": [
    "lectern/js/dialogs.js:172",
-   "quire/js/dialogs3.js:564"
+   "quire/js/dialogs3.js:563"
   ]
  },
  "Point|mode": {
@@ -22194,7 +22203,7 @@
   "where": [
    "lectern/js/dialogs.js:457",
    "quire/js/dialogs.js:758",
-   "quire/js/review.js:429"
+   "quire/js/review.js:436"
   ]
  },
  "Position on slide": {
@@ -22209,7 +22218,7 @@
  },
  "Position: {0}": {
   "where": [
-   "quire/js/review.js:431"
+   "quire/js/review.js:438"
   ]
  },
  "Position: {0} from left, {1} from top": {
@@ -22225,7 +22234,7 @@
  },
  "Possessives and Plurals:": {
   "where": [
-   "quire/js/spell.js:299"
+   "quire/js/spell.js:297"
   ]
  },
  "PowerPoint 95 presentations cannot be opened yet": {
@@ -22261,7 +22270,7 @@
  },
  "Pre&vious": {
   "where": [
-   "quire/js/find.js:366"
+   "quire/js/find.js:373"
   ]
  },
  "Preferred &width:": {
@@ -22426,7 +22435,7 @@
  },
  "Previous 1 or More": {
   "where": [
-   "quire/js/find.js:438"
+   "quire/js/find.js:445"
   ]
  },
  "Previous Page": {
@@ -22491,7 +22500,7 @@
  "Print &what:": {
   "where": [
    "lectern/js/dialogs.js:1291",
-   "quire/js/dialogs3.js:674"
+   "quire/js/dialogs3.js:673"
   ]
  },
  "Print Area": {
@@ -22536,7 +22545,7 @@
  },
  "Print and Web Layout options": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Print range": {
@@ -22582,13 +22591,13 @@
  },
  "Printing options": {
   "where": [
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:579"
   ]
  },
  "Privacy options": {
   "where": [
    "ledger/js/dialogs.js:804",
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "Private by design.": {
@@ -22629,7 +22638,7 @@
  },
  "Prom&pt for document properties": {
   "where": [
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "Promote": {
@@ -22740,7 +22749,7 @@
  },
  "Provide feedback with so&und": {
   "where": [
-   "quire/js/dialogs3.js:578"
+   "quire/js/dialogs3.js:577"
   ]
  },
  "Punctuation": {
@@ -22757,7 +22766,7 @@
  },
  "Punctuation:": {
   "where": [
-   "quire/js/spell.js:300"
+   "quire/js/spell.js:298"
   ]
  },
  "Pure Black and White": {
@@ -22850,7 +22859,7 @@
    "quire/js/app.js:27",
    "quire/js/app.js:43",
    "quire/js/app.js:932",
-   "quire/js/autocorrect.js:296"
+   "quire/js/autocorrect.js:306"
   ]
  },
  "Quire could not shrink this document by one page.": {
@@ -22860,38 +22869,38 @@
  },
  "Quire found {0} item matching this criteria.": {
   "where": [
-   "quire/js/find.js:395"
+   "quire/js/find.js:402"
   ]
  },
  "Quire found {0} items matching this criteria.": {
   "where": [
-   "quire/js/find.js:395"
+   "quire/js/find.js:402"
   ]
  },
  "Quire has completed its search of the document and has made {0} replacement.": {
   "where": [
-   "quire/js/find.js:408"
+   "quire/js/find.js:415"
   ]
  },
  "Quire has completed its search of the document and has made {0} replacements.": {
   "where": [
-   "quire/js/find.js:408"
+   "quire/js/find.js:415"
   ]
  },
  "Quire has examined the document and picked the sentences most relevant to the main theme.": {
   "where": [
-   "quire/js/dialogs3.js:333"
+   "quire/js/dialogs3.js:332"
   ]
  },
  "Quire has finished searching the document.": {
   "where": [
-   "quire/js/find.js:405"
+   "quire/js/find.js:412"
   ]
  },
  "Quire has finished searching the document. The search item was not found.": {
   "where": [
-   "quire/js/find.js:398",
-   "quire/js/find.js:408"
+   "quire/js/find.js:405",
+   "quire/js/find.js:415"
   ]
  },
  "Quire is ready to produce your letters.": {
@@ -22902,18 +22911,18 @@
  "Quire reached the beginning of the document.": {
   "where": [
    "quire/js/panes.js:606",
-   "quire/js/review.js:158"
+   "quire/js/review.js:165"
   ]
  },
  "Quire reached the end of the document and continued from the beginning.": {
   "where": [
-   "quire/js/find.js:400"
+   "quire/js/find.js:407"
   ]
  },
  "Quire reached the end of the document.": {
   "where": [
    "quire/js/panes.js:606",
-   "quire/js/review.js:158"
+   "quire/js/review.js:165"
   ]
  },
  "Quire will automatically format the document.": {
@@ -23035,7 +23044,7 @@
   "where": [
    "common/dialogs.js:301",
    "ledger/js/dialogs.js:515",
-   "quire/js/find.js:387"
+   "quire/js/find.js:394"
   ]
  },
  "Re&place Fonts...": {
@@ -23046,7 +23055,7 @@
  "Re&place with:": {
   "where": [
    "lectern/js/dialogs.js:834",
-   "quire/js/find.js:371"
+   "quire/js/find.js:378"
   ]
  },
  "Re&place...": {
@@ -23089,12 +23098,12 @@
  },
  "Readability Statistics": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Readability Statistics...": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Reading Layout": {
@@ -23169,7 +23178,7 @@
  },
  "Recheck Document": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Recipe": {
@@ -23179,12 +23188,12 @@
  },
  "Recipient Info": {
   "where": [
-   "quire/js/dialogs3.js:483"
+   "quire/js/dialogs3.js:482"
   ]
  },
  "Recipient's name:": {
   "where": [
-   "quire/js/dialogs3.js:483"
+   "quire/js/dialogs3.js:482"
   ]
  },
  "Recipient: {0} of {1}": {
@@ -23250,7 +23259,7 @@
    "common/ui.js:1293",
    "lectern/js/slideshow.js:944",
    "quire/js/app.js:186",
-   "quire/js/dialogs3.js:570"
+   "quire/js/dialogs3.js:569"
   ]
  },
  "Redo": {
@@ -23281,7 +23290,7 @@
  "Reenter password to open:": {
   "where": [
    "lectern/js/dialogs.js:1089",
-   "quire/js/dialogs3.js:597"
+   "quire/js/dialogs3.js:596"
   ]
  },
  "Reenter password to proceed.": {
@@ -23309,7 +23318,7 @@
  },
  "Reference line:": {
   "where": [
-   "quire/js/dialogs3.js:484"
+   "quire/js/dialogs3.js:483"
   ]
  },
  "Reference type:": {
@@ -23320,7 +23329,7 @@
  "Reference:": {
   "where": [
    "ledger/js/dialogs3.js:295",
-   "quire/js/autocorrect.js:304"
+   "quire/js/autocorrect.js:314"
   ]
  },
  "References": {
@@ -23395,7 +23404,7 @@
  },
  "Reject Change": {
   "where": [
-   "quire/js/review.js:131"
+   "quire/js/review.js:138"
   ]
  },
  "Reject Change/Delete Comment": {
@@ -23508,7 +23517,7 @@
  },
  "Remove personal &information from file properties on save": {
   "where": [
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "Removes all nonprintable characters from text.": {
@@ -23523,7 +23532,7 @@
  },
  "Rename": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "Rename Sheet": {
@@ -23533,7 +23542,7 @@
  },
  "Rename Style": {
   "where": [
-   "quire/js/dialogs3.js:529"
+   "quire/js/dialogs3.js:528"
   ]
  },
  "Reorder Effects": {
@@ -23584,7 +23593,7 @@
   "where": [
    "lectern/js/dialogs.js:849",
    "ledger/js/dialogs.js:519",
-   "quire/js/find.js:377"
+   "quire/js/find.js:384"
   ]
  },
  "Replace &current subtotals": {
@@ -23596,13 +23605,13 @@
   "where": [
    "lectern/js/dialogs.js:1107",
    "ledger/js/dialogs.js:825",
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "Replace All": {
   "where": [
    "lectern/js/dialogs.js:927",
-   "quire/js/find.js:247"
+   "quire/js/find.js:255"
   ]
  },
  "Replace Font": {
@@ -23617,12 +23626,12 @@
  },
  "Replace Style": {
   "where": [
-   "quire/js/find.js:429"
+   "quire/js/find.js:436"
   ]
  },
  "Replace as you type": {
   "where": [
-   "quire/js/dialogs3.js:545"
+   "quire/js/dialogs3.js:544"
   ]
  },
  "Replace straight &quotes with smart quotes": {
@@ -23657,7 +23666,7 @@
  },
  "Reply to Comment": {
   "where": [
-   "quire/js/review.js:268"
+   "quire/js/review.js:275"
   ]
  },
  "Reports": {
@@ -23748,7 +23757,7 @@
  },
  "Resize Picture": {
   "where": [
-   "quire/js/editor.js:1241"
+   "quire/js/editor.js:1265"
   ]
  },
  "Resize Table": {
@@ -23758,7 +23767,7 @@
  },
  "Respectfully yours,": {
   "where": [
-   "quire/js/autocorrect.js:300"
+   "quire/js/autocorrect.js:310"
   ]
  },
  "Restart": {
@@ -23803,7 +23812,7 @@
  },
  "Return address:": {
   "where": [
-   "quire/js/dialogs3.js:485"
+   "quire/js/dialogs3.js:484"
   ]
  },
  "Returns 0.5 less than the standard normal cumulative distribution.": {
@@ -25455,12 +25464,12 @@
  },
  "Reviewers": {
   "where": [
-   "quire/js/review.js:440"
+   "quire/js/review.js:447"
   ]
  },
  "Reviewers in this document:": {
   "where": [
-   "quire/js/review.js:437"
+   "quire/js/review.js:444"
   ]
  },
  "Reviewing": {
@@ -25482,7 +25491,7 @@
  },
  "Revision number:": {
   "where": [
-   "quire/js/dialogs3.js:635"
+   "quire/js/dialogs3.js:634"
   ]
  },
  "Ri&ght:": {
@@ -25606,7 +25615,7 @@
  },
  "Ro&w:": {
   "where": [
-   "quire/js/dialogs3.js:416"
+   "quire/js/dialogs3.js:415"
   ]
  },
  "Rocket": {
@@ -25873,7 +25882,7 @@
  },
  "S&mart tags": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "S&pecial Characters": {
@@ -25918,7 +25927,7 @@
  },
  "Salutation:": {
   "where": [
-   "quire/js/dialogs3.js:483"
+   "quire/js/dialogs3.js:482"
   ]
  },
  "Same as Previous": {
@@ -25935,7 +25944,7 @@
   "where": [
    "ledger/js/dialogs.js:148",
    "ledger/js/dialogs.js:277",
-   "quire/js/find.js:428"
+   "quire/js/find.js:435"
   ]
  },
  "Sample Text": {
@@ -25977,7 +25986,7 @@
  "Save": {
   "where": [
    "lectern/js/commands.js:26",
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "Save &As...": {
@@ -25989,12 +25998,12 @@
  },
  "Save &AutoRecover info every:": {
   "where": [
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "Save &Word files as:": {
   "where": [
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "Save .md &without them": {
@@ -26030,7 +26039,7 @@
    "common/core.js:394",
    "lectern/js/dialogs.js:1140",
    "ledger/js/dialogs.js:672",
-   "quire/js/dialogs3.js:742"
+   "quire/js/dialogs3.js:741"
   ]
  },
  "Save as .&zip": {
@@ -26057,7 +26066,7 @@
  },
  "Saved .docx files are encrypted with AES-256, as Word 2010 and later do. Passwords are case-sensitive; if you forget it, the document cannot be recovered.": {
   "where": [
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "Saved a copy to attach to your e-mail message.": {
@@ -26175,7 +26184,7 @@
  },
  "Scr&eenTips": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Screen readers and web pages use alternative text to describe the object.": {
@@ -26218,7 +26227,7 @@
  },
  "Search Options": {
   "where": [
-   "quire/js/find.js:356"
+   "quire/js/find.js:363"
   ]
  },
  "Search This Document": {
@@ -26274,7 +26283,7 @@
  },
  "Search:": {
   "where": [
-   "quire/js/find.js:356"
+   "quire/js/find.js:363"
   ]
  },
  "Searches a range or an array for a match and returns the corresponding item from a second range or array.": {
@@ -26328,7 +26337,7 @@
    "common/dialogs.js:16",
    "quire/js/app.js:457",
    "quire/js/dialogs.js:690",
-   "quire/js/find.js:293"
+   "quire/js/find.js:300"
   ]
  },
  "Section Break": {
@@ -26396,7 +26405,7 @@
   "where": [
    "lectern/js/dialogs.js:1081",
    "ledger/js/dialogs.js:805",
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "See the keyboard shortcuts": {
@@ -26642,7 +26651,7 @@
  },
  "Select the text you want to store as AutoText first.": {
   "where": [
-   "quire/js/dialogs3.js:546"
+   "quire/js/dialogs3.js:545"
   ]
  },
  "Select unlocked cells": {
@@ -26682,7 +26691,7 @@
  },
  "Semi-block": {
   "where": [
-   "quire/js/dialogs3.js:466"
+   "quire/js/dialogs3.js:465"
   ]
  },
  "Sen&d To": {
@@ -26715,12 +26724,12 @@
  },
  "Sender Info": {
   "where": [
-   "quire/js/dialogs3.js:485"
+   "quire/js/dialogs3.js:484"
   ]
  },
  "Sender's name:": {
   "where": [
-   "quire/js/dialogs3.js:485"
+   "quire/js/dialogs3.js:484"
   ]
  },
  "Separate fields at:": {
@@ -27056,7 +27065,7 @@
  },
  "Show &AutoComplete suggestions": {
   "where": [
-   "quire/js/dialogs3.js:546"
+   "quire/js/dialogs3.js:545"
   ]
  },
  "Show &Gridlines": {
@@ -27066,7 +27075,7 @@
  },
  "Show &Paste Options buttons": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "Show &Watch Window": {
@@ -27091,7 +27100,7 @@
  },
  "Show Auto&Correct Options buttons": {
   "where": [
-   "quire/js/dialogs3.js:544"
+   "quire/js/dialogs3.js:543"
   ]
  },
  "Show Calculation Steps...": {
@@ -27350,7 +27359,7 @@
  },
  "Sincerely yours,": {
   "where": [
-   "quire/js/autocorrect.js:300"
+   "quire/js/autocorrect.js:310"
   ]
  },
  "Single": {
@@ -27363,7 +27372,7 @@
  },
  "Single &label": {
   "where": [
-   "quire/js/dialogs3.js:411"
+   "quire/js/dialogs3.js:410"
   ]
  },
  "Single Accounting": {
@@ -27421,7 +27430,7 @@
  },
  "Size 10 (4 1/8 x 9 1/2 in)": {
   "where": [
-   "quire/js/dialogs3.js:407"
+   "quire/js/dialogs3.js:406"
   ]
  },
  "Size and rotate": {
@@ -27765,7 +27774,7 @@
  "Small caps": {
   "where": [
    "quire/js/panes.js:482",
-   "quire/js/review.js:429"
+   "quire/js/review.js:436"
   ]
  },
  "Small checker board": {
@@ -28205,7 +28214,7 @@
  },
  "Sounds li&ke (English)": {
   "where": [
-   "quire/js/find.js:354"
+   "quire/js/find.js:361"
   ]
  },
  "Source": {
@@ -28225,12 +28234,12 @@
  },
  "Source: (the Quire clipboard is empty — copy something first, or press Ctrl+V)": {
   "where": [
-   "quire/js/dialogs3.js:747"
+   "quire/js/dialogs3.js:746"
   ]
  },
  "Source: Quire document": {
   "where": [
-   "quire/js/dialogs3.js:747"
+   "quire/js/dialogs3.js:746"
   ]
  },
  "Source: {0}": {
@@ -28245,7 +28254,7 @@
  },
  "Sp&ecial ▾": {
   "where": [
-   "quire/js/find.js:356"
+   "quire/js/find.js:363"
   ]
  },
  "Sp&eed:": {
@@ -28283,7 +28292,7 @@
   "where": [
    "quire/js/dialogs.js:600",
    "quire/js/panes.js:484",
-   "quire/js/spell.js:300"
+   "quire/js/spell.js:298"
   ]
  },
  "Spanish (Mexico)": {
@@ -28343,7 +28352,7 @@
  },
  "Spelling & Grammar": {
   "where": [
-   "quire/js/dialogs3.js:583",
+   "quire/js/dialogs3.js:582",
    "quire/js/ribbon.js:62"
   ]
  },
@@ -28356,13 +28365,13 @@
   "where": [
    "quire/js/commands.js:414",
    "quire/js/panes.js:107",
-   "quire/js/spell.js:311",
-   "quire/js/spell.js:314"
+   "quire/js/spell.js:309",
+   "quire/js/spell.js:312"
   ]
  },
  "Spelling and Grammar: {0}": {
   "where": [
-   "quire/js/spell.js:371"
+   "quire/js/spell.js:369"
   ]
  },
  "Spelling and Style": {
@@ -28397,7 +28406,7 @@
  },
  "Spelling, AutoCorrect and the thesaurus work offline, in English (U.S.) and English (U.K.).": {
   "where": [
-   "quire/js/dialogs3.js:756"
+   "quire/js/dialogs3.js:755"
   ]
  },
  "Spelling: {0}": {
@@ -28526,7 +28535,7 @@
  "St&atus bar": {
   "where": [
    "ledger/js/dialogs.js:765",
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "St&op value:": {
@@ -28730,12 +28739,12 @@
  "Statistics:": {
   "where": [
    "common/dialogs.js:431",
-   "quire/js/dialogs3.js:325"
+   "quire/js/dialogs3.js:324"
   ]
  },
  "Statistics: (selection)": {
   "where": [
-   "quire/js/dialogs3.js:325"
+   "quire/js/dialogs3.js:324"
   ]
  },
  "Status": {
@@ -28846,7 +28855,7 @@
    "lectern/js/app.js:1334",
    "lectern/js/commands.js:114",
    "quire/js/commands.js:346",
-   "quire/js/review.js:429"
+   "quire/js/review.js:436"
   ]
  },
  "Striped Right Arrow": {
@@ -28916,14 +28925,14 @@
  },
  "Style: {0}": {
   "where": [
-   "quire/js/find.js:421"
+   "quire/js/find.js:428"
   ]
  },
  "Styles": {
   "where": [
    "lectern/js/ribbon.js:85",
    "ledger/js/ribbon.js:31",
-   "quire/js/dialogs3.js:670",
+   "quire/js/dialogs3.js:669",
    "quire/js/panes.js:93"
   ]
  },
@@ -28969,13 +28978,13 @@
  },
  "Subject-Verb Agreement:": {
   "where": [
-   "quire/js/spell.js:300"
+   "quire/js/spell.js:298"
   ]
  },
  "Subject:": {
   "where": [
-   "quire/js/autocorrect.js:307",
-   "quire/js/dialogs3.js:484"
+   "quire/js/autocorrect.js:317",
+   "quire/js/dialogs3.js:483"
   ]
  },
  "Subscript": {
@@ -29126,7 +29135,7 @@
  },
  "Syntax Error": {
   "where": [
-   "quire/js/fields.js:286",
+   "quire/js/fields.js:294",
    "quire/js/tables.js:971",
    "quire/js/tables.js:977",
    "quire/js/tables.js:978"
@@ -29229,9 +29238,9 @@
  },
  "Tab Character": {
   "where": [
-   "quire/js/find.js:437",
-   "quire/js/find.js:438",
-   "quire/js/find.js:439"
+   "quire/js/find.js:444",
+   "quire/js/find.js:445",
+   "quire/js/find.js:446"
   ]
  },
  "Tab Color": {
@@ -29439,7 +29448,7 @@
  },
  "Take care,": {
   "where": [
-   "quire/js/autocorrect.js:300"
+   "quire/js/autocorrect.js:310"
   ]
  },
  "Tan": {
@@ -29489,7 +29498,7 @@
   "where": [
    "lectern/js/dialogs.js:1077",
    "ledger/js/dialogs.js:765",
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Te&xt Box": {
@@ -29516,7 +29525,7 @@
  },
  "Te&xt boundaries": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Te&xt to Table...": {
@@ -29578,7 +29587,7 @@
  },
  "Template attached: {0}": {
   "where": [
-   "quire/js/dialogs3.js:519"
+   "quire/js/dialogs3.js:518"
   ]
  },
  "Template: {0}": {
@@ -29590,7 +29599,7 @@
   "where": [
    "lectern/js/panes.js:659",
    "ledger/js/panes.js:81",
-   "quire/js/dialogs3.js:769",
+   "quire/js/dialogs3.js:768",
    "quire/js/panes.js:86"
   ]
  },
@@ -29601,7 +29610,7 @@
  },
  "Templates and Add-ins": {
   "where": [
-   "quire/js/dialogs3.js:519"
+   "quire/js/dialogs3.js:518"
   ]
  },
  "Templates are listed on the General tab.": {
@@ -29729,7 +29738,7 @@
  "Text Width": {
   "where": [
    "quire/js/app.js:278",
-   "quire/js/dialogs3.js:664",
+   "quire/js/dialogs3.js:663",
    "quire/js/panes.js:617"
   ]
  },
@@ -29857,7 +29866,7 @@
  },
  "Thank you,": {
   "where": [
-   "quire/js/autocorrect.js:300"
+   "quire/js/autocorrect.js:310"
   ]
  },
  "That action could not be completed: {0}": {
@@ -29911,8 +29920,8 @@
   "where": [
    "lectern/js/app.js:696",
    "quire/js/app.js:1107",
-   "quire/js/dialogs3.js:704",
-   "quire/js/dialogs3.js:715"
+   "quire/js/dialogs3.js:703",
+   "quire/js/dialogs3.js:714"
   ]
  },
  "The PDF exporter could not be loaded. Please try again.": {
@@ -30172,7 +30181,7 @@
  },
  "The dictionary could not be loaded ({0}). Quire needs to be served from a web server, not opened as a local file, for spelling to work.": {
   "where": [
-   "quire/js/spell.js:314"
+   "quire/js/spell.js:312"
   ]
  },
  "The document contains too many formatting properties": {
@@ -30207,7 +30216,7 @@
  },
  "The document will be encrypted with this password when you save it.": {
   "where": [
-   "quire/js/dialogs3.js:602"
+   "quire/js/dialogs3.js:601"
   ]
  },
  "The document's keywords": {
@@ -30242,12 +30251,12 @@
  },
  "The documents are identical.": {
   "where": [
-   "quire/js/review.js:454"
+   "quire/js/review.js:461"
   ]
  },
  "The documents could not be compared. {0}": {
   "where": [
-   "quire/js/review.js:456"
+   "quire/js/review.js:463"
   ]
  },
  "The drawing has invalid dimensions": {
@@ -30486,7 +30495,7 @@
  },
  "The password confirmation does not match.": {
   "where": [
-   "quire/js/dialogs3.js:599"
+   "quire/js/dialogs3.js:598"
   ]
  },
  "The password is incorrect.": {
@@ -30512,7 +30521,7 @@
  },
  "The password to open was removed; the next save is not encrypted.": {
   "where": [
-   "quire/js/dialogs3.js:592"
+   "quire/js/dialogs3.js:591"
   ]
  },
  "The password you supplied is not correct.": {
@@ -30723,8 +30732,8 @@
  },
  "The spelling and grammar check is complete.": {
   "where": [
-   "quire/js/spell.js:328",
-   "quire/js/spell.js:373"
+   "quire/js/spell.js:326",
+   "quire/js/spell.js:371"
   ]
  },
  "The spelling check is complete for the entire sheet.": {
@@ -30764,7 +30773,7 @@
  },
  "The text is not marked as English, so it was not checked. Use Tools ▸ Language ▸ Set Language to mark it.": {
   "where": [
-   "quire/js/spell.js:311"
+   "quire/js/spell.js:309"
   ]
  },
  "The text was not found in this document.": {
@@ -30923,7 +30932,7 @@
  },
  "There are no fields in the selection.": {
   "where": [
-   "quire/js/fields.js:424"
+   "quire/js/fields.js:458"
   ]
  },
  "There are no items of that kind in this document.": {
@@ -30953,17 +30962,17 @@
  },
  "There are no tracked changes at the selection.": {
   "where": [
-   "quire/js/review.js:127"
+   "quire/js/review.js:134"
   ]
  },
  "There are no tracked changes or comments at the selection.": {
   "where": [
-   "quire/js/review.js:127"
+   "quire/js/review.js:134"
   ]
  },
  "There are no tracked changes or comments in this document.": {
   "where": [
-   "quire/js/review.js:404"
+   "quire/js/review.js:411"
   ]
  },
  "There are not enough visible rows to paste these cells. Change the filter or select a larger range.": {
@@ -30993,8 +31002,8 @@
  },
  "There is no table of contents in this document.": {
   "where": [
-   "quire/js/fields.js:435",
-   "quire/js/fields.js:439"
+   "quire/js/fields.js:469",
+   "quire/js/fields.js:473"
   ]
  },
  "There isn't enough space on the disk to save “{0}”. Your file hasn't changed.": {
@@ -31780,8 +31789,8 @@
  },
  "To Whom It May Concern:": {
   "where": [
-   "quire/js/autocorrect.js:305",
-   "quire/js/dialogs3.js:470"
+   "quire/js/autocorrect.js:315",
+   "quire/js/dialogs3.js:469"
   ]
  },
  "To format text: select the text, then choose the font button. To insert a page number, date, time, file path, filename, or tab name: position the insertion point in the edit box, then choose the appropriate button.": {
@@ -31801,7 +31810,7 @@
  },
  "To restrict editing instead, use Tools ▸ Protect Document.": {
   "where": [
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "To show the result of the underlined expression, click Evaluate. The most recent result appears italicized.": {
@@ -32053,7 +32062,7 @@
  "Track Changes": {
   "where": [
    "quire/js/commands.js:421",
-   "quire/js/dialogs3.js:584",
+   "quire/js/dialogs3.js:583",
    "quire/js/ribbon.js:66"
   ]
  },
@@ -32205,7 +32214,7 @@
   "where": [
    "quire/js/app.js:278",
    "quire/js/commands.js:291",
-   "quire/js/dialogs3.js:664",
+   "quire/js/dialogs3.js:663",
    "quire/js/panes.js:617"
   ]
  },
@@ -32239,7 +32248,7 @@
  },
  "Type of summary": {
   "where": [
-   "quire/js/dialogs3.js:333"
+   "quire/js/dialogs3.js:332"
   ]
  },
  "Type the cell refere&nce:": {
@@ -32264,7 +32273,7 @@
  },
  "Type your letter here.": {
   "where": [
-   "quire/js/dialogs3.js:501"
+   "quire/js/dialogs3.js:500"
   ]
  },
  "Type your text here": {
@@ -32379,7 +32388,7 @@
  "Underline: {0}": {
   "where": [
    "quire/js/dialogs.js:917",
-   "quire/js/review.js:431"
+   "quire/js/review.js:438"
   ]
  },
  "Undo": {
@@ -32411,12 +32420,12 @@
  },
  "Unformatted Text": {
   "where": [
-   "quire/js/dialogs3.js:745"
+   "quire/js/dialogs3.js:744"
   ]
  },
  "Unformatted Unicode Text": {
   "where": [
-   "quire/js/dialogs3.js:745"
+   "quire/js/dialogs3.js:744"
   ]
  },
  "Unfreeze Panes": {
@@ -32476,7 +32485,7 @@
  "Unlink Fields": {
   "where": [
    "quire/js/commands.js:409",
-   "quire/js/fields.js:474"
+   "quire/js/fields.js:508"
   ]
  },
  "Unlink fields": {
@@ -32487,7 +32496,7 @@
  "Unlock Fields": {
   "where": [
    "quire/js/commands.js:411",
-   "quire/js/fields.js:485"
+   "quire/js/fields.js:519"
   ]
  },
  "Unlocked": {
@@ -32591,7 +32600,7 @@
   "where": [
    "lectern/js/slideshow.js:29",
    "ledger/js/dialogs.js:776",
-   "quire/js/find.js:355"
+   "quire/js/find.js:362"
   ]
  },
  "Up Arrow": {
@@ -32636,22 +32645,22 @@
  },
  "Update &fields": {
   "where": [
-   "quire/js/dialogs3.js:580"
+   "quire/js/dialogs3.js:579"
   ]
  },
  "Update Captions": {
   "where": [
-   "quire/js/fields.js:740"
+   "quire/js/fields.js:774"
   ]
  },
  "Update Field": {
   "where": [
-   "quire/js/fields.js:425"
+   "quire/js/fields.js:459"
   ]
  },
  "Update Fields": {
   "where": [
-   "quire/js/fields.js:432"
+   "quire/js/fields.js:466"
   ]
  },
  "Update Style": {
@@ -32713,7 +32722,7 @@
  },
  "Use &Balloons (Print and Web Layout):": {
   "where": [
-   "quire/js/dialogs3.js:584"
+   "quire/js/dialogs3.js:583"
   ]
  },
  "Use ? to represent any single character\nUse * to represent any series of characters": {
@@ -32728,7 +32737,7 @@
  },
  "Use CTRL + Click to &follow hyperlink": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "Use Ctrl+V to paste from other programs.": {
@@ -32764,7 +32773,7 @@
  },
  "Use of \"a\" or \"an\":": {
   "where": [
-   "quire/js/spell.js:299"
+   "quire/js/spell.js:297"
   ]
  },
  "Use separator:": {
@@ -32774,7 +32783,7 @@
  },
  "Use smart paragraph se&lection": {
   "where": [
-   "quire/js/dialogs3.js:579"
+   "quire/js/dialogs3.js:578"
   ]
  },
  "Use the Formatting toolbar or Format ▸ Font (Ctrl+D). Ctrl+B, Ctrl+I, Ctrl+U toggle bold, italic and underline; Ctrl+Space removes character formatting and Ctrl+Q paragraph formatting. Shift+F3 cycles UPPER, lower and Title case. The Format Painter copies formatting: click it once for one use, double-click to keep it on, then drag over text or click a word.": {
@@ -32809,7 +32818,7 @@
  },
  "Use wildcar&ds": {
   "where": [
-   "quire/js/find.js:354"
+   "quire/js/find.js:361"
   ]
  },
  "Use your browser's zoom: Ctrl and + makes everything larger, Ctrl and − smaller, Ctrl and 0 the usual size (⌘ on a Mac).": {
@@ -32830,7 +32839,7 @@
  "User Information": {
   "where": [
    "quire/js/dialogs2.js:135",
-   "quire/js/dialogs3.js:585"
+   "quire/js/dialogs3.js:584"
   ]
  },
  "User information": {
@@ -33000,7 +33009,7 @@
  },
  "Vertical r&uler (Print view only)": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Very Fast": {
@@ -33069,7 +33078,7 @@
    "lectern/js/dialogs.js:1077",
    "lectern/js/ribbon.js:65",
    "ledger/js/dialogs.js:805",
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "View Merged Data": {
@@ -33136,7 +33145,7 @@
  },
  "Warn before printing, saving or sending a file that contains &tracked changes or comments": {
   "where": [
-   "quire/js/dialogs3.js:582"
+   "quire/js/dialogs3.js:581"
   ]
  },
  "Warning": {
@@ -33200,7 +33209,7 @@
  },
  "Web Page": {
   "where": [
-   "quire/js/dialogs3.js:764"
+   "quire/js/dialogs3.js:763"
   ]
  },
  "Web Page (*.htm)": {
@@ -33340,7 +33349,7 @@
  },
  "When selected": {
   "where": [
-   "quire/js/dialogs3.js:563"
+   "quire/js/dialogs3.js:562"
   ]
  },
  "When user enters invalid data, show this error alert:": {
@@ -33371,7 +33380,7 @@
  },
  "White Space": {
   "where": [
-   "quire/js/find.js:439"
+   "quire/js/find.js:446"
   ]
  },
  "White marble": {
@@ -33381,14 +33390,14 @@
  },
  "White space bet&ween pages (Print view only)": {
   "where": [
-   "quire/js/dialogs3.js:577"
+   "quire/js/dialogs3.js:576"
   ]
  },
  "Whole Page": {
   "where": [
    "quire/js/app.js:278",
    "quire/js/commands.js:290",
-   "quire/js/dialogs3.js:664",
+   "quire/js/dialogs3.js:663",
    "quire/js/panes.js:617"
   ]
  },
@@ -33502,7 +33511,7 @@
  },
  "Word 2003 layout positions tables by their cell margins and keeps legacy spacing rules; later versions align tables with the text.": {
   "where": [
-   "quire/js/dialogs3.js:586"
+   "quire/js/dialogs3.js:585"
   ]
  },
  "Word 6, Word 95 and earlier documents cannot be opened yet": {
@@ -33517,13 +33526,13 @@
  },
  "Word Count": {
   "where": [
-   "quire/js/dialogs3.js:325"
+   "quire/js/dialogs3.js:324"
   ]
  },
  "Word Document (*.docx)": {
   "where": [
    "quire/js/app.js:885",
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "Word Macro-Enabled Document (*.docm)": {
@@ -33539,7 +33548,7 @@
  "Word Template (*.dotx)": {
   "where": [
    "quire/js/app.js:886",
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "Word Underline": {
@@ -33559,7 +33568,7 @@
  },
  "Words": {
   "where": [
-   "quire/js/dialogs3.js:321"
+   "quire/js/dialogs3.js:320"
   ]
  },
  "Words only": {
@@ -33570,12 +33579,12 @@
  "Words:": {
   "where": [
    "lectern/js/dialogs.js:1122",
-   "quire/js/dialogs3.js:636"
+   "quire/js/dialogs3.js:635"
   ]
  },
  "Words: {0}\nCharacters: {1}\nParagraphs: {2}\nSentences: {3}\n\nSentences per Paragraph: {4}\nWords per Sentence: {5}\nCharacters per Word: {6}\n\nPassive Sentences: {7}%\nFlesch Reading Ease: {8}\nFlesch-Kincaid Grade Level: {9}": {
   "where": [
-   "quire/js/dialogs3.js:583"
+   "quire/js/dialogs3.js:582"
   ]
  },
  "Work Phone": {
@@ -33758,7 +33767,7 @@
   "where": [
    "lectern/js/dialogs.js:1140",
    "ledger/js/dialogs.js:672",
-   "quire/js/dialogs3.js:741"
+   "quire/js/dialogs3.js:740"
   ]
  },
  "Your browser does not let pages read the clipboard from a menu.\nPress Ctrl+V to paste.": {
@@ -33813,7 +33822,7 @@
  },
  "Yours truly,": {
   "where": [
-   "quire/js/autocorrect.js:300"
+   "quire/js/autocorrect.js:310"
   ]
  },
  "Yu Gothic": {
@@ -33915,7 +33924,7 @@
  "Zoom to": {
   "where": [
    "lectern/js/dialogs.js:1148",
-   "quire/js/dialogs3.js:664"
+   "quire/js/dialogs3.js:663"
   ]
  },
  "Zoom to &Selection": {
@@ -34029,7 +34038,7 @@
  },
  "entries": {
   "where": [
-   "quire/js/dialogs3.js:578"
+   "quire/js/dialogs3.js:577"
   ]
  },
  "equal to": {
@@ -34077,7 +34086,7 @@
  },
  "heading": {
   "where": [
-   "quire/js/find.js:324"
+   "quire/js/find.js:331"
   ]
  },
  "i, ii, iii, ...": {
@@ -34252,7 +34261,7 @@
  },
  "minutes": {
   "where": [
-   "quire/js/dialogs3.js:581"
+   "quire/js/dialogs3.js:580"
   ]
  },
  "normal size": {
@@ -34325,12 +34334,12 @@
  },
  "text": {
   "where": [
-   "quire/js/dialogs3.js:629"
+   "quire/js/dialogs3.js:628"
   ]
  },
  "title": {
   "where": [
-   "quire/js/fields.js:258"
+   "quire/js/fields.js:266"
   ]
  },
  "to the right of": {
@@ -34382,7 +34391,7 @@
  },
  "{0} (Press ENTER to Insert)": {
   "where": [
-   "quire/js/autocorrect.js:271"
+   "quire/js/autocorrect.js:282"
   ]
  },
  "{0} (Read-Only)": {
@@ -34417,7 +34426,7 @@
  },
  "{0} ({1}) — based on {2}": {
   "where": [
-   "quire/js/dialogs3.js:724"
+   "quire/js/dialogs3.js:723"
   ]
  },
  "{0} -Section {1}-": {
@@ -34569,22 +34578,22 @@
  },
  "{0} key sentence highlighted. Undo to restore.": {
   "where": [
-   "quire/js/dialogs3.js:369"
+   "quire/js/dialogs3.js:368"
   ]
  },
  "{0} key sentence kept visible; the rest is hidden text. Undo to restore.": {
   "where": [
-   "quire/js/dialogs3.js:370"
+   "quire/js/dialogs3.js:369"
   ]
  },
  "{0} key sentences highlighted. Undo to restore.": {
   "where": [
-   "quire/js/dialogs3.js:369"
+   "quire/js/dialogs3.js:368"
   ]
  },
  "{0} key sentences kept visible; the rest is hidden text. Undo to restore.": {
   "where": [
-   "quire/js/dialogs3.js:370"
+   "quire/js/dialogs3.js:369"
   ]
  },
  "{0} lines": {

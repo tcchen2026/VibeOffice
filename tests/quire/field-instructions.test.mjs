@@ -51,6 +51,13 @@ async function roundTrip(kind) {
   });
   if (!outer) throw new Error('The synthetic IF field was not read into the model');
   if (kind === 'edited') outer.instr = ' IF 2 = 2 "changed" "unchanged" ';
+  if (kind === 'refresh') {
+    const { D, ed, fields } = L, p = D.para();
+    doc.main.blocks.push(p);
+    L.app.loadDoc(doc, 'Report');
+    ed.edit('Insert Field', () => L.O.insertField(D.pos(p, 0), 'IF 1 = 1 "Yes" "No"', 'Old', {}));
+    ed.selectAll(); fields.updateSelection();
+  }
   let pending;
   if (kind === 'reviewed') {
     doc.settings.track = true;
@@ -139,6 +146,12 @@ test('rejecting a saved deletion restores the nested PAGE field, its text and th
   assert.deepEqual(after.deletedTexts, []);
   assert.deepEqual(after.images[0]?.bytes, before.images[0].bytes);
   assert.deepEqual(notices, []);
+});
+
+test('F9 leaves a saved IF with a nested instruction alone and recalculates a simple IF', async () => {
+  const { before, after } = await run('refresh');
+  assert.deepEqual(after.texts, [...before.texts, 'Yes']);
+  assert.deepEqual(after.images[0].bytes, before.images[0].bytes);
 });
 
 test('editing the IF field code writes plain instructions and reports the lost nested field and picture', async () => {

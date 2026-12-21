@@ -223,6 +223,11 @@
   /* ================= evaluation ================= */
   const docProp = (k) => { const d = doc(); const v = d.props[k]; return v == null ? '' : String(v); };
   const user = () => L.store.get('userName', 'Quire User');
+  function missingBookmark(opts, error) {
+    if (!opts?.cached || !opts.onMissingBookmark) return error;
+    opts.onMissingBookmark();
+    return null;
+  }
   /** compute a field result: string, array of blocks, or null (leave as is) */
   F.evaluate = function (instr, pos, opts) {
     opts = opts || {};
@@ -263,10 +268,10 @@
       case 'QUOTE': return fmt(f.args.join(' '));
       case 'SYMBOL': { const c = f.args[0] || ''; const code = /^0x/i.test(c) ? parseInt(c, 16) : parseInt(c, 10); return isNaN(code) ? '' : L.mapSymbolChar(String.fromCharCode(code), f.sw['\\f'] || 'Symbol') || String.fromCharCode(code); }
       case 'SEQ': return seqValue(f, pos, opts);
-      case 'REF': case '': return refValue(f, pos);
+      case 'REF': case '': return refValue(f, pos, opts);
       case 'PAGEREF': {
         const b = F.bookmarks().get(f.args[0]);
-        if (!b) return 'Error! Bookmark not defined.';
+        if (!b) return missingBookmark(opts, 'Error! Bookmark not defined.');
         const pg = LY.pageOf(D.pos(b.p, b.o));
         if (pg < 0) return null;
         const page = LY.pages[pg];
@@ -276,7 +281,7 @@
       }
       case 'NOTEREF': {
         const b = F.bookmarks().get(f.args[0]);
-        if (!b) return 'Error! Bookmark not defined.';
+        if (!b) return missingBookmark(opts, 'Error! Bookmark not defined.');
         let o = 0;
         for (const it of b.p.runs) { if (o >= b.o && (it.t === 'fn' || it.t === 'en')) return fmt(LY.noteNum ? LY.noteNum(it) : '1'); o += D.ilen(it); }
         return 'Error! Not a valid footnote reference.';
@@ -297,19 +302,21 @@
       case 'FILLIN': case 'ASK': return null;
       case 'HYPERLINK': case 'MACROBUTTON': case 'GOTOBUTTON': case 'INCLUDETEXT': case 'INCLUDEPICTURE': case 'LINK': case 'EMBED': case 'EQ': case 'ADVANCE': case 'XE': case 'TC': case 'RD': case 'TA': case 'PRIVATE': case 'ADDIN': case 'FORMTEXT': case 'FORMCHECKBOX': case 'FORMDROPDOWN': return null;
       default:
-        /* a bare bookmark name behaves like REF */
-        if (f.type && F.bookmarks().has(f.args.length ? f.type : instr.trim().split(/\s+/)[0])) return refValue({ args: [instr.trim().split(/\s+/)[0]], sw: f.sw, fmt: f.fmt }, pos);
-        return 'Error! Bookmark not defined.';
+        // A bare bookmark name behaves like REF. An unsupported instruction
+        // (e.g. SET or DOCVARIABLE) may have a perfectly good saved result.
+        const name = instr.trim().split(/\s+/)[0];
+        if (!f.args.length && name && F.bookmarks().has(name)) return refValue({ args: [name], sw: f.sw, fmt: f.fmt }, pos);
+        return opts.it ? null : 'Error! Bookmark not defined.';
     }
   };
   function paragraphNumber(p, f) {
     const lb = LY.labels && LY.labels.get(p.id);
     return lb ? applyGeneral(lb.text.replace(/[.)]\s*$/, ''), f.fmt) : '0';
   }
-  function refValue(f, pos) {
+  function refValue(f, pos, opts) {
     const name = f.args[0];
     const b = F.bookmarks().get(name);
-    if (!b) return 'Error! Reference source not found.';
+    if (!b) return missingBookmark(opts, 'Error! Reference source not found.');
     void pos;
     if (f.sw['\\n'] || f.sw['\\r'] || f.sw['\\w']) return paragraphNumber(b.p, f);
     let t = O.textRange(D.pos(b.p, b.o), D.pos(b.endP, b.endO), ' ');
@@ -411,11 +418,14 @@
          those runs or keeps the entire cached result, including locked fields. */
       for (const child of g.nested || []) opts?.nested?.add(child);
       if (g.hasObjects || g.revised || g.nested?.some(child => child.lock || D.fieldType(child.instr) !== 'PAGEREF')) return false;
-    }
+    } else if (g.hasObjects || g.nested) return false;
     // Replacing a pending result would silently decide its revisions.
     if (it.lock || it.ff || (g.revised && !oneInsertion(g))) return false;
     const pos = D.pos(g.begin.p, g.begin.o);
     const cached = g.sep && (g.sep.p !== g.end.p || g.end.i > g.sep.i + 1);
+    // The plain instruction omits embedded fields and pictures. Evaluating
+    // that fragment would replace the saved result with a different answer.
+    if (cached && (it.instrFlattened || (it.instrKeep && it.instrKeep.instr.trim() === it.instr.trim()))) return false;
     const res = F.evaluate(it.instr, pos, { ...opts, blocks: true, fid: it.fid, it, cached });
     if (res == null) return false;
     return O.setFieldResult(story, it.fid, Array.isArray(res) ? res : String(res), {
@@ -424,14 +434,23 @@
   };
   function updateFields(fields) {
     const pageRefs = [], indexes = [], nested = new Set();
-    let updated = false;
+    let updated = false, missing = 0;
+    const onMissingBookmark = () => { missing++; };
     for (const fr of fields) {
-      if (nested.has(fr.it) || !F.updateField(fr, { pageRefs, nested })) continue;
+      if (nested.has(fr.it) || !F.updateField(fr, { pageRefs, nested, onMissingBookmark })) continue;
       updated = true;
       if (D.fieldType(fr.it.instr) === 'INDEX') indexes.push(fr);
     }
-    if (!updated) app().status('No fields were updated.');
     refreshPages(pageRefs, indexes);
+    if (missing) {
+      const message = missing === 1 ? L.t('Kept 1 reference with a missing bookmark.') : L.t('Kept {0} references with missing bookmarks.', missing);
+      app().status(message, 8000);
+      const cell = app().sb?.msg;
+      if (!cell?.clientWidth || cell.scrollWidth > cell.clientWidth) {
+        if (cell) cell.textContent = '';
+        L.ui.toast(message, 8000);
+      }
+    } else if (!updated) app().status('No fields were updated.');
     return E.sel;
   }
   F.updateSelection = function () {

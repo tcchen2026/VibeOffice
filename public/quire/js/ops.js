@@ -185,20 +185,23 @@
     }
     return { left: left.filter(it => !remove.has(it)), right: right.filter(it => !remove.has(it)), remove };
   };
-  /** remove items in [a,b) of one paragraph (no tracking) */
-  function cutRange(p, a, b, markers) {
-    const from = p === a.p ? a.o : 0, to = p === b.p ? b.o : D.plen(p);
-    D.touch(p);
+  function replaceRuns(p, from, to, left, right, replacement = []) {
     const start = D.splitAt(p, from);
     let end = D.splitAt(p, to);
     while (end < p.runs.length && D.isMarker(p.runs[end])) end++;
+    p.runs = p.runs.slice(0, start).concat(left, replacement, right, p.runs.slice(end));
+    D.normalize(p);
+  }
+  /** remove items in [a,b) of one paragraph (no tracking) */
+  function cutRange(p, a, b, markers) {
+    D.touch(p);
     if (p === a.p || p === b.p) {
-      p.runs = p.runs.slice(0, start).concat(p === a.p ? markers.left : [], p === b.p ? markers.right : [], p.runs.slice(end));
+      replaceRuns(p, p === a.p ? a.o : 0, p === b.p ? b.o : D.plen(p),
+        p === a.p ? markers.left : [], p === b.p ? markers.right : []);
     } else {
       // A cell that survives the cut keeps its own non-range markers.
       p.runs = p.runs.filter(it => D.isMarker(it) && !it.fid && !['bs', 'be', 'cs', 'ce'].includes(it.t));
     }
-    D.normalize(p);
   }
   /** mark [a,b) as deleted (tracked). Inserted text by anyone is removed outright when deleted (as Word does for your own insertions). */
   function trackDelete(p, a, b, remove) {
@@ -725,6 +728,28 @@
       for (const mark of marks.reverse()) row.runs.splice(D.splitAt(row, Math.min(mark.offset, limit)), 0, mark.it);
     }
   }
+  // Work only inside the delimiters. Preserving the common prefix and suffix
+  // lets bookmarks, comments and formatting follow the text they belong to.
+  function updateInlineResult(p, start, end, result, base, separator, selection) {
+    const part = { runs: p.runs.slice(start, end.i) };
+    const old = D.ptext(part);
+    if (old === result && !separator.length) return;
+    let a = 0, b = old.length, c = result.length;
+    while (a < b && a < c && old[a] === result[a]) a++;
+    if (a && /[\uD800-\uDBFF]/.test(old[a - 1])) a--;
+    while (b > a && c > a && old[b - 1] === result[c - 1]) { b--; c--; }
+    if (b < old.length && /[\uDC00-\uDFFF]/.test(old[b])) { b++; c++; }
+    const { left, right } = O.markersInCut(D.pos(part, a), D.pos(part, b), [part]);
+    const style = D.itemAfter(part, a)?.rPr || D.itemBefore(part, a)?.rPr || base;
+    const insert = a < c ? [D.text(result.slice(a, c), L.clone(style))] : [];
+    replaceRuns(part, a, b, left, right, insert);
+    D.touch(p).runs.splice(start, end.i - start, ...separator, ...part.runs);
+    if (selection && c !== b) for (const key of ['a', 'f']) {
+      const pos = selection[key], offset = end.o - old.length;
+      if (pos.p !== p || pos.o < offset + a) continue;
+      selection[key] = D.pos(p, pos.o >= offset + b ? pos.o + c - b : Math.min(pos.o, offset + c));
+    }
+  }
   /** Field markers have zero width. Replace exactly the runs between the separator and
       the end, even when the begin, separator and first result have the same offset. */
   O.setFieldResult = function (story, fid, result, opts = {}) {
@@ -734,8 +759,7 @@
     const separator = sep ? [] : [D.item('fs', { fid }, L.clone(end.it.rPr))];
     if (first === end.p && start > end.i) return false;
     if (typeof result === 'string' && first === end.p) {
-      const runs = result ? [D.text(result, L.clone(begin.it.rPr))] : [];
-      D.touch(first).runs.splice(start, end.i - start, ...separator, ...runs);
+      updateInlineResult(first, start, end, result, begin.it.rPr, separator, opts.selection);
       return true;
     }
 
