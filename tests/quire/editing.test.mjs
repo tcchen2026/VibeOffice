@@ -340,6 +340,40 @@ test('opening a damaged older paste gives each mark an editable note and a Word-
   assert.deepEqual(result, [['2','3'], ['2','3'], ['fn body','fn body'], true]);
 });
 
+test('deleting a note refreshes later references and note bodies, including on redo', async () => {
+  const cases = await run(() => {
+    const { D, ed, layout } = L, cases = [];
+    for (const kind of ['fn', 'en']) for (const index of [0, 2]) {
+      const d = D.newDoc();
+      d.main.blocks = Array.from({ length: 5 }, (_, i) => {
+        const id = String(i + 1);
+        d[kind][id] = { kind, id, blocks: [D.para([D.item(kind, { id, self: true }), D.text(' Note ' + id)])] };
+        return D.para([D.text('Text'), D.item(kind, { id })], { pageBreakBefore: i > 0 });
+      });
+      L.app.loadDoc(d, 'Notes');
+      const pages = () => layout.pages.map(p => p.el.textContent);
+      const initial = pages();
+      ed.setSel(D.pos(d.main.blocks[index], 4));
+      ed.del();
+      const deleted = pages();
+      D.undo();
+      const undo = pages();
+      D.redo();
+      const redo = pages();
+      layout.render();
+      cases.push({ kind, index, initial, deleted, undo, redo, full: pages() });
+    }
+    return cases;
+  });
+  for (const { kind, index, initial, deleted, undo, redo, full } of cases) {
+    const name = kind + ' on page ' + (index + 1);
+    assert.ok(!full.join('').includes('Note ' + (index + 1)), name);
+    assert.deepEqual(deleted, full, 'delete ' + name);
+    assert.deepEqual(undo, initial, 'undo ' + name);
+    assert.deepEqual(redo, full, 'redo ' + name);
+  }
+});
+
 test('a page break ends its paragraph: a heading applied after it leaves the text before it alone', async () => {
   const body = () => L.D.doc.main.blocks.map(b => [b.pPr?.style || '', b.runs.map(r => r.text ?? r.t + ':' + r.type).join('|')]);
   const split = await run(`async () => {

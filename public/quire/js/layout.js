@@ -74,6 +74,13 @@
     });
     LY.noteNums = nums;
   };
+  /* A deleted reference can renumber notes on later pages and remove a body from
+     the endnotes, even when all the page breaks still match. */
+  function sameNoteNumbers(previous, current) {
+    if (!previous || previous.size !== current.size) return false;
+    for (const [id, n] of current) if (previous.get(id) !== n) return false;
+    return true;
+  }
   LY.noteNum = function (it) {
     const d = doc();
     const k = it.t + ':' + it.id;
@@ -1308,7 +1315,8 @@
     /* An edit can start on page one and still rejoin the old layout. Keep the old pages
        behind the new ones until we know which can be reused. */
     const keep = oldPages.slice(0, fromPage);
-    const full = !fromPage && !LY.resyncOK;
+    const canResync = LY.resyncOK && sameNoteNumbers(LY.lastNotes, LY.noteNums);
+    const full = !fromPage && !canResync;
     const resyncCandidates = full ? [] : oldPages.slice(fromPage);
     if (full) { LY.root.textContent = ''; LY.insertAnchor = null; LY.tbChains = new Map(); }
     else LY.insertAnchor = resyncCandidates.length ? resyncCandidates[0].el : null;
@@ -1422,7 +1430,7 @@
          break that ended the paragraph before (in every layout mode: Word 2016's prints,
          tests/quire/page-breaks.test.mjs); Word 2013+ documents (compat 15) drop it wherever the break stood */
       const natural = res.stop === 'full' || !!res.pbb || (d.settings && d.settings.compat) >= 15 || (res.stop === 'page' && !st.sub);
-      if (LY.resyncOK) {
+      if (canResync) {
         const old = resyncCandidates.find((op) => op.idx === pageIdx && op.start && op.start.block === nextStart.block && JSON.stringify(op.start.sub) === JSON.stringify(nextStart.sub) && op.start.si === si && op.start.numVal === numVal && op.start.natural === natural && JSON.stringify(op.start.noteCarry || null) === JSON.stringify(carried()));
         if (old && LY.resyncOK(old, blocks.indexOf(old.start.block))) {
           for (const op of resyncCandidates) { if (op.idx >= old.idx) LY.pages.push(op); else op.el.remove(); }
@@ -1660,7 +1668,7 @@
     }
     if (info.tx && info.tx.tbls) for (const t of info.tx.tbls) { const ti = D.tblInfo(d, t); if (ti) { const tb = ti.parents.length ? blocks.indexOf(ti.parents[0].tbl) : blocks.indexOf(t); if (tb >= 0) { first = Math.min(first, tb); lastDirty = Math.max(lastDirty, tb); } } }
     if (first === Infinity) return LY.render();
-    /* list labels / note numbers changing after the dirty range forbid resync */
+    /* Extend the dirty range through the last changed list label. Pagination checks note numbers. */
     const newLabels = D.computeLists(d);
     let labelsChangedAfter = -1;
     const oldL = LY.lastLabels || new Map();

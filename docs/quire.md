@@ -106,6 +106,8 @@ Licences for the word lists are in `public/common/dict/LICENSES.txt`.
   row keeps with the next paragraph (its first cell's first paragraph does, whatever the other cells say, as Word 2016
   prints it); a chain that starts at the top of a page is laid out from there. Quire ended every chain at a table, so a
   contract whose paragraphs all keep with the next took 181 pages to Word's 177 (180 now).
+- When deleting a note changes the numbering, Quire refreshes later references and note bodies
+  even if the page breaks stay the same. Undo and Redo also refresh the endnotes.
 - A footnote that doesn't fit below its reference goes on to the next page, as Word 2016 prints it: the reference's line
   stays, the note fills the rest of the page (between its paragraphs or inside one) and goes on at the top of the next
   page's notes under a full-width line, and the text after the reference waits for that page; a note whose first
