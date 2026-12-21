@@ -12,7 +12,13 @@
   O.tracking = () => !!doc().settings.track;
 
   /* ---------- inserting text ---------- */
-  const insertIndex = pos => D.insertIndex(pos.p, pos.o, pos.fieldEdge);
+  const insertIndex = pos => D.insertIndex(pos.p, pos.o, pos.edge);
+  // Keep typing inside the same end marker until the user moves the caret.
+  function afterInsert(pos, p, o) {
+    const next = D.pos(p, o);
+    if (pos.edge?.before) next.edge = { before: pos.edge.before };
+    return next;
+  }
   /** formatting new text should get at pos when no explicit pending format exists */
   O.inheritRPr = function (pos) {
     const p = pos.p;
@@ -47,7 +53,7 @@
       if (next && next.t === 'text' && D.sameRPr(next.rPr, r)) next.text = text + next.text;
       else p.runs.splice(i, 0, D.text(text, r));
     }
-    return D.pos(p, pos.o + text.length);
+    return afterInsert(pos, p, pos.o + text.length);
   };
   /** Use the cut's insertion point, including which side of a field marker it is on. */
   O.replaceText = function (p, a, b, text, rPr) {
@@ -62,7 +68,7 @@
     if (D.isMarker(item)) { i = D.splitAt(p, pos.o); while (i < p.runs.length && D.isMarker(p.runs[i])) i++; /* keep marker order when several land on one offset */ }
     else i = insertIndex(pos);
     p.runs.splice(i, 0, item);
-    return D.pos(p, pos.o + D.ilen(item));
+    return afterInsert(pos, p, pos.o + D.ilen(item));
   };
   /** insert text that may contain \n (new paragraph), \t, \v (line break), \f (page break) */
   O.insertPlain = function (pos, str, rPr) {
@@ -114,7 +120,7 @@
     if (O.tracking()) p.mark = { ins: O.revStamp() };
     cont.blocks.splice(cont.blocks.indexOf(p) + 1, 0, np);
     d._idxDirty = true;
-    return D.pos(np, 0);
+    return afterInsert(pos, np, 0);
   };
   /** Join paragraph p with the paragraph that follows it in the same container. Returns the join position. */
   O.joinNext = function (p) {
@@ -140,57 +146,58 @@
   };
 
   /* ---------- deleting ---------- */
-  // Only remove a field if the selection covers its entire result. Include
-  // ends at b, but leave empty fields (XE, TC) at either boundary alone.
-  // Work on the selected paragraphs, even for a field spanning many pages.
-  function fieldsInCut(a, b, paras) {
-    const remove = new Set(), open = [], ends = [], starts = [];
-    let edge;
+  // Markers at a precede the replacement and those at b follow it. In
+  // between, close ranges that started on the left and open any surviving
+  // ranges on the right. Bookmark and comment ranges can overlap.
+  function markersInCut(a, b, paras) {
+    const left = [], right = [], remove = new Set(), open = [], ranges = new Map();
     for (const p of paras) {
       let o = 0;
+      const middle = p !== a.p && p !== b.p;
       for (const it of p.runs) {
         if (p === b.p && o > b.o) break;
-        if (!it.fid || (p === a.p && o < a.o)) { o += D.ilen(it); continue; }
-        const left = p === a.p && o === a.o, right = p === b.p && o === b.o;
-        const middle = p !== a.p && p !== b.p;
-        if (it.t === 'fb') open.push({ begin: it, left, right, middle });
+        const n = D.ilen(it);
+        if (n || (p === a.p && o < a.o)) { o += n; continue; }
+        const first = p === a.p && o === a.o, last = p === b.p && o === b.o;
+        let onLeft = first;
+        if (it.t === 'bs' || it.t === 'cs') {
+          ranges.set(it.t[0] + it.id, { it, first, middle });
+        } else if (it.t === 'be' || it.t === 'ce') {
+          const start = ranges.get(it.t[0] + it.id);
+          onLeft = !last && (!start || start.first);
+          if (middle && start?.middle) { remove.add(start.it); remove.add(it); }
+        } else if (it.t === 'fb') open.push({ begin: it, last });
         else if (it.t === 'fs' && open.at(-1)?.begin.fid === it.fid) open.at(-1).sep = it;
         else if (it.t === 'fe') {
           if (open.at(-1)?.begin.fid === it.fid) {
+            // Remove whole results, except empty entries (XE, TC) exactly
+            // at either boundary. A partial result keeps all its markers.
             const f = open.pop();
-            if (left || f.right) continue;
-            remove.add(f.begin);
-            if (f.sep) remove.add(f.sep);
-            remove.add(it);
-          } else if (right) edge ||= it;
-          else if (middle) {
-            // Its result starts before the selection. Keep the closing
-            // marker with that text when the middle paragraph goes away.
-            ends.push(it);
-            remove.add(it);
-          }
-        }
+            if (!first && !f.last) {
+              remove.add(f.begin);
+              if (f.sep) remove.add(f.sep);
+              remove.add(it);
+            }
+          } else onLeft = !last;
+        } else if (middle) continue;
+        (onLeft ? left : right).push(it);
       }
     }
-    for (const f of open) {
-      if (f.left && f.sep) edge = f.sep;
-      if (f.middle) {
-        starts.push(f.begin);
-        if (f.sep) starts.push(f.sep);
-      }
-    }
-    for (const it of starts) remove.add(it);
-    return { remove, edge, ends, starts };
+    return { left: left.filter(it => !remove.has(it)), right: right.filter(it => !remove.has(it)) };
   }
   /** remove items in [a,b) of one paragraph (no tracking) */
-  function cutRange(p, a, b, fields) {
+  function cutRange(p, a, b, markers) {
     const from = p === a.p ? a.o : 0, to = p === b.p ? b.o : D.plen(p);
-    if (from >= to && !fields.remove.size) return;
     D.touch(p);
-    const start = D.splitAt(p, from), end = D.splitAt(p, to);
-    p.runs = p.runs.filter((it, i) => D.isMarker(it) ? !fields.remove.has(it) : i < start || i >= end);
-    if (p === a.p && fields.ends.length) p.runs.push(...fields.ends);
-    if (p === b.p && fields.starts.length) p.runs.unshift(...fields.starts);
+    const start = D.splitAt(p, from);
+    let end = D.splitAt(p, to);
+    while (end < p.runs.length && D.isMarker(p.runs[end])) end++;
+    if (p === a.p || p === b.p) {
+      p.runs = p.runs.slice(0, start).concat(p === a.p ? markers.left : [], p === b.p ? markers.right : [], p.runs.slice(end));
+    } else {
+      // A cell that survives the cut keeps its own non-range markers.
+      p.runs = p.runs.filter(it => D.isMarker(it) && !it.fid && !['bs', 'be', 'cs', 'ce'].includes(it.t));
+    }
     D.normalize(p);
   }
   /** mark [a,b) as deleted (tracked). Inserted text by anyone is removed outright when deleted (as Word does for your own insertions). */
@@ -221,17 +228,19 @@
     [a, b] = D.order(d, a, b);
     if (D.eqPos(a, b)) return a;
     L.preserve?.deleteControls(d, a, b);
-    if (O.tracking()) return trackDeleteRange(a, b);
     const paras = a.p === b.p ? [a.p] : D.parasBetween(d, a.p, b.p);
-    const fields = fieldsInCut(a, b, paras), pos = D.pos(a.p, a.o);
-    if (fields.edge) pos.fieldEdge = fields.edge;
-    if (a.p === b.p) { cutRange(a.p, a, b, fields); return pos; }
+    const markers = markersInCut(a, b, paras);
+    const tracking = O.tracking();
+    const pos = tracking ? trackDeleteRange(a, b, paras) : D.pos(a.p, a.o);
+    if (markers.left.length || markers.right.length) pos.edge = { after: markers.left.at(-1), before: markers.right[0] };
+    if (tracking) return pos;
+    if (a.p === b.p) { cutRange(a.p, a, b, markers); return pos; }
     const ia = D.info(d, a.p), ib = D.info(d, b.p);
     if (ia.cont === ib.cont) {
       const cont = D.touchList(ia.cont);
       const i0 = cont.blocks.indexOf(a.p), i1 = cont.blocks.indexOf(b.p);
-      cutRange(a.p, a, b, fields);
-      cutRange(b.p, a, b, fields);
+      cutRange(a.p, a, b, markers);
+      cutRange(b.p, a, b, markers);
       /* Removing the intervening paragraphs also removes their section breaks. */
       cont.blocks.splice(i0 + 1, i1 - i0 - 1);
       d._idxDirty = true;
@@ -249,7 +258,7 @@
     for (const p of paras) {
       const inRemoved = removeTbls.some((t) => D.info(d, p).parents.some((x) => x.tbl === t));
       if (inRemoved) continue;
-      cutRange(p, a, b, fields);
+      cutRange(p, a, b, markers);
     }
     /* paragraphs fully inside the range at the top level are removed, except the endpoints */
     if (firstTop.cont === lastTop.cont) {
@@ -265,9 +274,8 @@
     d._idxDirty = true;
     return pos;
   };
-  function trackDeleteRange(a, b) {
+  function trackDeleteRange(a, b, paras) {
     const d = doc();
-    const paras = D.parasBetween(d, a.p, b.p);
     for (const p of paras) {
       const s = p === a.p ? a.o : 0, e = p === b.p ? b.o : D.plen(p);
       trackDelete(p, s, e);
@@ -530,7 +538,7 @@
       D.normalize(p);
       /* a complete pasted paragraph (not partial) brings its formatting when the target is empty */
       if (!src.partial && !D.plen(p) - n && keepSrcFmt) p.pPr = Object.assign({}, src.pPr);
-      return D.pos(p, pos.o + n);
+      return afterInsert(pos, p, pos.o + n);
     }
     /* multi-block: split target, insert between */
     const startP = pos.p;
@@ -625,7 +633,7 @@
     items.push(mk('fe'));
     /* the markers go in as one ordered run (inserting them one by one at the same offset would reverse them) */
     p.runs.splice(insertIndex(pos), 0, ...items);
-    return D.pos(p, pos.o + (resultText ? String(resultText).length : 0));
+    return afterInsert(pos, p, pos.o + (resultText ? String(resultText).length : 0));
   };
   /** Locate the delimiters and any fields nested in the result. A pasted copy
       may have the same internal id, so use the actual begin run when known. */

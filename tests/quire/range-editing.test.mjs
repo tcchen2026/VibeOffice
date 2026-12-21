@@ -1,0 +1,128 @@
+// Bookmarks and comment ranges share character positions with ordinary text.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { ensureServer, openPage } from '../../tools/ooxml/cdp.mjs';
+
+let page, stop;
+before(async () => {
+  stop = await ensureServer();
+  page = await openPage('quire', { persistence: false, automated: true });
+});
+after(async () => { try { await page?.close(); } finally { stop?.(); } });
+
+async function run(fn) {
+  const result = await page.evaluate('(' + fn + ')((' + helpers + ')())');
+  assert.deepEqual(page.errors, []);
+  return result;
+}
+
+function helpers() {
+  const { D, ed, fields } = L;
+  const load = d => L.app.loadDoc(d, 'Budget', { saved: true });
+  const reopen = async () => {
+    const bytes = new Uint8Array(await (await L.docx.write(D.doc)).arrayBuffer());
+    load((await L.docx.read(bytes)).doc);
+  };
+  function make() {
+    const d = D.newDoc(), fid = D.newFid();
+    d.comments['1'] = { id: '1', kind: 'cmt', author: 'Eva', blocks: [D.para([D.text('Check the title')])] };
+    const p = D.para([D.text('For '), D.item('bs', { id: '3', name: 'Title' }), D.item('cs', { id: '1' }),
+      D.text('FY25 budget'), D.item('ce', { id: '1' }), D.item('be', { id: '3' }), D.text(', see below.')]);
+    const ref = D.para([D.item('fb', { fid, instr: ' REF Title ' }), D.item('fs', { fid }), D.text('FY25 budget'), D.item('fe', { fid })]);
+    d.main.blocks = [p, ref, D.para()];
+    load(d);
+    return p;
+  }
+  function check() {
+    const ranges = [];
+    for (const p of D.doc.main.paras) {
+      let o = 0;
+      for (const it of p.runs) {
+        if (it.t === 'cs' || it.t === 'ce') ranges.push(D.pos(p, o));
+        o += D.ilen(it);
+      }
+    }
+    return [fields.bookmarkText('Title'), ranges.length === 2 && L.O.textRange(...ranges, ' ')];
+  }
+  const select = (p, a, b = a) => ed.setSel(D.pos(p, a), D.pos(p, b));
+  return { D, ed, fields, make, check, select, reopen };
+}
+
+test('typing over a bookmarked and commented title retains every keystroke, undo, redo and F9', async () => {
+  const result = await run(async ({ D, ed, fields, make, check, select, reopen }) => {
+    const p = make();
+    select(p, 15, 4);
+    for (const ch of 'FY2026 plan') ed.typeText(ch);
+    const edited = check();
+    D.undo(); const undo = check();
+    D.redo(); const redo = check();
+    await reopen();
+    select(D.doc.main.paras[1], 2); fields.updateSelection();
+    return [edited, undo, redo, check(), D.ptext(D.doc.main.paras[1]), Object.keys(D.doc.comments).length];
+  });
+  const edited = ['FY2026 plan', 'FY2026 plan'];
+  assert.deepEqual(result, [edited, ['FY25 budget', 'FY25 budget'], edited, edited, 'FY2026 plan', 1]);
+});
+
+test('replace either edge, paste across paragraphs and type outside the range', async () => {
+  const result = await run(async ({ D, ed, make, check, select, reopen }) => {
+    const p = make();
+    L.find.replaceAll({ text: 'FY25', replace: 'FY2026' });
+    const first = check();
+    select(p, 11, 17); ed.pasteText('report');
+    const last = check();
+    select(p, 17); ed.typeText('!');
+    select(p, 4); ed.typeText('#');
+    const outside = check();
+    select(p, 5, 18); ed.pasteText('Revised\nreport');
+    const pasted = check();
+    await reopen();
+    return [first, last, outside, pasted, check(), D.ptext(D.doc.main.paras[1])];
+  });
+  const both = text => [text, text];
+  assert.deepEqual(result, [both('FY2026 budget'), both('FY2026 report'), both('FY2026 report'),
+    both('Revised report'), both('Revised report'), 'report!, see below.']);
+});
+
+test('accept and reject a tracked replacement inside the original annotations', async () => {
+  const states = await run(({ D, ed, make, check, select }) => {
+    return [true, false].map(accept => {
+      const p = make();
+      D.doc.settings.track = true;
+      select(p, 4, 15); ed.typeText('Revised');
+      L.review.acceptReject(accept, 'all');
+      return check();
+    });
+  });
+  assert.deepEqual(states, [['Revised', 'Revised'], ['FY25 budget', 'FY25 budget']]);
+});
+
+test('an adjacent bookmark can start before the previous comment ends at the same offset', async () => {
+  const result = await run(({ D, ed, make, check, select }) => {
+    const p = make();
+    p.runs = [D.item('cs', { id: '1' }), D.text('A'), D.item('bs', { id: '3', name: 'Title' }),
+      D.item('ce', { id: '1' }), D.text('B'), D.item('be', { id: '3' })];
+    select(p, 0, 1); ed.typeText('First');
+    const first = check();
+    select(p, 5, 6); ed.typeText('Second');
+    return [first, check()];
+  });
+  assert.deepEqual(result, [['B', 'First'], ['Second', 'First']]);
+});
+
+test('a cross-paragraph replacement clips surviving ranges even when their endpoints were in a removed paragraph', async () => {
+  const result = await run(async ({ D, ed, make, check, reopen }) => {
+    const first = make();
+    first.runs = [D.item('cs', { id: '1' }), D.text('Alpha')];
+    const middle = D.para([D.item('bs', { id: '3', name: 'Title' }), D.text('old'), D.item('ce', { id: '1' })]);
+    const last = D.para([D.text('Beta'), D.item('be', { id: '3' })]);
+    D.doc.main.blocks.splice(1, 0, middle, last);
+    D.reindex(D.doc);
+    ed.setSel(D.pos(first, 2), D.pos(last, 2)); ed.typeText(' / ');
+    const edited = check();
+    D.undo(); const undo = check();
+    D.redo(); await reopen();
+    return [edited, undo, check()];
+  });
+  assert.deepEqual(result, [['ta', 'Al'], ['old Beta', 'Alpha old'], ['ta', 'Al']]);
+});

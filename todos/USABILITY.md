@@ -27,6 +27,14 @@ Reproduced on `4af7857` in Chromium on Linux. The regression checks are in
   heading. Compared with the same paste on `de91860`, the only XML change
   is the pasted REF instruction pointing to the new bookmark. The original
   reference and both switches stay intact after saving and reopening.
+- [x] **P0. Replace the source of a reference.** Select a bookmarked and
+  commented title and type a new one. On `7530d11` the bookmark and comment
+  both collapsed to a point and F9 emptied the reference. Now both cover
+  the new text through Undo, Redo, accepting a tracked replacement and a
+  DOCX round trip. LibreOffice also shows the updated reference. Replacing
+  "Values of expressions" in the C# specification kept both full-title
+  bookmarks around the replacement. A bookmark covering just the deleted
+  prefix collapsed to the start. See `tests/quire/range-editing.test.mjs`.
 
 ## Quire field updates and note numbering (2026-12-21)
 

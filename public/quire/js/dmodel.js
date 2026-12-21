@@ -789,16 +789,16 @@
   };
   /** Field/comment/bookmark ends precede new content; content-control starts
    *  precede it too, so typing at a control's boundary edits its value. */
-  D.insertIndex = function (p, o, fieldEdge) {
+  D.insertIndex = function (p, o, edge) {
     let i = D.splitAt(p, o);
     // A bookmark can intervene before the field end. A whole empty field
     // (e.g. XE) can also share this offset with the start of the next result.
     let depth = 0;
     for (let j = i; j < p.runs.length && D.isMarker(p.runs[j]); j++) {
       const t = p.runs[j].t;
-      // Replacing the first or last characters of a surviving field result
-      // inserts just inside its separator or end, unlike ordinary typing.
-      if (p.runs[j] === fieldEdge) return t === 'fe' ? j : j + 1;
+      // A replacement belongs inside the range it just edited.
+      if (p.runs[j] === edge?.before) return j;
+      if (p.runs[j] === edge?.after) return j + 1;
       if (t === 'fb') depth++;
       if (t === 'fe') {
         if (depth) depth--;

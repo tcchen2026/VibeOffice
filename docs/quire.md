@@ -73,6 +73,11 @@ deleting a whole result removes its field. Editing part of a result keeps the fi
 and F9 can recalculate it. To make a lasting change to a cross-reference, edit the
 bookmarked text and update the reference.
 
+When you replace text in a bookmark or comment, the range includes the
+replacement, even if you select the entire title. Typing beside the range
+leaves its boundaries alone. If you replace a larger passage, a range
+covering just part of it keeps the surviving text.
+
 Copying an entire field gives each pasted instance an independent field.
 Copying part of its result copies just that text, including any complete
 fields within the selection. If the selection includes an entire bookmark
