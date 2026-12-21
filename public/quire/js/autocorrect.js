@@ -30,6 +30,18 @@
   };
 
   /* ---------- after typing a character ---------- */
+  // A space or Enter can finish a word supplied by a field. Correcting that
+  // word as if it had just been typed could replace the entire field.
+  function overlapsField(p, a, b) {
+    let o = 0;
+    const starts = [];
+    for (const it of p.runs) {
+      if (it.t === 'fb') starts.push(o);
+      else if (it.t === 'fe' && (starts.pop() ?? 0) < b && o > a) return true;
+      o += D.ilen(it);
+    }
+    return starts.length > 0 && starts[0] < b;
+  }
   let busy = false;
   const TERM = /[\s.,;:!?)\]}"'”’]/;
   AC.afterType = function (ch, virtual) {
@@ -61,7 +73,7 @@
       const lead = /^[("“‘'\[]+/.exec(word);
       const w0 = ws + (lead ? lead[0].length : 0);
       word = word.slice(lead ? lead[0].length : 0);
-      if (!word) return;
+      if (!word || overlapsField(p, w0, end)) return;
       /* list entries are tried with their exact case, then lowercase with the case pattern restored */
       if (opt('autocorrect')) {
         if (!LIST) AC.reload();
@@ -125,6 +137,7 @@
     const m = re.exec(t);
     if (!m) return;
     const s = o - m[2].length - 2;
+    if (overlapsField(p, s, o)) return;
     const prop = ch === '*' ? { b: true } : { i: true };
     E.edit('AutoFormat', () => {
       O.deleteRange(D.pos(p, o - 1), D.pos(p, o));
@@ -135,14 +148,11 @@
     E.pending = null;
   }
   function replace(p, a, b, text, label) {
+    if (overlapsField(p, a, b)) return;
     const keepTail = E.sel.f.o - b;
     E.edit(label || 'AutoCorrect', () => {
-      const r = O.rPrAt(D.pos(p, a + 1 > b ? a : a + 1));
-      void r;
       const it = D.itemAfter(p, a);
-      const rp = it && it.rPr ? L.clone(it.rPr) : {};
-      O.deleteRange(D.pos(p, a), D.pos(p, b));
-      const end = O.insertText(D.pos(p, a), text, rp);
+      const end = O.replaceText(p, a, b, text, it?.rPr || {});
       return D.pos(p, end.o + keepTail);
     });
     D.breakMerge();
@@ -177,13 +187,13 @@
       /* finish the last word of the paragraph (AutoCorrect on Enter) */
       if (t && opt('autocorrect')) {
         const m = /(\S+)$/.exec(t);
-        if (m) {
+        if (m && !overlapsField(prev, m.index, t.length)) {
           if (!LIST) AC.reload();
           const w = m[1].replace(/[.,;:!?]+$/, '');
           let rep = LIST.get(w);
           if (rep == null && LIST.has(w.toLowerCase())) { rep = LIST.get(w.toLowerCase()); if (/^\p{Lu}/u.test(w)) rep = rep.charAt(0).toUpperCase() + rep.slice(1); }
           const s = t.length - m[1].length;
-          if (rep != null && rep !== w) { const keep = E.sel; E.edit('AutoCorrect', () => { const it = D.itemAfter(prev, s); O.deleteRange(D.pos(prev, s), D.pos(prev, s + w.length)); O.insertText(D.pos(prev, s), rep, it && it.rPr ? L.clone(it.rPr) : {}); return keep; }); }
+          if (rep != null && rep !== w) { const keep = E.sel; E.edit('AutoCorrect', () => { O.replaceText(prev, s, s + w.length, rep, D.itemAfter(prev, s)?.rPr || {}); return keep; }); }
           if (opt('autoUrl') && /^(https?:\/\/|www\.)\S+\.\S+/i.test(w)) link(prev, s, s + w.length, /^www\./i.test(w) ? 'http://' + w : w);
         }
       }
@@ -198,7 +208,7 @@
         }
       }
       /* "+----+-----+" → table */
-      if (opt('autoTables') && /^\+(-+\+)+$/.test(t.trim())) {
+      if (opt('autoTables') && /^\+(-+\+)+$/.test(t.trim()) && !overlapsField(prev, 0, t.length)) {
         const segs = t.trim().slice(1, -1).split('+').map((s) => s.length);
         const total = segs.reduce((a, b) => a + b, 0);
         const width = L.tables.availWidth(D.pos(prev, 0));
@@ -237,6 +247,7 @@
     } finally { busy = false; }
   };
   function makeList(prev, cur, cut, abs, start) {
+    if (overlapsField(prev, 0, cut)) return;
     const d = doc();
     E.edit('AutoFormat', () => {
       D.touchKey(d, 'numbering');
@@ -285,8 +296,7 @@
     E.edit(L.N('AutoComplete'), () => {
       const a = st.o - st.typed;
       const it = D.itemBefore(p, st.o);
-      O.deleteRange(D.pos(p, a), D.pos(p, st.o));
-      return O.insertText(D.pos(p, a), st.text, it && it.rPr ? L.clone(it.rPr) : {});
+      return O.replaceText(p, a, st.o, st.text, it?.rPr || {});
     });
     return true;
   };
@@ -347,7 +357,7 @@
     if (!m) return false;
     const e = AC.autoTextEntries().find((x) => x.name.toLowerCase() === m[1].toLowerCase() || x.name.toLowerCase().startsWith(m[1].toLowerCase()) && m[1].length >= 4);
     if (!e) return false;
-    E.edit(L.N('AutoText'), () => { O.deleteRange(D.pos(p, o - m[1].length), D.pos(p, o)); return O.insertText(D.pos(p, o - m[1].length), e.text, O.inheritRPr(D.pos(p, o - m[1].length))); });
+    E.edit(L.N('AutoText'), () => O.replaceText(p, o - m[1].length, o, e.text));
     return true;
   };
 })();

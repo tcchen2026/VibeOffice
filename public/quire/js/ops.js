@@ -12,6 +12,7 @@
   O.tracking = () => !!doc().settings.track;
 
   /* ---------- inserting text ---------- */
+  const insertIndex = pos => D.insertIndex(pos.p, pos.o, pos.fieldEdge);
   /** formatting new text should get at pos when no explicit pending format exists */
   O.inheritRPr = function (pos) {
     const p = pos.p;
@@ -37,7 +38,7 @@
     const r = rPr ? L.clone(rPr) : O.inheritRPr(pos);
     if (O.tracking()) r.ins = O.revStamp(); else delete r.ins;
     delete r.del;
-    const i = D.insertIndex(p, pos.o);
+    const i = insertIndex(pos);
     /* append into the previous text run when formatting matches (keeps runs compact) */
     const prev = p.runs[i - 1];
     if (prev && prev.t === 'text' && D.sameRPr(prev.rPr, r)) prev.text += text;
@@ -48,6 +49,10 @@
     }
     return D.pos(p, pos.o + text.length);
   };
+  /** Use the cut's insertion point, including which side of a field marker it is on. */
+  O.replaceText = function (p, a, b, text, rPr) {
+    return O.insertText(O.deleteRange(D.pos(p, a), D.pos(p, b)), text, rPr);
+  };
   /** insert an inline item (tab, break, image, field markers...) */
   O.insertItem = function (pos, item) {
     const p = D.touch(pos.p);
@@ -55,7 +60,7 @@
     if (O.tracking() && D.ilen(item)) item.rPr.ins = O.revStamp();
     let i;
     if (D.isMarker(item)) { i = D.splitAt(p, pos.o); while (i < p.runs.length && D.isMarker(p.runs[i])) i++; /* keep marker order when several land on one offset */ }
-    else i = D.insertIndex(p, pos.o);
+    else i = insertIndex(pos);
     p.runs.splice(i, 0, item);
     return D.pos(p, pos.o + D.ilen(item));
   };
@@ -87,7 +92,7 @@
     const cont = D.touchList(info.cont);
     const n = D.plen(p);
     /* end markers at the split point (field, comment, bookmark ends) stay with the first half */
-    const i = D.insertIndex(p, pos.o);
+    const i = insertIndex(pos);
     const tail = p.runs.splice(i);
     const np = D.para(tail, L.clone(p.pPr), L.clone(p.rPr));
     /* the paragraph mark (and with it a section break) belongs to the second half */
@@ -135,15 +140,57 @@
   };
 
   /* ---------- deleting ---------- */
+  // Only remove a field if the selection covers its entire result. Include
+  // ends at b, but leave empty fields (XE, TC) at either boundary alone.
+  // Work on the selected paragraphs, even for a field spanning many pages.
+  function fieldsInCut(a, b, paras) {
+    const remove = new Set(), open = [], ends = [], starts = [];
+    let edge;
+    for (const p of paras) {
+      let o = 0;
+      for (const it of p.runs) {
+        if (p === b.p && o > b.o) break;
+        if (!it.fid || (p === a.p && o < a.o)) { o += D.ilen(it); continue; }
+        const left = p === a.p && o === a.o, right = p === b.p && o === b.o;
+        const middle = p !== a.p && p !== b.p;
+        if (it.t === 'fb') open.push({ begin: it, left, right, middle });
+        else if (it.t === 'fs' && open.at(-1)?.begin.fid === it.fid) open.at(-1).sep = it;
+        else if (it.t === 'fe') {
+          if (open.at(-1)?.begin.fid === it.fid) {
+            const f = open.pop();
+            if (left || f.right) continue;
+            remove.add(f.begin);
+            if (f.sep) remove.add(f.sep);
+            remove.add(it);
+          } else if (right) edge ||= it;
+          else if (middle) {
+            // Its result starts before the selection. Keep the closing
+            // marker with that text when the middle paragraph goes away.
+            ends.push(it);
+            remove.add(it);
+          }
+        }
+      }
+    }
+    for (const f of open) {
+      if (f.left && f.sep) edge = f.sep;
+      if (f.middle) {
+        starts.push(f.begin);
+        if (f.sep) starts.push(f.sep);
+      }
+    }
+    for (const it of starts) remove.add(it);
+    return { remove, edge, ends, starts };
+  }
   /** remove items in [a,b) of one paragraph (no tracking) */
-  function cutRange(p, a, b) {
-    if (a >= b) return;
+  function cutRange(p, a, b, fields) {
+    const from = p === a.p ? a.o : 0, to = p === b.p ? b.o : D.plen(p);
+    if (from >= to && !fields.remove.size) return;
     D.touch(p);
-    const i0 = D.splitAt(p, a), i1 = D.splitAt(p, b);
-    /* keep zero-length end markers (comment/bookmark/field ends) whose start is outside the range */
-    const removed = p.runs.splice(i0, i1 - i0);
-    const keep = removed.filter((it) => D.isMarker(it) && it.t !== 'fb' && it.t !== 'fs' && it.t !== 'fe');
-    p.runs.splice(i0, 0, ...keep);
+    const start = D.splitAt(p, from), end = D.splitAt(p, to);
+    p.runs = p.runs.filter((it, i) => D.isMarker(it) ? !fields.remove.has(it) : i < start || i >= end);
+    if (p === a.p && fields.ends.length) p.runs.push(...fields.ends);
+    if (p === b.p && fields.starts.length) p.runs.unshift(...fields.starts);
     D.normalize(p);
   }
   /** mark [a,b) as deleted (tracked). Inserted text by anyone is removed outright when deleted (as Word does for your own insertions). */
@@ -175,24 +222,23 @@
     if (D.eqPos(a, b)) return a;
     L.preserve?.deleteControls(d, a, b);
     if (O.tracking()) return trackDeleteRange(a, b);
-    if (a.p === b.p) { cutRange(a.p, a.o, b.o); return D.pos(a.p, a.o); }
+    const paras = a.p === b.p ? [a.p] : D.parasBetween(d, a.p, b.p);
+    const fields = fieldsInCut(a, b, paras), pos = D.pos(a.p, a.o);
+    if (fields.edge) pos.fieldEdge = fields.edge;
+    if (a.p === b.p) { cutRange(a.p, a, b, fields); return pos; }
     const ia = D.info(d, a.p), ib = D.info(d, b.p);
     if (ia.cont === ib.cont) {
       const cont = D.touchList(ia.cont);
       const i0 = cont.blocks.indexOf(a.p), i1 = cont.blocks.indexOf(b.p);
-      cutRange(a.p, a.o, D.plen(a.p));
-      cutRange(b.p, 0, b.o);
-      /* blocks strictly between are removed entirely */
-      const between = cont.blocks.slice(i0 + 1, i1);
-      /* a section break in a removed paragraph is dropped (Word asks; we follow its default of merging sections) */
+      cutRange(a.p, a, b, fields);
+      cutRange(b.p, a, b, fields);
+      /* Removing the intervening paragraphs also removes their section breaks. */
       cont.blocks.splice(i0 + 1, i1 - i0 - 1);
-      void between;
       d._idxDirty = true;
-      const jp = O.joinNext(a.p);
-      return jp || D.pos(a.p, a.o);
+      O.joinNext(a.p);
+      return pos;
     }
     /* cross-container (tables involved) */
-    const paras = D.parasBetween(d, a.p, b.p);
     const top = D.topBlock(d, a.p).cont;
     const firstTop = D.topBlock(d, a.p), lastTop = D.topBlock(d, b.p);
     /* whole tables strictly inside the range at the story's top level are removed */
@@ -203,8 +249,7 @@
     for (const p of paras) {
       const inRemoved = removeTbls.some((t) => D.info(d, p).parents.some((x) => x.tbl === t));
       if (inRemoved) continue;
-      const s = p === a.p ? a.o : 0, e = p === b.p ? b.o : D.plen(p);
-      cutRange(p, s, e);
+      cutRange(p, a, b, fields);
     }
     /* paragraphs fully inside the range at the top level are removed, except the endpoints */
     if (firstTop.cont === lastTop.cont) {
@@ -214,12 +259,11 @@
       d._idxDirty = true;
       /* if both ends are paragraphs in the top container and became adjacent, join them */
       if (firstTop.block === a.p && lastTop.block === b.p) {
-        const j = O.joinNext(a.p);
-        if (j) return j;
+        if (O.joinNext(a.p)) return pos;
       }
     }
     d._idxDirty = true;
-    return D.pos(a.p, a.o);
+    return pos;
   };
   function trackDeleteRange(a, b) {
     const d = doc();
@@ -475,7 +519,7 @@
       const src = blocks[0];
       L.preserve?.inlineControls(src);
       const p = D.touch(pos.p);
-      const i = D.insertIndex(p, pos.o);
+      const i = insertIndex(pos);
       const items = src.runs.map((it) => Object.assign({}, it));
       if (!keepSrcFmt) for (const it of items) it.rPr = Object.assign(O.inheritRPr(pos), it.rPr && it.rPr.ins ? { ins: it.rPr.ins } : {});
       p.runs.splice(i, 0, ...items);
@@ -577,7 +621,7 @@
     if (resultText) { const r = L.clone(base); if (O.tracking()) r.ins = O.revStamp(); items.push(D.text(String(resultText), r)); }
     items.push(mk('fe'));
     /* the markers go in as one ordered run (inserting them one by one at the same offset would reverse them) */
-    p.runs.splice(D.insertIndex(p, pos.o), 0, ...items);
+    p.runs.splice(insertIndex(pos), 0, ...items);
     return D.pos(p, pos.o + (resultText ? String(resultText).length : 0));
   };
   /** Locate the delimiters and any fields nested in the result. A pasted copy

@@ -68,6 +68,11 @@ Copying a footnote, endnote or comment includes its text and formatting. Paste a
 
 In one Insert File sample with two commented endnote references, Word 2016 printed both endnote texts. LibreOffice Writer printed only their numbers. In a comparison copy with the comment markers removed, Writer printed both texts.
 
+Editing punctuation next to a field keeps the field live. With Track Changes off,
+deleting a whole result removes its field. Editing part of a result keeps the field
+and F9 can recalculate it. To make a lasting change to a cross-reference, edit the
+bookmarked text and update the reference.
+
 To refresh a table of contents, click inside an entry's title and press F9. **Update TOC**
 refreshes the tables of contents in the document. Quire reads the heading numbers and
 recalculates page numbers after laying out the new entries. The caret follows the entry's
@@ -80,7 +85,12 @@ or when the result includes content it cannot regenerate, such as pending revisi
 footnotes or chapter sequence fields. If no selected field could be updated, the status
 bar says so.
 
-Find and Highlight All follow the revision view. Final hides deletions and Original hides insertions. Replace edits live text and preserves any tracked deletion between matching characters. File ▸ Print ▸ Selection prints the selected text, including its footnotes and selected portions of table cells. Document showing markup includes the revisions visible in that selection.
+Find and Highlight All follow the revision view. Final hides deletions and Original hides insertions. Replace edits live text and preserves any tracked deletion between matching characters.
+To change just the formatting of a match, set the replacement format and leave
+**Replace with** empty or enter `^&`. Quire applies the format to the existing
+text, keeping fields, index entries and other formatting intact.
+
+File ▸ Print ▸ Selection prints the selected text, including its footnotes and selected portions of table cells. Document showing markup includes the revisions visible in that selection.
 
 Mail merge previews and merged documents advance to the next included recipient at a NEXT field. NEXTIF advances when its comparison succeeds. SKIPIF omits that template copy. Fields beyond the last recipient are empty. In table formulas, a cell containing `20.00%` contributes `0.2`. Word's numeric field picture `0%` appends a percent sign to the result.
 

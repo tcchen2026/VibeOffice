@@ -271,9 +271,7 @@
     const replace = (rep) => {
       E.edit(hit.kind === 'spelling' ? 'Spelling Change' : 'Grammar Change', () => {
         if (hit.kind === 'repeat') { O.deleteRange(D.pos(p, hit.delA), D.pos(p, hit.b)); return D.pos(p, hit.delA); }
-        const it = D.itemAfter(p, hit.a);
-        O.deleteRange(D.pos(p, hit.a), D.pos(p, hit.b));
-        return O.insertText(D.pos(p, hit.a), rep, it && it.rPr ? L.clone(it.rPr) : {});
+        return O.replaceText(p, hit.a, hit.b, rep, D.itemAfter(p, hit.a)?.rPr || {});
       });
       SP.refreshSoon(0);
     };
@@ -361,7 +359,7 @@
         for (const x of issues.slice(idx + 1)) if (x.p === p && x.a >= b) { x.a -= b - s0; x.b -= b - s0; }
         return;
       }
-      E.edit(cur.kind === 'spelling' ? N('Spelling') : N('Grammar'), () => { const it = D.itemAfter(p, a); O.deleteRange(D.pos(p, a), D.pos(p, b)); return O.insertText(D.pos(p, a), rep, it && it.rPr ? L.clone(it.rPr) : {}); });
+      E.edit(cur.kind === 'spelling' ? N('Spelling') : N('Grammar'), () => O.replaceText(p, a, b, rep, D.itemAfter(p, a)?.rPr || {}));
       for (const x of issues.slice(idx + 1)) if (x.p === p && x.a >= b) { x.a += rep.length - (b - a); x.b += rep.length - (b - a); }
     };
     const langName = (l) => (l === 'en_GB' ? 'English (U.K.)' : 'English (U.S.)');

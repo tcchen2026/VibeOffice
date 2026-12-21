@@ -1,5 +1,24 @@
 # VibeOffice usability
 
+## Quire editing around fields (2026-12-21)
+
+Reproduced on `4af7857` in Chromium on Linux. The regression checks are in
+`tests/quire/field-boundaries.test.mjs`.
+
+- [x] **P0. Edit punctuation after a reference.** In the C# language
+  specification, delete the comma after §4.7, undo, redo, save and reopen.
+  The reference to `_Ref248144300` stays live. In a smaller DOCX, change
+  the bookmarked heading after reopening and use Ctrl+A, F9. Both references
+  update. AutoCorrect leaves a field displaying `teh` alone on Space and Enter.
+- [x] **P0. Replace All.** Changing `, §` to `; §` in 18 places previously
+  lost 15 REF fields. Replacing `).` with itself in 571 places lost 359 REF
+  and four XE fields. Both saved copies keep all 1,281 REF, 656 PAGEREF and
+  79 XE fields and all 1,829 bookmarks. Formatting a match keeps hidden
+  deletions and other run formatting.
+- [x] **Select across fields.** Replace part of a result or join parts of
+  two results across paragraphs. Only whole selected fields disappear.
+  Check the delimiters after Undo, Redo and a DOCX round trip.
+
 ## Quire field updates and note numbering (2026-12-21)
 
 Verified in Chromium 156 on Linux. The checks are in `tests/quire/toc.test.mjs`

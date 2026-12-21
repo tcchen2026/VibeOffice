@@ -191,7 +191,8 @@
   };
   /** replacement text for a match (wildcard groups, ^&, ^c, specials) */
   function replacementText(o, hit) {
-    let r = o.replace || '';
+    // Use storyText's break characters throughout, including in backreferences.
+    const r = (o.replace || '').replace(/\r\n?|\n/g, '\r');
     let out = '';
     for (let i = 0; i < r.length; i++) {
       const c = r[i];
@@ -200,8 +201,8 @@
         const n = r[i + 1];
         i++;
         if (n === '&') { out += hit.m[0]; continue; }
-        if (n === 'c' || n === 'C') { out += E.clip ? E.clip.text : ''; continue; }
-        const map = L.table({ p: '\n', t: '\t', l: '\u000b', m: '\f', n: '\u000c', s: ' ', '~': '‑', '-': '­', '+': '—', '=': '–', '^': '^' });
+        if (n === 'c' || n === 'C') { out += E.clip ? E.clip.text.replace(/\r\n?|\n/g, '\r').replace(/\v/g, '\n') : ''; continue; }
+        const map = L.table({ p: '\r', t: '\t', l: '\n', m: '\f', n: '\v', s: ' ', '~': '‑', '-': '­', '+': '—', '=': '–', '^': '^' });
         if (map[n] != null) { out += map[n]; continue; }
         out += '^' + n;
         continue;
@@ -210,9 +211,26 @@
     }
     return out;
   }
+  function formatReplacement(f, a, b) {
+    if (!f || D.cmp(doc(), a, b) >= 0) return;
+    if (f.rPr) O.setRunProps(a, b, f.rPr);
+    if (f.style && doc().styles[f.style]) O.applyStyle(a, b, f.style);
+    if (f.highlight != null) O.setRunProps(a, b, { hl: f.highlight ? A().lastHighlight || 'yellow' : undefined });
+  }
   /** replace one match (inside a transaction); returns the position after the inserted text */
   function replaceHit(o, hit) {
     const text = replacementText(o, hit);
+    // Recreating the same text would flatten fields, index entries and
+    // mixed formatting. Apply any requested format to the visible spans.
+    if (text === hit.m[0] || (!o.replace && o.replaceFormat)) {
+      let start = hit.a;
+      for (const [before, after] of hit.cuts) {
+        formatReplacement(o.replaceFormat, start, before);
+        start = after;
+      }
+      formatReplacement(o.replaceFormat, start, hit.b);
+      return hit.b;
+    }
     const keepR = (() => { const it = D.itemAfter(hit.a.p, hit.a.o); return it && it.rPr ? L.clone(it.rPr) : O.inheritRPr(hit.a); })();
     let to = hit.b;
     for (const [before, after] of hit.cuts.slice().reverse()) {
@@ -220,25 +238,15 @@
       to = before;
     }
     const pos = O.deleteRange(hit.a, to);
-    if (!text && !o.replaceFormat) return pos;
+    if (!text) return pos;
     let end = pos;
-    if (text) {
-      /* manual breaks: \u000b line break, \f page break; \n paragraph */
-      const parts = text.split(/(\u000b|\f|\u000c)/);
-      for (const part of parts) {
-        if (part === '\u000b') end = O.insertItem(end, D.item('br', { type: 'line' }, L.clone(keepR)));
-        else if (part === '\f') end = O.insertItem(end, D.item('br', { type: 'page' }, L.clone(keepR)));
-        else if (part === '\u000c') end = O.insertItem(end, D.item('br', { type: 'column' }, L.clone(keepR)));
-        else if (part) end = O.insertPlain(end, part, L.clone(keepR));
-      }
+    for (const part of text.split(/([\n\f\v])/)) {
+      if (part === '\n') end = O.insertItem(end, D.item('br', { type: 'line' }, L.clone(keepR)));
+      else if (part === '\f') end = O.insertItem(end, D.item('br', { type: 'page' }, L.clone(keepR)));
+      else if (part === '\v') end = O.insertItem(end, D.item('br', { type: 'column' }, L.clone(keepR)));
+      else if (part) end = O.insertPlain(end, part, L.clone(keepR));
     }
-    if (o.replaceFormat) {
-      const f = o.replaceFormat;
-      if (f.rPr && D.cmp(doc(), pos, end) < 0) O.setRunProps(pos, end, f.rPr);
-      if (f.style && doc().styles[f.style]) O.applyStyle(pos, D.cmp(doc(), pos, end) < 0 ? end : pos, f.style);
-      if (f.highlight != null && D.cmp(doc(), pos, end) < 0) O.setRunProps(pos, end, { hl: f.highlight ? A().lastHighlight || 'yellow' : undefined });
-      if (!text) return pos;
-    }
+    formatReplacement(o.replaceFormat, pos, end);
     return end;
   }
   FD.replaceAll = function (o) {
@@ -248,7 +256,6 @@
       for (const story of storiesFor(o)) {
         const { matches } = FD.all(o, story);
         for (let i = matches.length - 1; i >= 0; i--) { replaceHit(o, matches[i]); n++; }
-        O.repairFields(story);
       }
       return E.sel && D.info(doc(), E.sel.f.p) ? E.sel : D.pos(D.firstPara(doc().main.blocks), 0);
     });

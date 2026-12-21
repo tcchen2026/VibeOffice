@@ -308,9 +308,7 @@
     if (E.cellSel && o && o.wholeTable && !O.tracking()) { const r = removeTable(); if (r) return r; }
     if (E.cellSel) { const r = clearCells(); if (r) return r; }
     if (E.rowSel && !O.tracking()) return deleteRowSel(a, b);   /* tracked, the text is marked deleted as any (rows can't be) */
-    const pos = O.deleteRange(a, b);
-    O.repairFields(D.storyOf(doc(), pos.p));
-    return pos;
+    return O.deleteRange(a, b);
   };
   /** a selection from inside a table out of it (E.rowSel): the text outside the table goes, then the rows */
   function deleteRowSel(a, b) {
@@ -358,7 +356,7 @@
       if (E.overtype && E.collapsed()) {
         const n = D.plen(pos.p);
         const k = Math.min(text.length, n - pos.o);
-        if (k > 0) O.deleteRange(pos, D.pos(pos.p, pos.o + k));
+        if (k > 0) pos = O.deleteRange(pos, D.pos(pos.p, pos.o + k));
       }
       const r = E.pending ? D.mergeRPr(O.inheritRPr(pos), E.pending) : null;
       const st = d.settings;
@@ -448,12 +446,8 @@
       E.edit(L.N('Delete'), () => O.joinNext(prevB) || pos);
       return;
     }
-    let a = word ? wordStartBefore(p, pos.o) : prevCharOffset(p, pos.o);
-    E.edit(L.N('Delete'), () => {
-      const r = O.deleteRange(D.pos(p, a), pos);
-      O.repairFields(D.storyOf(d, p));
-      return O.tracking() ? D.pos(p, a) : r;
-    }, { merge: word ? null : 'del' });
+    const a = word ? wordStartBefore(p, pos.o) : prevCharOffset(p, pos.o);
+    E.edit(L.N('Delete'), () => O.deleteRange(D.pos(p, a), pos), { merge: word ? null : 'del' });
   };
   E.del = function (word) {
     if (!E.sel) return;
@@ -473,7 +467,7 @@
       return;
     }
     const b = word ? wordEndAfter(p, pos.o) : nextCharOffset(p, pos.o);
-    E.edit(L.N('Delete'), () => { O.deleteRange(pos, D.pos(p, b)); O.repairFields(D.storyOf(d, p)); return pos; }, { merge: word ? null : 'fdel' });
+    E.edit(L.N('Delete'), () => O.deleteRange(pos, D.pos(p, b)), { merge: word ? null : 'fdel' });
   };
   function prevCharOffset(p, o) {
     /* skip over surrogate pairs and zero-length markers; skip deleted (tracked) text */

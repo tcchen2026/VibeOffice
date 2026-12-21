@@ -787,14 +787,28 @@
     for (const it of p.runs) { const n = D.ilen(it); if (n && pos >= o) return it; if (n && pos <= o && o < pos + n) return it; pos += n; }
     return null;
   };
-  /** split runs so that a run boundary exists at offset o; returns the index of the first item at/after o */
   /** Field/comment/bookmark ends precede new content; content-control starts
    *  precede it too, so typing at a control's boundary edits its value. */
-  D.insertIndex = function (p, o) {
+  D.insertIndex = function (p, o, fieldEdge) {
     let i = D.splitAt(p, o);
-    while (i < p.runs.length && (p.runs[i].t === 'fe' || p.runs[i].t === 'ce' || p.runs[i].t === 'be' || p.runs[i].t === 'sdts')) i++;
+    // A bookmark can intervene before the field end. A whole empty field
+    // (e.g. XE) can also share this offset with the start of the next result.
+    let depth = 0;
+    for (let j = i; j < p.runs.length && D.isMarker(p.runs[j]); j++) {
+      const t = p.runs[j].t;
+      // Replacing the first or last characters of a surviving field result
+      // inserts just inside its separator or end, unlike ordinary typing.
+      if (p.runs[j] === fieldEdge) return t === 'fe' ? j : j + 1;
+      if (t === 'fb') depth++;
+      if (t === 'fe') {
+        if (depth) depth--;
+        if (!depth) i = j + 1;
+      }
+    }
+    while (i < p.runs.length && (p.runs[i].t === 'ce' || p.runs[i].t === 'be' || p.runs[i].t === 'sdts')) i++;
     return i;
   };
+  /** split runs so that a run boundary exists at offset o; returns the index of the first item at/after o */
   D.splitAt = function (p, o) {
     let pos = 0;
     for (let i = 0; i < p.runs.length; i++) {

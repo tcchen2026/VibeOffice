@@ -210,9 +210,8 @@
           const [at, src, rep] = hits[i];
           if (rep == null || rep === src) continue;
           const rp = O.rPrAt(D.pos(p, at + 1));
-          O.deleteRange(D.pos(p, at), D.pos(p, at + src.length));
-          if (typeof rep === 'string') O.insertText(D.pos(p, at), rep, rp);
-          else { O.insertText(D.pos(p, at), rep.text, Object.assign({}, rp, rep.rPr)); }
+          if (typeof rep === 'string') O.replaceText(p, at, at + src.length, rep, rp);
+          else O.replaceText(p, at, at + src.length, rep.text, Object.assign({}, rp, rep.rPr));
           n++;
         }
       };
