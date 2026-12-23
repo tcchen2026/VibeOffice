@@ -19,6 +19,10 @@ use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow};
 /// Version of the interface; raise it when a command changes shape (VO.host.version in the pages).
 pub const VERSION: u32 = 7;
 
+pub fn app_version() -> &'static str {
+    option_env!("VO_VERSION").unwrap_or("dev")
+}
+
 #[derive(Default)]
 pub struct Host {
     /// app -> how many new documents its windows were given: they are numbered across windows, as Word's
@@ -53,7 +57,7 @@ pub fn init_script() -> String {
     let host = serde_json::json!({
         "platform": std::env::consts::OS, // windows, linux, macos
         "version": VERSION,
-        "appVersion": option_env!("VO_VERSION").unwrap_or("dev"), // tools/current-tree-version.sh, from build.sh
+        "appVersion": app_version(),
         "edition": edition,
         // in the Mac App Sandbox (both editions): a save it refuses may ask for the file's folder (doc.rs)
         "sandboxed": cfg!(target_os = "macos") && std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some(),

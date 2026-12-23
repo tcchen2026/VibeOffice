@@ -10,15 +10,16 @@ cd "$(dirname "$0")"
 VERSION=$(../tools/current-tree-version.sh)
 y=$(echo "$VERSION" | cut -c2-5); m=$(echo "$VERSION" | cut -c7-8); d=$(echo "$VERSION" | cut -c10-11)
 m=${m#0}; d=${d#0}
-OUT=target/x86_64-pc-windows-gnu/release
-DIST=target/dist
+TARGET=x86_64-pc-windows-gnu
+OUT=${CARGO_TARGET_DIR:-target}/$TARGET/release
+DIST=${CARGO_TARGET_DIR:-target}/dist
 
-VO_VERSION=$VERSION TAURI_CONFIG="{\"version\":\"$y.$m.$d\"}" cargo build --release --locked
-VO_VERSION=$VERSION cargo build --release --locked -p vibeoffice-setup
+VO_VERSION=$VERSION TAURI_CONFIG="{\"version\":\"$y.$m.$d\"}" cargo build --release --locked --target "$TARGET"
+VO_VERSION=$VERSION VO_PAYLOAD="$(cd "$OUT" && pwd)" cargo build --release --locked --target "$TARGET" -p vibeoffice-setup
 
 # The installer runs from Downloads: it may import only Known DLLs and API sets, which Windows never
 # looks for beside it (setup/src/main.rs)
-for dll in $(x86_64-w64-mingw32-objdump -p "$OUT/vibeoffice-setup.exe" | sed -n 's/^\tDLL Name: //p' | tr A-Z a-z | sort -u); do
+for dll in $(x86_64-w64-mingw32-objdump -p "$OUT/vibeoffice-setup.exe" | sed -n 's/^\tDLL Name: //p' | LC_ALL=C tr '[:upper:]' '[:lower:]' | sort -u); do
   case $dll in
     advapi32.dll|combase.dll|gdi32.dll|kernel32.dll|msvcrt.dll|ntdll.dll|ole32.dll|oleaut32.dll|shell32.dll|shlwapi.dll|user32.dll|api-ms-win-*) ;;
     *) echo "VibeOfficeSetup.exe imports $dll, which is not a Known DLL" >&2; exit 1 ;;
@@ -45,9 +46,9 @@ PY
 )
 [ "$first_icon" = 32512 ] || { echo "vibeoffice.exe's first icon is $first_icon, not the app's (32512)" >&2; exit 1; }
 
-rm -rf "$DIST"
 mkdir -p "$DIST"
 cp "$OUT/vibeoffice-setup.exe" "$DIST/VibeOfficeSetup.exe"
-(cd "$DIST" && zip -q -9 VibeOffice-Windows-x64.zip VibeOfficeSetup.exe)   # one name for every version
+(cd "$DIST" && zip -q -9 - VibeOfficeSetup.exe > VibeOffice-Windows-x64.zip.part)
+mv "$DIST/VibeOffice-Windows-x64.zip.part" "$DIST/VibeOffice-Windows-x64.zip"
 
 ls -l "$DIST"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# The Linux smoke run (.github/workflows/linux.yml, on each system; by hand on a display): the AppImage alone, then a
+# The Linux smoke run (.github/workflows/release.yml or by hand on a display) starts the AppImage alone, then opens a
 # document, a workbook as CSV and Markdown handed to the running app as a file manager does (a second start, which
 # gives its files to the first and exits: desktop/src/instance.rs), each in a window of its own, with a screenshot
 # after each. It fails unless the Start Center and each file's window show up. Uses $DISPLAY, or starts Xvfb.

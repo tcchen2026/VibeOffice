@@ -1,5 +1,5 @@
-The AppImage runtime, release 20251108 of https://github.com/AppImage/type2-runtime, unmodified: the first part of
-VibeOffice-Linux-x86_64.AppImage, which mounts the rest (a squashfs image) and starts the app. It is a static program
+The x86_64 and ARM64 AppImages each start with the unmodified runtime for that architecture from release 20251108
+of https://github.com/AppImage/type2-runtime. It mounts the SquashFS image and starts the app. It is a static program
 of the AppImage project; inside it are libfuse, squashfuse, zstd, zlib and musl libc, under the licences below. Its
 source and how it is built: https://github.com/AppImage/type2-runtime/tree/20251108; libfuse's source:
 https://github.com/libfuse/libfuse.

@@ -33,6 +33,8 @@
 - **Private.** Everything runs on your machine. There is no server behind it, no upload and no sign-in.
 - **Installable.** In Chrome or Edge, install it from the Start Center. It then opens .docx, .xlsx and .pptx files from your file manager.
 
+[Download the desktop app](https://github.com/tcchen2026/VibeOffice/releases/latest) for Windows x64, macOS (Intel and Apple silicon) or Linux (x86_64 and ARM64).
+
 Choose **Cast to TV** from the File menu or Standard toolbar to share the current document, worksheet or slide with a DLNA TV on the same network. The desktop apps send the live view, including Lectern’s **F5** slide show. On the web, the command explains casting and offers the desktop download. [Desktop casting](docs/desktop.md#casting-to-a-tv)
 
 ## Lossless editing

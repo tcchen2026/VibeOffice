@@ -10,7 +10,7 @@ The site: VibeOffice itself (LICENSE), the fonts (public/fonts/LICENSES.txt), th
 other projects (public/common/licenses/; each file says "Derived from <name> …"); their license files are read by the
 page when an entry is opened, or kept in it. The desktop app: every crate compiled into the app and its installer
 (the workspace's members and their normal dependencies, all the way down; not what only build scripts or procedural
-macros use), on Windows (x86_64-pc-windows-gnu), Linux (x86_64-unknown-linux-gnu) or macOS (aarch64-apple-darwin; the
+macros use), on Windows (x86_64-pc-windows-gnu), Linux (x86_64 and aarch64) or macOS (aarch64-apple-darwin; the
 universal binary's x86_64 half has the same crates), with the license files from the
 crate's package (cargo metadata; the sources must be downloaded, as after a build), and the DLLs that ship beside the
 exe (desktop/licenses/; a crate whose package has no license file has the one from its repository in
@@ -20,10 +20,10 @@ import hashlib, html, json, os, re, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'public', 'oss-licenses.html')
-# platform -> the target it is built for, and its features: the lite edition is the CardputerZero's build
-# (docs/desktop.md, Lite edition)
-TARGETS = {'windows': ('x86_64-pc-windows-gnu', ''), 'macos': ('aarch64-apple-darwin', ''), 'linux': ('x86_64-unknown-linux-gnu', ''),
-           'lite': ('aarch64-unknown-linux-gnu', 'lite')}
+# Both desktop AppImages use the Linux label. The CardputerZero has its own feature set.
+TARGETS = [('windows', 'x86_64-pc-windows-gnu', ''), ('macos', 'aarch64-apple-darwin', ''),
+           ('linux', 'x86_64-unknown-linux-gnu', ''), ('linux', 'aarch64-unknown-linux-gnu', ''),
+           ('lite', 'aarch64-unknown-linux-gnu', 'lite')]
 LICENSE_FILE = re.compile(r'^(licen[cs]e|copying|copyright|notice|unlicense)', re.I)
 
 E = html.escape
@@ -112,7 +112,7 @@ def main():
         return key
 
     crates = {}   # (name, version) -> entry
-    for platform, (target, features) in TARGETS.items():
+    for platform, target, features in TARGETS:
         for package in shipped_crates(target, features).values():
             key = (package['name'], package['version'])
             if key not in crates:
@@ -120,9 +120,9 @@ def main():
                 crates[key] = {
                     'name': package['name'], 'version': package['version'], 'license': package.get('license') or package.get('license_file') or '',
                     'url': package.get('repository') or package.get('homepage') or f"https://crates.io/crates/{package['name']}",
-                    'texts': [keep(f'{name}\n\n{text}') for name, text in files], 'platforms': [],
+                    'texts': [keep(f'{name}\n\n{text}') for name, text in files], 'platforms': set(),
                 }
-            crates[key]['platforms'].append(platform)
+            crates[key]['platforms'].add(platform)
 
     with open(os.path.join(ROOT, 'LICENSE'), encoding='utf-8') as f:
         apache = keep(f.read().strip())
@@ -157,8 +157,11 @@ def main():
              files='public/common/legacy/vba-hosts.js, public/ledger/js/fn-lookup.js, public/ledger/js/fn-eng.js, public/common/crypto.js, public/common/legacy/encryption.js, public/common/legacy/xls-crypto.js, public/common/legacy/doc-crypto.js, public/common/legacy/ppt-crypto.js, public/common/legacy/xls-read.js, public/common/legacy/xls-style.js, public/common/legacy/xls-sheet.js, public/common/legacy/xls-write.js, public/common/legacy/xls-formula.js, public/common/legacy/xls-formula-book.js, public/common/legacy/xls-functions.js, public/common/legacy/xls-misc.js, public/common/legacy/xls-dxf.js, public/common/legacy/xls-rules.js, public/common/legacy/xls-comments.js, public/common/legacy/xls-draw-read.js, public/common/legacy/xls-draw-write.js, public/common/legacy/xls-chart-read.js, public/common/legacy/xls-chart-style.js, public/common/legacy/xls-chart-write.js, public/common/legacy/doc-read.js, public/common/legacy/doc-sprm.js, public/common/legacy/doc-structure.js, public/common/legacy/doc-style.js, public/common/legacy/doc-lists.js, public/common/legacy/doc-markup.js, public/common/legacy/doc-table-props.js, public/common/legacy/doc-fields.js, public/common/legacy/doc-draw-read.js, public/common/legacy/ppt-read.js, public/common/legacy/ppt-structure.js, public/common/legacy/ppt-text-read.js, public/common/legacy/ppt-text.js, public/common/legacy/ppt-shapes.js, public/common/legacy/ppt-tables.js, public/common/legacy/ppt-links.js, public/common/legacy/ppt-features.js, public/common/legacy/ppt-builds.js, public/common/legacy/ppt-media.js, public/common/legacy/ppt-text-write.js, public/common/legacy/properties.js, public/common/legacy/officeart.js, public/common/legacy/shapes.js',
              src='common/legacy/POI-LICENSE.txt', texts_=[apache, notice('../legacy/POI-NOTICE.txt')], derived=True),
         work('r86', 'Apache License 2.0', [],
-             'The lite edition\'s keyboard on the CardputerZero: M5\'s Sym symbols as the keys of a US keyboard, and the Sym pointer keys, whose presses come as scan records alone.',
-             files='desktop/src/cardputer.rs', texts_=[apache], derived=True),
+             'The lite edition\'s keyboard on the CardputerZero, the Ubuntu package cache and the release checks for GitHub drafts.',
+             files='desktop/src/cardputer.rs, .github/actions/ubuntu/action.yml, desktop/release.py', texts_=[apache], derived=True),
+        work('FairEdit', 'Apache License 2.0', [('github.com/tcchen2026/FairEdit', 'https://github.com/tcchen2026/FairEdit')],
+             'Ubuntu 22.04 cross-compilation and the temporary macOS signing keychain.',
+             files='desktop/linux/jammy.sh, desktop/linux/build.sh, desktop/macos/sign.sh', texts_=[apache], derived=True),
         work('Unicode', 'Unicode License v3', [('unicode.org', 'https://www.unicode.org'), ('ICU mapping data', 'https://github.com/unicode-org/icu/tree/release-77-1/icu4c/source/data/mappings')],
              'Single-byte OEM and Macintosh codepage tables used to read binary Office text and properties. Generated from Unicode\'s published Microsoft mapping data and ICU 77.1. Copyright 1991-2026 Unicode, Inc.',
              files='public/common/legacy/codepages.js', texts_=[notice('../legacy/UNICODE-LICENSE.txt')], derived=True),
@@ -210,13 +213,13 @@ def main():
                    'Finds the system\'s WebView2 (Edge) runtime; ships beside vibeoffice.exe. Copyright Microsoft Corporation.', files='Windows', texts_=[webview2])
     desktop += work('AppImage runtime', 'MIT; with libfuse (LGPL-2.1), squashfuse, zstd, zlib and musl inside',
                     [('github.com/AppImage/type2-runtime', 'https://github.com/AppImage/type2-runtime/tree/20251108')],
-                    'The first part of the Linux download (VibeOffice-Linux-x86_64.AppImage), unmodified: a program of the AppImage project (release 20251108) that mounts the rest and starts the app. Copyright probonopd and the AppImage contributors.',
+                    'The x86_64 and ARM64 AppImages use the unmodified AppImage runtime (release 20251108) to mount the image and start the app. Copyright probonopd and the AppImage contributors.',
                     files='Linux', texts_=[appimage])
     missing = []
     for c in sorted(crates.values(), key=lambda c: (c['name'].lower(), c['version'])):
         if not c['texts']:
             missing.append(c['name'])
-        on = [names[p] for p in TARGETS if p in c['platforms']]
+        on = [name for p, name in names.items() if p in c['platforms']]
         where = ', '.join(on[:-1]) + ' and ' + on[-1] if len(on) > 1 else on[0]   # Windows, macOS and Linux
         desktop += work(f"{c['name']} {c['version']}", c['license'], [(re.sub(r'^https?://', '', c['url']).rstrip('/'), c['url'])], '',
                         files=where + ('' if c['texts'] else ' · no license file in the package: see its repository'), texts_=c['texts'])

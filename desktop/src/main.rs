@@ -373,6 +373,12 @@ fn mac_menu_event(app: &AppHandle, id: &str) {
 }
 
 fn main() {
+    // Check a packaged Linux build without a display or a running instance.
+    #[cfg(target_os = "linux")]
+    if std::env::args_os().skip(1).eq(["--version"]) {
+        println!("VibeOffice {}", host::app_version());
+        return;
+    }
     #[cfg(feature = "lite")]
     lite::clock();
     // The lite edition (docs/desktop.md, Lite edition), for a device that swaps: JavaScriptCore without its JIT,

@@ -570,8 +570,8 @@ unchanged file is a 304), `X-Content-Type-Options: nosniff`, gzip, the manifest 
 relative redirects (`/quire` to `/quire/`, which keeps working when the published port isn't 80). It adds no
 Content-Security-Policy: every page carries its own (Security, above).
 
-**Published image.** `.github/workflows/docker.yml` (Actions ▸ Docker ▸ Run workflow; like the other workflows it
-is started by hand, from the default branch) builds the image, runs it and checks its answers (the pages, the types
+**Published image.** Choose `docker` in [Actions ▸ Release ▸ Run workflow](../.github/workflows/release.yml).
+This mode builds the image, runs it and checks its answers (the pages, the types
 of scripts and the manifest, `/quire` sent to `/quire/` on the published port), then pushes it for linux/amd64 and
 linux/arm64 to Docker Hub as `<Docker ID>/vibeoffice:<version>` (`tools/current-tree-version.sh`) and `:latest`. It
 needs the repository variable `DOCKERHUB_USERNAME` (the Docker ID) and the secret `DOCKERHUB_TOKEN` (a Docker Hub

@@ -1,85 +1,371 @@
-# Every download in one run (docs/desktop.md): the version's GitHub release (tools/current-tree-version.sh) made as a
-# draft first, then windows.yml, macos.yml (the DMG) and linux.yml one after another, each adding its file to it; once
-# all three files are there, the release is published. A system that fails stops the ones after it and the release
-# stays a draft: run the failed one's own workflow again on the same commit, then publish the draft by hand, or run
-# this again. A release that exists already (published) only gets its files replaced. The Mac App Store edition has a
-# workflow of its own (appstore.yml).
-# Run by hand only: Actions ▸ Release ▸ Run workflow.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
-      prerelease:
-        description: Mark the release as a pre-release
-        type: boolean
-        default: false
+      mode:
+        description: Publish all four desktop downloads, build only, or run a separate distribution
+        type: choice
+        default: release
+        options: [release, prerelease, build, appstore, appstore-upload, docker]
       smoke:
-        description: Try each system's build first (macOS and Linux), with screenshots
+        description: Test the desktop packages on macOS and Linux, including native ARM64
         type: boolean
         default: false
 
 permissions:
-  contents: write   # create the release and its tag
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: vibeoffice-${{ github.sha }}-${{ (inputs.mode == 'release' || inputs.mode == 'prerelease') && 'publish' || inputs.mode }}
+  cancel-in-progress: false
+
+env:
+  RUSTUP_TOOLCHAIN: stable
 
 jobs:
-  draft:
+  desktop:
+    name: Linux x86_64 and ARM64, Windows x64
+    if: inputs.mode == 'release' || inputs.mode == 'prerelease' || inputs.mode == 'build'
     runs-on: ubuntu-24.04
+    timeout-minutes: 120
     outputs:
-      version: ${{ steps.draft.outputs.version }}
+      linux-x64: ${{ steps.linux.outputs.x64 }}
+      linux-arm64: ${{ steps.linux.outputs.arm64 }}
+      windows: ${{ steps.windows.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
 
-      - name: Draft release
-        id: draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PRERELEASE: ${{ inputs.prerelease }}
+      - name: Install Rust targets
+        id: rust
         run: |
-          version=$(tools/current-tree-version.sh)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          if gh release view "$version" > /dev/null 2>&1; then
-            echo "The release $version exists: each system's file replaces its own"
-          else
-            flag=""
-            [ "$PRERELEASE" = "true" ] && flag="--prerelease"
-            gh release create "$version" --draft --target "$GITHUB_SHA" --title "VibeOffice $version" $flag \
-              --notes-file desktop/release-notes.md
-          fi
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-unknown-linux-gnu x86_64-pc-windows-gnu
+          echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+          echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
 
-  windows:
-    needs: draft
-    uses: ./.github/workflows/windows.yml
-    with:
-      prerelease: ${{ inputs.prerelease }}
+      - &restore-cargo
+        name: Restore Cargo downloads and compiled dependencies
+        id: cargo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: &cargo-paths |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            desktop/target/**/release/.fingerprint/*
+            desktop/target/**/release/build/*
+            desktop/target/**/release/deps/*
+            !desktop/target/**/release/*/vibeoffice*
+            !desktop/target/**/release/*/libvibeoffice*
+            !desktop/target/**/release/*/dlnanything*
+            !desktop/target/**/release/*/libdlnanything*
+          key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-${{ hashFiles('desktop/Cargo.lock', 'desktop/Cargo.toml', 'desktop/setup/Cargo.toml', 'desktop/patches/*/Cargo.toml', 'DLNAnything/Cargo.toml') }}
+          restore-keys: cargo-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.version }}-
+
+      - uses: ./.github/actions/ubuntu
+        with:
+          packages: >-
+            build-essential pkg-config ubuntu-keyring binutils desktop-file-utils squashfs-tools
+            clang lld llvm qemu-user gcc-mingw-w64-x86-64-win32 unzip zip
+      - name: Cache Ubuntu 22.04 target libraries
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: desktop/target/jammy/*/sysroot
+          key: jammy-${{ steps.rust.outputs.month }}-${{ hashFiles('desktop/linux/jammy.sh') }}
+
+      - name: Check the license catalog for every target
+        run: python3 tools/oss-licenses.py --check
+      - name: Build and check both AppImages
+        id: linux
+        run: |
+          desktop/linux/build.sh x86_64
+          desktop/linux/build.sh arm64
+          echo "x64=$(sha256sum desktop/target/dist/VibeOffice-Linux-x86_64.AppImage | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "arm64=$(sha256sum desktop/target/dist/VibeOffice-Linux-arm64.AppImage | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Cross-build the Windows app and installer
+        id: windows
+        run: |
+          desktop/build.sh
+          cd desktop/target/dist
+          file=VibeOffice-Windows-x64.zip
+          test "$(unzip -Z1 "$file")" = VibeOfficeSetup.exe
+          unzip -p "$file" VibeOfficeSetup.exe | cmp VibeOfficeSetup.exe -
+          echo "sha256=$(sha256sum "$file" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+
+      - &save-cargo
+        name: Save new Cargo dependencies
+        if: steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: *cargo-paths
+          key: ${{ steps.cargo.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: VibeOffice-Linux-x86_64.AppImage
+          path: desktop/target/dist/VibeOffice-Linux-x86_64.AppImage
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: VibeOffice-Linux-arm64.AppImage
+          path: desktop/target/dist/VibeOffice-Linux-arm64.AppImage
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: VibeOffice-Windows-x64.zip
+          path: desktop/target/dist/VibeOffice-Windows-x64.zip
+          archive: false
+          overwrite: true
+          if-no-files-found: error
 
   macos:
-    needs: windows
-    uses: ./.github/workflows/macos.yml
-    secrets: inherit
-    with:
-      prerelease: ${{ inputs.prerelease }}
-      smoke: ${{ inputs.smoke }}
+    name: Universal macOS package on Intel
+    if: inputs.mode != 'docker'
+    runs-on: macos-26-intel
+    timeout-minutes: 110
+    environment: release
+    env:
+      EDITION: ${{ startsWith(inputs.mode, 'appstore') && 'appstore' || 'dmg' }}
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    outputs:
+      dmg: ${{ steps.dmg.outputs.sha256 }}
+    steps:
+      - *checkout
+      - name: Install Rust targets
+        id: rust
+        run: |
+          test "$(uname -m)" = x86_64
+          xcodebuild -version
+          rustup toolchain install stable --profile minimal
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          echo "version=$(rustc -V | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - *restore-cargo
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: env.EDITION == 'dmg'
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: desktop/macos/dmg-requirements.txt
+      - name: Compile both architectures and verify the universal binary
+        run: desktop/macos/build.sh "$EDITION" --compile-only
+      - *save-cargo
 
-  linux:
-    needs: macos
-    uses: ./.github/workflows/linux.yml
-    with:
-      prerelease: ${{ inputs.prerelease }}
-      smoke: ${{ inputs.smoke }}
+      - name: Package the DMG and notarize distribution builds
+        id: dmg
+        if: env.EDITION == 'dmg'
+        env:
+          MODE: ${{ inputs.mode }}
+          P12: ${{ secrets.MACOS_DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_DEVELOPER_ID_PASSWORD }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [[ $MODE == build && -z $P12 ]]; then
+            desktop/macos/sign.sh adhoc
+          else
+            desktop/macos/sign.sh dmg
+          fi
+          echo "sha256=$(shasum -a 256 desktop/target/dist/VibeOffice-macOS.dmg | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Test casting, documents, network rules and Finder
+        if: env.EDITION == 'dmg' && inputs.smoke
+        run: desktop/macos/smoke.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && env.EDITION == 'dmg' && inputs.smoke
+        with:
+          name: smoke-macos
+          path: ${{ runner.temp }}/smoke/*.*
+          overwrite: true
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: env.EDITION == 'dmg'
+        with:
+          name: VibeOffice-macOS.dmg
+          path: desktop/target/dist/VibeOffice-macOS.dmg
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+
+      - name: Sign the App Store edition
+        if: env.EDITION == 'appstore'
+        env:
+          P12: ${{ secrets.MACOS_APPSTORE_P12 }}
+          P12_PASSWORD: ${{ secrets.MACOS_APPSTORE_PASSWORD }}
+          PROVISION_PROFILE: ${{ secrets.MACOS_PROVISION_PROFILE }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: desktop/macos/sign.sh appstore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: env.EDITION == 'appstore'
+        with:
+          name: VibeOffice-macOS-AppStore.pkg
+          path: desktop/target/dist/VibeOffice-macOS-AppStore.pkg
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      - name: Upload the signed package to App Store Connect
+        if: inputs.mode == 'appstore-upload'
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          : "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${ASC_KEY_P8:?}"
+          umask 077
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$ASC_KEY_P8" > "$key"
+          unset ASC_KEY_P8
+          xcrun altool --upload-app --type macos --file desktop/target/dist/VibeOffice-macOS-AppStore.pkg \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+  linux-smoke:
+    name: Linux smoke (${{ matrix.name }})
+    if: inputs.smoke && needs.desktop.result == 'success'
+    needs: desktop
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ubuntu-22.04, runner: ubuntu-22.04, arch: x86_64 }
+          - { name: ubuntu-24.04-arm64, runner: ubuntu-24.04-arm, arch: arm64 }
+          - { name: ubuntu-24.04, runner: ubuntu-24.04, arch: x86_64, image: 'ubuntu:24.04' }
+          - { name: ubuntu-26.04, runner: ubuntu-24.04, arch: x86_64, image: 'ubuntu:26.04' }
+          - { name: debian-12, runner: ubuntu-24.04, arch: x86_64, image: 'debian:12' }
+          - { name: debian-13, runner: ubuntu-24.04, arch: x86_64, image: 'debian:13' }
+          - { name: fedora, runner: ubuntu-24.04, arch: x86_64, image: 'fedora:latest' }
+    steps:
+      - *checkout
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: VibeOffice-Linux-${{ matrix.arch }}.AppImage
+          path: dist
+          skip-decompress: true
+      - name: Open the Start Center, DOCX, CSV and Markdown
+        env:
+          IMAGE: ${{ matrix.image }}
+          APP: dist/VibeOffice-Linux-${{ matrix.arch }}.AppImage
+        run: |
+          chmod 755 "$APP"
+          out="$RUNNER_TEMP/smoke"
+          mkdir -p "$out"
+          if [[ -n $IMAGE ]]; then
+            # WebKitGTK uses bubblewrap. The container checks the missing-library prompt first.
+            docker run --rm --privileged -v "$PWD:/repo:ro" -v "$out:/out" "$IMAGE" \
+              /repo/desktop/linux/on-system.sh "/repo/$APP" /out
+          else
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 fuse3 xvfb xauth x11-utils imagemagick fonts-dejavu-core
+            xvfb-run -a -s "-screen 0 1400x900x24" desktop/linux/smoke.sh "$APP" "$out"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: smoke-linux-${{ matrix.name }}
+          path: ${{ runner.temp }}/smoke/*.*
+          overwrite: true
+          if-no-files-found: warn
 
   publish:
-    needs: [draft, linux]
+    name: Publish all four desktop downloads
+    needs: [desktop, macos, linux-smoke]
+    if: >-
+      !cancelled() && (inputs.mode == 'release' || inputs.mode == 'prerelease') &&
+      needs.desktop.result == 'success' && needs.macos.result == 'success' &&
+      (!inputs.smoke || needs.linux-smoke.result == 'success')
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - name: Publish
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/current-tree-version.sh
+            /desktop/release.py
+            /desktop/release-notes.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: VibeOffice-*
+          path: tmp/release
+          merge-multiple: true
+          skip-decompress: true
+      - name: Check build digests and publish a verified draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.draft.outputs.version }}
+          MODE: ${{ inputs.mode }}
+          LINUX_X64_SHA256: ${{ needs.desktop.outputs.linux-x64 }}
+          LINUX_ARM64_SHA256: ${{ needs.desktop.outputs.linux-arm64 }}
+          WINDOWS_SHA256: ${{ needs.desktop.outputs.windows }}
+          DMG_SHA256: ${{ needs.macos.outputs.dmg }}
+        run: python3 -I desktop/release.py
+
+  docker:
+    name: Test and publish the self-hosted web image
+    if: inputs.mode == 'docker'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - *checkout
+
+      - name: Name and version
+        id: tag
+        env:
+          USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
         run: |
-          have=$(gh release view "$VERSION" --json assets --jq '.assets[].name')
-          for file in VibeOffice-Windows-x64.zip VibeOffice-macOS.dmg VibeOffice-Linux-x86_64.AppImage; do
-            echo "$have" | grep -qx "$file" || { echo "::error::$file isn't in the release $VERSION: it stays a draft"; exit 1; }
+          [ -n "$USERNAME" ] || { echo "::error::Set the variable DOCKERHUB_USERNAME (Settings > Secrets and variables > Actions > Variables)"; exit 1; }
+          echo "image=docker.io/$USERNAME/vibeoffice" >> "$GITHUB_OUTPUT"
+          echo "version=$(tools/current-tree-version.sh)" >> "$GITHUB_OUTPUT"
+
+      # the image as built for this machine: pages, scripts and the manifest with their types, and a folder without its
+      # slash sent to it on the published port (a relative redirect)
+      - name: Check the local web image
+        run: |
+          docker build -t vibeoffice:try .
+          docker run -d --name try -p 127.0.0.1:8080:80 vibeoffice:try
+          for _ in {1..30}; do
+            curl -fs -o /dev/null http://127.0.0.1:8080/ && break
+            sleep 1
           done
-          gh release edit "$VERSION" --draft=false
+          content_type() { curl -fsS -o /dev/null -w '%{content_type}' "http://127.0.0.1:8080/$1"; }
+          for p in '' quire/ ledger/ lectern/; do [ "$(content_type "$p")" = text/html ] || { echo "::error::/$p is not a page"; exit 1; }; done
+          [ "$(content_type common/opc.js)" = application/javascript ] || { echo "::error::scripts have the wrong type"; exit 1; }
+          [ "$(content_type manifest.webmanifest)" = application/manifest+json ] || { echo "::error::the manifest has the wrong type"; exit 1; }
+          [ "$(curl -s -o /dev/null -w '%{redirect_url}' http://127.0.0.1:8080/quire)" = http://127.0.0.1:8080/quire/ ] || { echo "::error::/quire is not sent to /quire/"; exit 1; }
+          curl -fsS http://127.0.0.1:8080/ | grep 'id="insecure"' >/dev/null || { echo "::error::the Start Center is not this one"; exit 1; }
+          docker rm -f try
+
+      # only COPY steps, so buildx makes the arm64 image without emulation
+      - name: Publish both architectures to Docker Hub
+        env:
+          USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          IMAGE: ${{ steps.tag.outputs.image }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::Set the secret DOCKERHUB_TOKEN (Settings > Secrets and variables > Actions > Secrets)"; exit 1; }
+          echo "$TOKEN" | docker login docker.io -u "$USERNAME" --password-stdin
+          docker buildx create --use --name multi
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            --label org.opencontainers.image.title=VibeOffice \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.version="$VERSION" \
+            -t "$IMAGE:$VERSION" -t "$IMAGE:latest" --push .
+          echo "Pushed \`$IMAGE:$VERSION\` and \`$IMAGE:latest\` (linux/amd64, linux/arm64)" >> "$GITHUB_STEP_SUMMARY"

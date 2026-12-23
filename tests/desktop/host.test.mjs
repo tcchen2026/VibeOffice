@@ -404,6 +404,18 @@ const update = `await new Promise((r) => setTimeout(r, 500));
 const stub = path.join(root, 'tests/desktop/host-stub.js');
 const URL_ = 'https://vibeoffice.work/updater/?from_version=v2026.10.11-abc123&current_platform=windows';
 
+test('Linux updater points to the latest release and explains both AppImages', () => {
+  const { r } = shot('updater/', [{ js: `return JSON.stringify({
+    href: document.querySelector('a.go:not([hidden])').href,
+    steps: document.querySelector('.how').innerText
+  })` }], '--qs', 'current_platform=linux');
+  assert.equal(r.href, 'https://github.com/tcchen2026/VibeOffice/releases/latest');
+  assert.match(r.steps, /AppImage/);
+  assert.match(r.steps, /x86_64/);
+  assert.match(r.steps, /arm64/i);
+  assert.doesNotMatch(r.steps, /Windows|macOS/);
+});
+
 test('desktop: up to date, no Update button', () => {
   const { r } = shot('', [{ js: update }], '--pre', stub);
   assert.deepEqual(r, { button: false, check: false, dialog: false, opened: '' });

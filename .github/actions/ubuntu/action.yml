@@ -1,0 +1,55 @@
+# Derived from r86 .github/actions/ubuntu/action.yml (Apache License 2.0).
+name: Ubuntu packages
+description: Reuse only deb files whose hashes match the current APT installation plan.
+inputs:
+  packages:
+    description: Space-separated Ubuntu package names
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Resolve the current Ubuntu dependencies
+      id: plan
+      shell: bash
+      env:
+        APT_PACKAGES: ${{ inputs.packages }}
+      run: |
+        read -ra packages <<< "$APT_PACKAGES"
+        sudo apt-get -o Acquire::Retries=3 -o APT::Update::Error-Mode=any update
+        sudo apt-get -o Acquire::ForceHash=sha256 --print-uris -y --no-install-recommends install "${packages[@]}" |
+          awk '$4 ~ /^SHA256:/ && $2 ~ /[.]deb$/ && !index($2,"/") { print substr($4, 8), $2 }' |
+          LC_ALL=C sort > "$RUNNER_TEMP/apt.sha256"
+        if [[ -s $RUNNER_TEMP/apt.sha256 ]]; then
+          echo "digest=$(sha256sum "$RUNNER_TEMP/apt.sha256" | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+        fi
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      if: steps.plan.outputs.digest != ''
+      with:
+        path: ${{ runner.temp }}/vibeoffice-apt/*.deb
+        key: vibeoffice-apt-noble-${{ runner.arch }}-${{ steps.plan.outputs.digest }}
+        restore-keys: vibeoffice-apt-noble-${{ runner.arch }}-
+    - name: Install verified Ubuntu packages
+      shell: bash
+      env:
+        APT_PACKAGES: ${{ inputs.packages }}
+      run: |
+        read -ra packages <<< "$APT_PACKAGES"
+        cache="$RUNNER_TEMP/vibeoffice-apt"
+        mkdir -p "$cache"
+        mv "$cache" "${cache}-restored"
+        mkdir "$cache"
+        # Let _apt read the public archives without opening up RUNNER_TEMP.
+        archives=$(mktemp -d /tmp/vibeoffice-apt.XXXXXXXX)
+        chmod 0755 "$archives"
+        reused=0
+        while read -r digest name; do
+          file="${cache}-restored/$name"
+          if [[ -f $file && ! -L $file ]] && printf '%s  %s\n' "$digest" "$file" | sha256sum -c --status; then
+            mv -- "$file" "$archives/"
+            ((reused+=1))
+          fi
+        done < "$RUNNER_TEMP/apt.sha256"
+        echo "Reusing $reused verified Ubuntu packages."
+        sudo apt-get -o Dir::Cache::archives="$archives" -o APT::Keep-Downloaded-Packages=true \
+          -o Acquire::Retries=3 -y --no-install-recommends install "${packages[@]}"
+        find "$archives" -maxdepth 1 -type f -name '*.deb' -exec cp -t "$cache" -- {} +

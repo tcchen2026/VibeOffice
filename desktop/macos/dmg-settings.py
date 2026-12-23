@@ -4,7 +4,7 @@
 #   dmgbuild -s macos/dmg-settings.py -D app=target/dist/VibeOffice.app VibeOffice target/dist/VibeOffice-macOS.dmg
 files = [defines['app']]
 symlinks = {'Applications': '/Applications'}
-hide_extensions = ['VibeOffice.app']
+# Let Finder choose extension visibility. SetFile would modify the signed bundle.
 icon = 'icons/icon.icns'   # the volume's, on the desktop and in Finder's sidebar
 format = 'UDZO'
 filesystem = 'HFS+'

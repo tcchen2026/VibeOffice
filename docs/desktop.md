@@ -27,18 +27,15 @@
 | `desktop/src/cardputer.rs` | the lite edition on the CardputerZero: its keyboard, read from evdev and handed to cage as a virtual keyboard and pointer |
 | `desktop/lite-examples/` | the three example documents a new lite Documents folder starts with (`tools/lite-examples.mjs`: each app's sample, saved by the app) |
 | `desktop/cardputer/` | `launch.sh` (the launcher's entry point: cage on the built-in screen), `helpers.sh` (the HDMI desktop's panel and file manager stopped while the app runs) and `packaging/` (the `.deb` on AppBuilder's contract: `build.sh`, the aarch64 build against a Debian sysroot; `stage.sh`; `meta.env`) |
-| `desktop/release-notes.md` | the GitHub release's notes, every download (any of the workflows may create the release) |
+| `desktop/release-notes.md` | installation instructions for the four desktop downloads |
 | `desktop/setup/` | the installer, `VibeOfficeSetup.exe`: carries the app; its dialog, manifest and version in `setup.rc` |
 | `desktop/permissions/host.toml`, `desktop/capabilities/` | which `host_*` commands each kind of window may call (Host interface, below); no Tauri core commands |
 | `desktop/icons/` | `icon.icns` (macOS: the app icon on Apple's grid, 16–1024 px, from `public/icons/icon.svg` by `tools/desktop-icons.py`), `icon.ico` (16–256 px; the exe and the installer), `quire.ico`, `ledger.ico`, `lectern.ico` (document icons, resources 40101–40103 in the exe, numbered after the app icon's 32512 so that stays the exe's first, generated from each app's SVG by `tools/desktop-icons.py`), and `icon.png` (128 px, Linux window icon; Tauri embeds it as raw RGBA, so keep it small) |
 | `desktop/licenses/` | license texts of what ships with the app but is not a crate (`WebView2Loader.txt`, from the WebView2 SDK package; `appimage-runtime.txt`, the AppImage runtime's and its parts'), and in `crates/` those of the crates whose package has none (taken from their repositories), for `public/oss-licenses.html` |
 | `desktop/patches/option-ext/` | our own stand-in for the `option-ext` crate (MPL-2.0), which `dirs-sys` uses through Tauri: the one method it needs, Apache-2.0, put in its place by `[patch.crates-io]` in `Cargo.toml` (AGENTS.md, Code from other projects) |
 | `desktop/build.sh` | release build: the exe, the installer and the zip in `desktop/target/dist/` |
-| `.github/workflows/release.yml` | CI, run by hand: every download in one run: the version's release as a draft, then Windows, the macOS DMG and Linux one after another (the workflows below), published once all three files are in it |
-| `.github/workflows/windows.yml` | CI, run by hand or by `release.yml`: `build.sh` on Ubuntu; the zip as the run's artifact and a GitHub release |
-| `.github/workflows/linux.yml` | CI, run by hand or by `release.yml`: `linux/build.sh` on Ubuntu 22.04, the AppImage in the version's GitHub release; with *smoke*, first a smoke run there and each system in a container (without WebKitGTK, then with it), screenshots |
-| `.github/workflows/macos.yml` | CI, run by hand or by `release.yml`: `macos/build.sh dmg` on a macOS runner, with *smoke* a smoke run with screenshots; the DMG in the version's GitHub release (macOS, below) |
-| `.github/workflows/appstore.yml` | CI, run by hand: `macos/build.sh appstore`, the App Store package to App Store Connect and as the run's artifact (macOS, below) |
+| `.github/workflows/release.yml` | Manual desktop releases, optional smoke tests and the separate App Store and Docker modes |
+| `desktop/release.py` | Validate the desktop downloads and publish the verified GitHub draft |
 | `tests/desktop/` | `host.test.mjs` and `host-stub.js` (Host interface, below); `setup-wine.py`, the installer end to end in Wine (The installer, below) |
 
 ## Host interface
@@ -194,11 +191,28 @@ side is `L.file` in `public/common/core.js`):
 
 ## Versions and updates
 
-A release is made with Actions ▸ Release (`release.yml`): the version's GitHub release as a draft, then Windows, the
-macOS DMG and Linux one after another, each adding its download, and the release published once all three are in it.
-A system that fails stops the ones after it and leaves the draft: its own workflow, run again on the same commit, adds
-the missing file, then the draft is published by hand. The Mac App Store edition goes to App Store Connect from its own
-workflow (`appstore.yml`).
+Run **Actions ▸ Release ▸ Run workflow** on the desired commit. The [workflow](../.github/workflows/release.yml) has six modes.
+
+| Mode | Result |
+|---|---|
+| `release` (default) | Publish the four desktop downloads as the latest GitHub release. |
+| `prerelease` | Publish the same set as a GitHub prerelease. |
+| `build` | Keep the four downloads as run artifacts only. |
+| `appstore` | Build a signed Mac App Store package for Transporter. |
+| `appstore-upload` | Also upload that package to App Store Connect. |
+| `docker` | Test and publish the [self-hosted web image](suite.md#self-hosting-with-docker) for AMD64 and ARM64. |
+
+The three desktop modes use one Ubuntu x64 runner for both Linux AppImages and the Windows installer.
+An Intel Mac builds the universal DMG in parallel. Both jobs use locked Cargo dependencies and cache
+downloads, build scripts, fingerprints and compiled dependencies by host, Rust version, manifests and lockfile.
+The Linux job verifies cached Ubuntu packages against the current APT plan and shares the target libraries
+across runs for the month. Each platform uploads its finished files without an extra ZIP wrapper.
+
+Select **smoke** for the optional Linux and macOS checks described below. Publication waits for all requested checks.
+Only the publisher has repository write access. It verifies all four SHA-256 digests against the build jobs,
+then creates a new draft using `desktop/release-notes.md`. It checks the draft's commit, release type, file names,
+sizes and GitHub-reported digests before publishing. An existing tag, draft or release stops publication.
+After an upload failure inspect the draft before retrying. Publishing never changes `public/updater/current.json`.
 
 A version is `v<yyyy>.<mm>.<dd>-<6 hex>`, the date (UTC) and commit of the tree it was built from, e.g. `v2026.10.11-d2134d`: `tools/current-tree-version.sh [commit]` prints it. `build.sh` stamps it into the app and the installer (`VO_VERSION`, shown as `VO.VERSION` on the Start Center and in About); the release is tagged with it, and the zip keeps one name. Windows wants numbers: the exes' file version is `2026.10.11`. A plain `cargo build` says `dev`.
 
@@ -211,11 +225,11 @@ A version is `v<yyyy>.<mm>.<dd>-<6 hex>`, the date (UTC) and commit of the tree 
 
     { "v2026.10.11-000000": "VibeOffice for Windows and Linux: …" }
 
-When the Start Center opens, the desktop app reads `https://vibeoffice.work/updater/current.json` (the site sends `Access-Control-Allow-Origin: *`; nothing about the user or their files is sent). Older than `show-update-dialog`: the Update dialog, at most once a day (`vibeoffice.updateAsked`), listing the `whatsnew.json` entries newer than this version, newest first (by date; the dialog shows without them if that file cannot be read); older than `show-update-button`: the Update VibeOffice button in the Start Center. `whatsnew.json` is read only when an update is due. Update opens `https://vibeoffice.work/updater/?from_version=<version>&current_platform=<platform>` in the default browser: the update page (`public/updater/index.html`, in English), which sends people to the latest GitHub release (`releases/latest`: not a pre-release or a draft) and shows the steps for the `current_platform` it was opened with (`public/updater/updater.js`): Windows, macOS, Linux (no download yet: the source), the browser (reload), or `macos_store` (update from the App Store); without one, every system. So a release is published (both workflows) before `current.json` asks for it. Offline, or a file that is not this JSON: nothing is shown from it. Apart from `current.json`, a version two months old or more (`VO.monthsOld`: whole calendar months from its day; `VO.isOutdated`) shows Check for updates with its age ("This version is 5 months old."), which opens the same page, in the Mac App Store edition too; it waits up to 5 s for the check and gives way to the Update button when `current.json` asks, so the two never show together. The site and the installed PWA show it too (docs/suite.md). A `dev` build is newer than any dated version and never asks. To try both against the published file without asking anyone else: keep `show-update-dialog` older than `show-update-button` (`v2026.10.05` and `v2026.10.11`) and build exes stamped in between and before (`VO_VERSION=v2026.10.08-000000` → the button only; `v2026.10.01-000000` → the dialog), e.g. `VO_VERSION=… TAURI_CONFIG='{"version":"2026.10.8"}' cargo build --release`; the dialog shows once a day per profile (`vibeoffice.updateAsked`). `tests/desktop/host.test.mjs` checks the repo's `current.json` the same way.
+When the Start Center opens, the desktop app reads `https://vibeoffice.work/updater/current.json` (the site sends `Access-Control-Allow-Origin: *`; nothing about the user or their files is sent). Older than `show-update-dialog`: the Update dialog, at most once a day (`vibeoffice.updateAsked`), listing the `whatsnew.json` entries newer than this version, newest first (by date; the dialog shows without them if that file cannot be read); older than `show-update-button`: the Update VibeOffice button in the Start Center. `whatsnew.json` is read only when an update is due. Update opens `https://vibeoffice.work/updater/?from_version=<version>&current_platform=<platform>` in the default browser: the update page (`public/updater/index.html`, in English), which sends people to the latest GitHub release (`releases/latest`: not a pre-release or a draft) and shows the steps for the `current_platform` it was opened with (`public/updater/updater.js`): Windows, macOS, Linux (x86_64 and ARM64 AppImages), the browser (reload), or `macos_store` (update from the App Store); without one, every system. Publish the stable release before `current.json` asks for it. Offline, or a file that is not this JSON: nothing is shown from it. Apart from `current.json`, a version two months old or more (`VO.monthsOld`: whole calendar months from its day; `VO.isOutdated`) shows Check for updates with its age ("This version is 5 months old."), which opens the same page, in the Mac App Store edition too; it waits up to 5 s for the check and gives way to the Update button when `current.json` asks, so the two never show together. The site and the installed PWA show it too (docs/suite.md). A `dev` build is newer than any dated version and never asks. To try both against the published file without asking anyone else: keep `show-update-dialog` older than `show-update-button` (`v2026.10.05` and `v2026.10.11`) and build exes stamped in between and before (`VO_VERSION=v2026.10.08-000000` → the button only; `v2026.10.01-000000` → the dialog), e.g. `VO_VERSION=… TAURI_CONFIG='{"version":"2026.10.8"}' cargo build --release`; the dialog shows once a day per profile (`vibeoffice.updateAsked`). `tests/desktop/host.test.mjs` checks the repo's `current.json` the same way.
 
 ## Network
 
-The pages may reach `https://vibeoffice.work/` alone, for the update check (`updater/current.json` and `whatsnew.json`);
+On Windows and macOS, the native network filters allow pages to reach `https://vibeoffice.work/` alone for the update check (`updater/current.json` and `whatsnew.json`);
 user-initiated native TV casting uses separate sockets. Every other http, https, ws and wss request a window makes,
 whatever makes it (a page, a picture or frame in a document, a worker), is refused before it leaves the machine:
 
@@ -225,9 +239,9 @@ whatever makes it (a page, a picture or frame in a document, a worker), is refus
 - Windows: WebView2 hands every request of a window to `net::allowed` first (`AddWebResourceRequestedFilter` for `*`,
   workers included where WebView2 has `ICoreWebView2_22`); a refused one gets a 403 instead. WebSocket connections
   may not pass through that event (WebView2 documents it for HTTP requests), but no page opens one.
-- Linux: no rules (no release).
+- On Linux the pages use their Content Security Policy. The host does not install the additional native request filter.
 
-It fails closed (`net::guard`). Each window starts on `about:blank` and goes to its page only once the rules are on
+The Windows and macOS filters fail closed (`net::guard`). Each window starts on `about:blank` and goes to its page only once the rules are on
 its web view, so no page of the app runs without them. If they can't be set, the window closes without loading its
 page and a system alert says why; when it was the only window, the app quits (exit code 1). On macOS, if WebKit
 refuses to compile the rules, no window opens at all.
@@ -277,15 +291,16 @@ On macOS 27.2.1, two builds served the same pre-encoded slide pictures to AVPlay
 
 ## Building
 
-Windows (below); macOS: `desktop/macos/build.sh`, on a Mac (macOS, below).
-
-Needs Rust with the `x86_64-pc-windows-gnu` target, mingw-w64 (`x86_64-w64-mingw32-gcc`, `windres`) and `zip`; builds on Linux, no Windows SDK.
+See [macOS](#macos-the-dmg-and-the-mac-app-store) and [Linux](#linux) for the other packages.
+The Windows installer builds on Linux with the `x86_64-pc-windows-gnu` Rust target, mingw-w64
+(`x86_64-w64-mingw32-gcc` and `windres`), Python 3 and `zip`.
 
     desktop/build.sh        # desktop/target/dist/: VibeOffice-Windows-x64.zip, holding VibeOfficeSetup.exe
 
 `cd desktop && cargo build --release` builds the exe alone (`target/x86_64-pc-windows-gnu/release/`); `cargo build --release -p vibeoffice-setup` then builds the installer around it (`VO_PAYLOAD`: another folder holding `vibeoffice.exe` and `WebView2Loader.dll`). `cargo build --no-default-features` leaves out the embedded pages and loads `devUrl` (http://127.0.0.1:8760/, `tools/serve.py`), so page edits show on reload without rebuilding.
 
-CI runs only by hand: Actions ▸ Windows ▸ Run workflow (pick the branch; tick *pre-release* if it is one). It runs `build.sh` on Ubuntu, keeps the installer as the run's artifact (`VibeOffice-Windows-x64`: GitHub zips it, so it downloads as the same zip) and publishes `VibeOffice-Windows-x64.zip` as a GitHub release tagged with the version (`v2026.10.11-d2134d`, at the commit built); running it again on the same commit replaces the release's file. The zip's name is the same in every release, so `releases/latest/download/VibeOffice-Windows-x64.zip` is always the newest. `public/updater/current.json` is not touched: raising the versions there is what makes installed copies offer the update.
+The workflow verifies that the ZIP contains only `VibeOfficeSetup.exe` and compares it with the original installer.
+The latest stable ZIP is always at `releases/latest/download/VibeOffice-Windows-x64.zip`.
 
 ## The installer
 
@@ -379,17 +394,19 @@ only, so nothing here links, bundles or runs. After `rustup target add aarch64-a
     cd desktop && CC_aarch64_apple_darwin=clang CFLAGS_aarch64_apple_darwin=--target=arm64-apple-macos11 \
       cargo check --release --target aarch64-apple-darwin
 
-**CI**, run by hand: Actions ▸ macOS ▸ Run workflow (`.github/workflows/macos.yml`, on `macos-15`; also run by
-`release.yml` with Windows and Linux) builds the DMG; with
-*smoke* ticked (off by default) it then opens the app alone and with a .docx, a .csv and a .md (`open -a`, as Finder does) and keeps a screenshot after each
-(artifact `VibeOffice-macOS-smoke`, with the app's log), and one of the DMG's window opened in Finder when there is a
-DMG (`0-dmg.png`). With the signing secrets it adds the DMG to the version's GitHub release (the tag Windows uses, so
-one release holds both; `desktop/release-notes.md`). Without them the app is signed ad hoc and nothing is released:
-artifact `VibeOffice-macOS-unsigned`, which starts after `xattr -dr com.apple.quarantine VibeOffice.app`. The App
-Store edition has its own: Actions ▸ Mac App Store ▸ Run workflow (`.github/workflows/appstore.yml`) builds the
-package, keeps it as the run's artifact (`VibeOffice-macOS-AppStore`, for Transporter) and, with *upload* ticked (the
-default), uploads it to App Store Connect (`altool`); it fails without the App Store secrets. App Store Connect takes
-each build number once, and the build number is the commit's time: one upload a commit.
+**CI** uses `macos-26-intel` for the DMG and the Mac App Store package.
+`desktop/macos/build.sh <edition> --compile-only` compiles both slices and checks the universal executable with `lipo`.
+The job saves the Cargo cache before `desktop/macos/sign.sh` imports the selected edition's credentials into
+a temporary keychain. The DMG tools use pinned, hash-checked wheels and a separate pip cache.
+
+Every DMG build mounts the image read-only and checks the app's signature, executable and Applications link.
+Publication requires a Developer ID signature and successful notarization, stapling and Gatekeeper assessment.
+With no Developer ID certificate, `build` creates an ad hoc signed app in a test DMG. With the certificate,
+`build` also signs and notarizes the image. The optional `smoke` step checks native TV casting, network rules,
+the mounted DMG and opening DOCX, CSV and Markdown through Finder. The `smoke-macos` artifact holds logs and screenshots.
+
+Both App Store modes produce `VibeOffice-macOS-AppStore.pkg`. Only `appstore-upload` sends it to App Store Connect.
+Each build number can be uploaded once.
 
 The signing material is in the secrets of the `release` environment (Settings ▸ Environments; limit it to `main`, so
 runs from other branches and from forks never see them):
@@ -409,15 +426,11 @@ to be tried on a Mac (todos/DESKTOP_REAL_SAVE.md, Phase 2: built, run on Linux o
 
 ## Linux
 
-One download, `VibeOffice-Linux-x86_64.AppImage` (`desktop/linux/build.sh`), for x86_64 systems with WebKitGTK 4.1:
-Ubuntu 22.04 to 26.04, Debian 12 and 13, Fedora. Not sandboxed: no Flatpak, Snap or `.deb` (on macOS both editions
-stay in the App Sandbox). Debian 10 and 11 are left out: they have no WebKitGTK 4.1, which needs libsoup 3 (Debian has
-it from 12 on).
+Download `VibeOffice-Linux-x86_64.AppImage` for Intel or AMD, or `VibeOffice-Linux-arm64.AppImage` for
+64-bit ARM. Both contain the full desktop suite and dynamically link the system's WebKitGTK 4.1, GTK 3 and
+libsoup 3. The release baseline is Ubuntu 22.04 with glibc 2.35. The separate CardputerZero package uses
+the [lite edition](#lite-edition-cardputerzero).
 
-- **The system's WebKitGTK.** The app links the system's WebKitGTK 4.1, GTK 3 (LGPL-2.1-or-later) and libsoup 3
-  dynamically, which the LGPL allows (AGENTS.md, Code from other projects); the AppImage carries none of them. Built on
-  Ubuntu 22.04 (glibc 2.35, the oldest of these systems) it starts on every newer one; built on a newer system it needs
-  that system's glibc (on Debian 13, 2.39).
 - **`AppRun`**, the AppImage's entry point, asks the system's loader which of the app's libraries are missing
   (`LD_TRACE_LOADED_OBJECTS`, what `ldd` does; plain `sh`, as a bare system may lack awk and sed). When one is, it says
   how to install WebKitGTK 4.1 with the system's own command, from `/etc/os-release` (apt, dnf, zypper, pacman), in a
@@ -428,28 +441,26 @@ it from 12 on).
   FUSE (`fusermount3`); without FUSE, `--appimage-extract-and-run` or `APPIMAGE_EXTRACT_AND_RUN=1`. Its licences,
   libfuse's (LGPL-2.1, inside the runtime) among them, are in the open source licenses
   (`desktop/licenses/appimage-runtime.txt`).
-- **CI** (`.github/workflows/linux.yml`, run by hand): builds on `ubuntu-22.04` and puts the AppImage into the
-  version's release. With *smoke* ticked (off by default) it first runs the smoke run there (`desktop/linux/smoke.sh`:
-  the Start Center, then a .docx, a CSV and a .md handed to the running app, each found by its window's title, a
-  screenshot after each), then Ubuntu 24.04 and 26.04, Debian 12 and 13 and Fedora, each in a container
-  (`desktop/linux/on-system.sh`): without WebKitGTK the AppImage must not start and must name that system's command,
-  with it the smoke run; the release waits for them all.
+- **Release builds** use `desktop/linux/jammy.sh` to resolve each architecture's packages against Ubuntu's signed
+  indexes using an isolated APT database. Clang and LLD link against that sysroot. The build checks each ELF
+  architecture and glibc requirement, verifies the runtime's pinned SHA-256, extracts the image, compares its
+  contents and runs the embedded executable with `--version` before making the artifact available.
+  ARM64 extraction and execution use QEMU on x86_64.
+- **Smoke tests** run the AppImage natively on Ubuntu 22.04 x86_64 and Ubuntu 24.04 ARM64.
+  Ubuntu 24.04 and 26.04, Debian 12 and 13, and Fedora also run in x86_64 containers. Each container checks
+  the installation prompt before installing WebKitGTK. `desktop/linux/smoke.sh` checks the Start Center and
+  opens DOCX, CSV and Markdown through a second launch, saving screenshots and logs.
 
-Building here needs the development files of WebKitGTK 4.1, GTK 3 and libsoup 3 (`libwebkit2gtk-4.1-dev`,
-`libgtk-3-dev`, `libsoup-3.0-dev`), and squashfs-tools for the AppImage:
+To reproduce both release builds on Ubuntu x64, install Rust stable, clang, lld, llvm-ar, pkg-config, binutils,
+the Ubuntu archive keyring, desktop-file-utils, squashfs-tools, curl and qemu-user. From the repository root run
 
-    cd desktop && cargo build --release --target x86_64-unknown-linux-gnu
-    desktop/linux/build.sh
+    rustup target add aarch64-unknown-linux-gnu
+    desktop/linux/build.sh x86_64
+    desktop/linux/build.sh arm64
 
-Without root to install them, the development packages can be unpacked into a folder instead (`apt-get download` those
-three and what they depend on, `dpkg -x` each into `tmp/linuxdev/root`), with pkg-config pointed there; the runtime
-libraries are the system's:
-
-    R=$PWD/tmp/linuxdev/root
-    export PKG_CONFIG_SYSROOT_DIR=$R PKG_CONFIG_PATH=$R/usr/lib/x86_64-linux-gnu/pkgconfig:$R/usr/share/pkgconfig
-
-Run it with a file to open: `target/x86_64-unknown-linux-gnu/release/vibeoffice ~/Budget.csv`, or the AppImage the
-same way; `desktop/linux/smoke.sh <AppImage> <folder>` on a display (or with Xvfb) does what the CI does.
+With no argument, `desktop/linux/build.sh` uses the native CPU and installed GTK 3, WebKitGTK 4.1 and libsoup 3
+development packages. That build can require a newer glibc. Packages go to `desktop/target/dist/` by default.
+Run `desktop/linux/smoke.sh <AppImage> <folder>` on a display or with Xvfb to exercise a native package.
 
 ## Lite edition (CardputerZero)
 
@@ -567,7 +578,7 @@ with xdotool.
 | `VibeOffice-Windows-x64.zip` | 5.8 MB |
 | `vibeoffice`, Linux release | 7.2 MB |
 
-Licenses: `tools/oss-licenses.py` lists every crate compiled into the app and its installer, on Windows, macOS and Linux (Linux's native GTK and WebKitGTK libraries are not crates and are not covered: Linux above; 168 today: the workspace's members and their normal dependencies all the way down, with features as the build resolves them, from `cargo tree`; not what only build scripts or Tauri's procedural macros use, such as `cssparser`, `selectors` and `dtoa-short`, MPL-2.0, which never reach the binary), with the license files from each package, and the DLL installed beside the exe (`WebView2Loader.dll`), in `public/oss-licenses.html`; run it after changing a dependency. It stops if a shipped crate's licence needs copyleft; `--check` (also in `node --test tests/licenses.test.mjs`) checks the page against the crates that ship.
+Licenses: `tools/oss-licenses.py` lists every crate compiled into the app and its installer, on Windows, macOS and Linux (Linux's native GTK and WebKitGTK libraries are not crates and are not covered: Linux above; the workspace's members and their normal dependencies all the way down, with features as the build resolves them, from `cargo tree`; not what only build scripts or Tauri's procedural macros use, such as `cssparser`, `selectors` and `dtoa-short`, MPL-2.0, which never reach the binary), with the license files from each package, and the DLL installed beside the exe (`WebView2Loader.dll`), in `public/oss-licenses.html`; run it after changing a dependency. It stops if a shipped crate's licence needs copyleft; `--check` (also in `node --test tests/licenses.test.mjs`) checks the page against the crates that ship.
 
 No exe packers (UPX): antivirus flags packed exes. The largest pages are the thesaurus (`common/dict/en.thes`, 2 MB) and the two word lists (650 KB each).
 
@@ -579,7 +590,6 @@ No exe packers (UPX): antivirus flags packed exes. The largest pages are the the
   Center, then `linecases.docx`, `Budget.csv` and `Notes.md` handed over by second starts, each in its window, and
   nothing left running or mounted after. `AppRun` with a library missing (a stand-in app): the zenity dialog and the
   message on stderr, exit 1; the command for Fedora, Ubuntu, Linux Mint, openSUSE and the general advice for Gentoo.
-  Not yet run in CI (`linux.yml`: Ubuntu 22.04, the other systems in containers).
 - macOS (2026-10-15, the CI's first run, macos-15): builds universal (arm64 and x86_64, 15.3 MB), signed ad hoc; the smoke run opens the Start Center, then `linecases.docx` in Quire, `Budget.csv` in Ledger and `Notes.md` in Quire, each in a window of its own in the one running process, under the App Sandbox with no denials, and quits cleanly. Not yet used by a person on a Mac (menus, ⌘ keys, saving, Browse, links, the Dock). The network rules (2026-10-16; failing closed, with the probe, the same day): the first macOS run with them (2026-10-17) hung as the Start Center opened, on both systems' path: `net::guard` went on to the page from inside `with_webview`, which holds the web view's lock that `navigate` takes. Fixed; with `guard` compiled for Linux for the check, the probe (which reports `REACHED` there, with no rules), an app's window and refusing either run. Not yet run on macOS or Windows.
 - Not yet run against the published site: the update check (the site has no `updater/current.json` yet).
 - Installer (2026-10-11), Wine 10.0, `tests/desktop/setup-wine.py`: passes. The dialog shows the pinning hint (Wine has no TaskbarManager); install writes the three files, both shortcuts and the HKCU values; the same version again shows no dialog; uninstall (Enter) leaves no folder, shortcut or value of VibeOffice's and keeps another program's. `cargo test` (Windows target, under Wine): 5 passed. Wine cannot show the app itself (no WebView2), the pin prompt or Default apps.
@@ -591,7 +601,7 @@ No exe packers (UPX): antivirus flags packed exes. The largest pages are the the
 ## Known limits / to do
 
 - Linux: the AppImage adds no menu entry or file types by itself (AppImage tools such as Gear Lever do, from its
-  `vibeoffice.desktop`); `AppRun`'s message is in English; x86_64 only.
+  `vibeoffice.desktop`); `AppRun`'s message is in English.
 - GNU builds import `WebView2Loader.dll`, installed beside the exe (Microsoft's static loader is MSVC-only).
 - Saving (Saving, above) has run on Linux only: Windows' `ReplaceFileW` and macOS's `replaceItemAtURL:` are type-checked, not yet run.
 - macOS: the menu bar has the suite's own items only (New, Open…, Start Center, Help); the apps' commands stay in the
